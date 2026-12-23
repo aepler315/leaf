@@ -1,0 +1,3 @@
+// stand-ins so the machinery can be looked at before the real room and figures exist
+const ROOM_EYE=[0,1.36,-.35],ROOM_PITCH=.15,ROOM_D=1.4493;
+const room={init(){this.P=prog('stubroom',`void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,.9,1.);}`,`out vec4 o;void main(){vec2 u=gl_FragCoord.xy/res.xy;float w=.001;vec3 c=wallp(u.x*7.,fwidth(u.x*7.))*(.15+.9*exp(-6.*length((u-vec2(.3,.62))*vec2(1.3,1.))));if(u.y<.36)c=mix(vec3(.10,.05,.03),vec3(.35,.2,.06),step(abs(u.x-.5),.28))*(.5+u.y);if(distance(u,vec2(.3,.6))<.06)c=vec3(1.,.8,.45);if(abs(u.x-.72)<.1&&abs(u.y-.42)<.12)c=vec3(.03,.16,.16);o=vec4(c,1.);}`)},draw(){this.P.use();gl.drawArrays(gl.TRIANGLES,0,3)}};
