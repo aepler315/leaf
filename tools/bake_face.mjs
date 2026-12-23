@@ -29,7 +29,7 @@ const turn=t=>{const p=2.4,tc=Math.min(t,.965),q=Math.sqrt(1-Math.pow(tc,p));ret
 // the centre line itself, seen from the side, without nose and lips: forehead, bridge and chin on one calm curve
 const prof=spl([[-41,-26],[-37.5,-10],[-35.4,-3.2],[-33.6,-.1],[-31.6,1.4],[-29.6,2.0],[-27.4,2.4],[-25.6,2.7],[-23,3.2],[-20,3.7],[-16,4.0],[-10,4.15],[-4,4.5],[2,5.0],[8,5.3],[13,5.15],[18,4.2],[23,2.0],[27,-1.2],[31,-6],[35,-13]]);
 // one line: down the side of the nose, up round the socket, in a long shallow arc over the eye, out to the temple
-const brow=curve([[2.5,-8],[2.2,-4],[2.2,.4],[2.8,4.3],[4.7,7.2],[8,8.9],[11.8,9.5],[15.8,8.8],[19.8,6.2]]);
+const brow=curve([[2.5,-8],[2.2,-4],[2.2,.4],[2.7,4.7],[4.3,7.7],[7.5,9.0],[11.6,9.4],[15.7,8.7],[19.8,6.2]]);
 const orbit=curve([[-1.5,1.2],[2.7,-2.4],[5.6,-4.6],[9.3,-5.4],[13.4,-4.4],[17,-1.6],[19.6,2.4]]);
 // nose
 const ridge=spl([[-15.4,4.0],[-14.6,5.7],[-13.8,7.4],[-12.7,8.9],[-11.2,9.55],[-9.6,9.25],[-7,8.2],[-4,7.0],[-1,6.05],[2,5.5],[5,5.4],[9,5.5]]);
@@ -61,7 +61,7 @@ export function F(x,y){const ax=Math.abs(x),dy=y-CY,r=Math.hypot(ax,dy),th=Math.
  // the ball under its lid; the upper lid lies over the lower one
  {const ox=ax-EX,q=ox*ox+y*y,s=seam(ox),up=ss(-.07,.07,y-s),inx=ss(-5.5,-4.6,ox)*ss(5.9,4.8,ox),R=mix(RL,mix(RL,RE+.05,inx),1-up),R2=R*R,cap=.86*R2;
   const e=q<cap?ZE+Math.sqrt(R2-q):ZE+Math.sqrt(R2-cap)-(Math.sqrt(q)-Math.sqrt(cap))*2.4;
-  z=smax(z,e,mix(3.6,1.7,ss(-1,3.2,y))+.8*ss(3,5.2,Math.abs(ox)));
+  z-=1.5*Math.exp(-q/12);z=smax(z,e,mix(3.6,1.7,ss(-1,3.2,y))+.8*ss(3,5.2,Math.abs(ox)));
   // the fold above the lid: a fine groove following the lid edge
   z-=.26*ga(y-(3.75-.082*ox*ox+.05*ox),.32)*ss(-5.6,-3.4,ox)*ss(6.6,4.4,ox);
   z-=.32*ga(y-s+.1,.16)*inx;
@@ -69,7 +69,7 @@ export function F(x,y){const ax=Math.abs(x),dy=y-CY,r=Math.hypot(ax,dy),th=Math.
   const Rc=RE+.16;if(q<Rc*Rc*.97)z=smax(z,ZE+Math.sqrt(Rc*Rc-q),.08)}
  // tip and wings of the nose
  {const el=(cx,cy,cz,a,b,c)=>{const q=((ax-cx)/a)**2+((y-cy)/b)**2;return q<.93?cz+c*Math.sqrt(1-q):cz+c*(.2646-(Math.sqrt(q)-.9644)*4)};
-  z=smax(z,el(0,-11.2,6.4,2.2,2.0,3.15),2.6);z=smax(z,el(2.7,-12.7,3.1,1.7,1.9,2.5),2.3);z-=.36*ga(Math.hypot((ax-2.7)/1.85,(y+12.6)/2.2)-1,.14)*ss(-14.2,-12.2,y)*ss(2.6,3.9,ax);
+  z=smax(z,el(0,-11.1,6.1,2.3,2.7,3.3),3.2);z=smax(z,el(2.7,-12.6,2.9,1.7,2.0,2.5),2.8);z-=.36*ga(Math.hypot((ax-2.7)/1.85,(y+12.6)/2.2)-1,.14)*ss(-14.2,-12.2,y)*ss(2.6,3.9,ax);
   const n=((ax-1.75-(y+14.2)*.5)/.95)**2+((y+14.25)/.5)**2;z-=1.5*Math.exp(-n*1.2)}
  // philtrum
  z+=(-.28*ga(ax,mix(.95,.5,ss(-17.6,-14.4,y)))+.12*ga(ax-mix(1.6,1.0,ss(-17.6,-14.4,y)),.75))*ss(-18.2,-17,y)*ss(-14.6,-15.8,y);

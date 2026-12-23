@@ -21,7 +21,7 @@ const CH=[
  {name:'thumb', o:[4.6,3.4,1.6],  d:nrm([.60,.75,.28]),pad:[-.86,0,.50],L:[12.0,9.3,7.4],k:1.0}];
 // cross-section profiles over joint coordinate v: 0 first joint, 1, 2 the other joints, 3 the tip.  [v, half width, dorsal half depth, palmar half depth]
 // bones are waisted between swollen joints, backs are flat, pads are full, the last bone tapers to a fine tip
-const PF=[[-.3,2.2,2.0,2.1],[0,2.34,2.18,2.2],[.25,2.12,1.86,2.34],[.55,1.79,1.52,2.20],[.80,1.84,1.64,1.80],[1,2.03,1.88,1.62],[1.16,1.90,1.70,1.70],[1.50,1.58,1.33,1.90],[1.82,1.60,1.36,1.52],[2,1.71,1.44,1.42],[2.15,1.62,1.32,1.54],[2.40,1.50,1.14,1.80],[2.60,1.36,1.0,1.62],[3,1.1,.8,1.2]];
+const PF=[[-.3,2.2,2.0,2.1],[0,2.34,2.18,2.2],[.25,2.12,1.86,2.34],[.55,1.83,1.54,2.18],[.80,1.85,1.65,1.84],[1,1.97,1.84,1.68],[1.16,1.87,1.68,1.72],[1.50,1.61,1.36,1.86],[1.82,1.60,1.37,1.56],[2,1.67,1.42,1.47],[2.15,1.60,1.31,1.56],[2.40,1.50,1.14,1.80],[2.60,1.36,1.0,1.62],[3,1.1,.8,1.2]];
 const PT=[[-.3,2.3,2.0,2.5],[0,2.6,2.1,2.9],[.5,2.5,2.05,3.1],[.85,2.28,1.98,2.45],[1,2.32,2.10,2.12],[1.15,2.14,1.90,2.05],[1.5,1.78,1.50,2.06],[1.84,1.90,1.60,1.66],[2,2.03,1.68,1.60],[2.18,2.0,1.54,1.78],[2.45,1.86,1.34,2.05],[2.65,1.62,1.14,1.80],[3,1.25,.9,1.3]];
 const CAP=3.25,NP=512,UPT=.34; // UPT: how far the last bone bends back toward the nail
 const crom=(P,x,c)=>{let i=1;while(i<P.length-1&&P[i][0]<x)i++;const a=P[Math.max(i-2,0)],b=P[i-1],q=P[i],d=P[Math.min(i+1,P.length-1)],h=q[0]-b[0],t=cl((x-b[0])/h),m0=(q[c]-a[c])/((q[0]-a[0])||1)*h,m1=(d[c]-b[c])/((d[0]-b[0])||1)*h,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*b[c]+(t3-2*t2+t)*m0+(-2*t3+3*t2)*q[c]+(t3-t2)*m1};
@@ -29,10 +29,10 @@ for(const c of CH){c.th=c.name=='thumb';c.Y=nrm(c.d);const z=c.pad;c.Z=nrm(add(z
  const P=c.th?PT:PF,v2u=v=>v<1?v*c.L[0]:v<2?c.J[1]+(v-1)*c.L[1]:c.J[2]+(v-2)*c.L[2],u2v=u=>u<c.J[1]?u/c.L[0]:u<c.J[2]?1+(u-c.J[1])/c.L[1]:2+(u-c.J[2])/c.L[2];c.v2u=v2u;
  c.u0=-.3*c.L[0];c.tab=[1,2,3].map(k=>{const t=new Float64Array(NP+1);for(let i=0;i<=NP;i++)t[i]=crom(P,u2v(mix(c.u0,c.T,i/NP)),k)*c.k;return t});
  // the nail: a curved sheet. u from uR (root) to uF (free tip); height above the axis h(u); radius across rc; half width w0
- const n=c.nail={uR:c.J[2]+c.L[2]*(c.th?.27:.25),w0:(c.th?1.42:1.18)*c.k,rc:(c.th?1.74:1.36)*c.k};n.uF=c.T+(c.th?.85:.95)*c.k;const hd=c.prof=(k,u)=>{const x=cl((u-c.u0)/(c.T-c.u0))*NP,i=Math.min(x|0,NP-1);return mix(c.tab[k][i],c.tab[k][i+1],x-i)};
- n.h0=hd(1,n.uR)-.10*c.k;n.h1=.98*c.k*(c.th?1.10:1);n.h2=.74*c.k*(c.th?1.10:1);} // heights at the root, at the fingertip and at the free edge
+ const n=c.nail={uR:c.J[2]+c.L[2]*(c.th?.27:.25),w0:(c.th?1.42:1.18)*c.k,rc:(c.th?1.92:1.50)*c.k};n.uF=c.T+(c.th?.50:.56)*c.k;const hd=c.prof=(k,u)=>{const x=cl((u-c.u0)/(c.T-c.u0))*NP,i=Math.min(x|0,NP-1);return mix(c.tab[k][i],c.tab[k][i+1],x-i)};
+ n.h0=hd(1,n.uR)-.10*c.k;n.h1=.96*c.k*(c.th?1.10:1);n.h2=.80*c.k*(c.th?1.10:1);} // heights at the root, at the fingertip and at the free edge
 const nailH=(n,T,u)=>{const L=n.uF-n.uR,b=(u-n.uR)/L,m=(T-n.uR)/L;return n.h0*(b-m)*(b-1)/m+n.h1*b*(b-1)/(m*(m-1))+n.h2*b*(b-m)/(1-m)};
-const nailW=(n,u)=>{const b=(u-n.uR)/(n.uF-n.uR);if(b<=0||b>=1)return 0;const r=1-Math.min(b/.27,1),e=Math.max(0,(b-.50)/.50);return n.w0*Math.sqrt(1-Math.pow(r,2.3))*(1+.04*ss(.1,.5,b))*Math.pow(Math.max(0,1-Math.pow(e,2.0)),.56)};
+const nailW=(n,u)=>{const b=(u-n.uR)/(n.uF-n.uR);if(b<=0||b>=1)return 0;const r=1-Math.min(b/.27,1),e=Math.max(0,(b-.50)/.50);return n.w0*Math.sqrt(1-Math.pow(r,2.3))*(1+.04*ss(.1,.5,b))*Math.pow(Math.max(0,1-Math.pow(e,2.3)),.53)};
 const nailZ=(n,T,x,u)=>-nailH(n,T,u)+n.rc-Math.sqrt(Math.max(.02,n.rc*n.rc-x*x));
 // signed distance to the outline of each nail, in its own flat (x,u) plane; negative inside. Baked to a small table
 for(const c of CH){const n=c.nail,P=[];for(let i=0;i<=160;i++){const b=.5-.5*Math.cos(Math.PI*i/160),u=mix(n.uR,n.uF,b);P.push([nailW(n,u),u])}const g=.05,W=Math.ceil(3.4/g)+1,u0=n.uR-2.6,H=Math.ceil((n.uF-u0+1.2)/g)+1,t=new Float32Array(W*H);
@@ -234,7 +234,7 @@ const r4=x=>Array.isArray(x)?x.map(r4):typeof x=='number'?+x.toFixed(4):x;
 const head={V:NV,F,bmin:r4(bmin),ext,s:[smin0,smax0],streams:streams.map(([n,a])=>[n,a.length]),
  chains:CH.map(c=>({name:c.name,o:r4(c.o),X:r4(c.X),Y:r4(c.Y),Z:r4(c.Z),J:r4(c.J),T:r4(c.T),k:c.k,nail:Object.fromEntries(Object.entries(c.nail).map(([k,v])=>[k,r4(v)])),folds:c.folds.map(r4),skin:c.skin.map(r4)}))};
 let hj=Buffer.from(JSON.stringify(head));hj=Buffer.concat([hj,Buffer.alloc((4-hj.length%4)%4,32)]);const L4=Buffer.alloc(4);L4.writeUInt32LE(hj.length);
-const buf=Buffer.concat([L4,hj,...streams.map(([,a])=>Buffer.from(a))]),gz=zlib.gzipSync(buf,{level:9});fs.mkdirSync(path.join(root,'assets'),{recursive:true});fs.writeFileSync(path.join(root,'assets','hand.bin.gz'),gz);
+const buf=Buffer.concat([L4,hj,...streams.map(([,a])=>Buffer.from(a))]),gz=zlib.gzipSync(buf,{level:9});fs.mkdirSync(path.join(root,'assets'),{recursive:true});fs.writeFileSync(process.env.OUT||path.join(root,'assets','hand.bin.gz'),gz);
 for(const[n,a]of streams)log(n.padEnd(6),a.length,'->',zlib.gzipSync(Buffer.from(a),{level:9}).length);
 let el=0,mx=0;for(const t of T)for(let e=0;e<3;e++){const l=len(sub(P[t[e]],P[t[(e+1)%3]]));el+=l;mx=Math.max(mx,l)}
 log('vertices',NV,'triangles',F,'mean edge',(el/F/3).toFixed(3),'max',mx.toFixed(2),'raw',buf.length,'gz',gz.length);
