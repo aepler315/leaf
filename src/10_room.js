@@ -1,5 +1,10 @@
 // ---------- THE ROOM: an ordinary sitting room at night. Light is baked (tools/bake_room.mjs) in separate channels and combined here.
 // Units are metres in room space; o.M takes room space to camera-relative space. See AGENTS.md for the world it belongs to.
+// room.init() once, after loadAssets(). room.draw({M,...}) with the Frame block already pushed; everything but M may be left out:
+//  M room -> camera-relative, may mirror | flat 0..1 slides everything along its line of sight from ROOM_EYE into the page at ROOM_D | crop 0/1 trims to the page (follows flat by itself)
+//  stripe wallpaper offset in periods | paper, body 0..1 room, sitter turn to wallpaper | clock seconds | sway metres | lamp gain | day 0..1
+//  turn 0..1 one page of the book | bookShut 0..1 | blink 0..1 the picture | chair 0..1 faces the sitter .. faces the wall
+//  variant {body, chairCol:[r,g,b], hide:['chair','table','lamp','plant','picture','clock','rug','window','door','book'], tableRight}
 const ROOM_EYE=[0,1.36,-.35],ROOM_PITCH=.15,ROOM_D=1.4493;
 const ROOM_COM=`
 uniform mat4 M;uniform vec3 uEy;uniform float uF,uCrop,uSt,uPa,uBo,uSw,uLa,uDa,uCh,uTR;uniform vec4 uMX;uniform vec3 uLp;
@@ -14,12 +19,12 @@ vec4 place(vec3 p,float near,out float k){k=slideK(p,near);return PV*M*vec4(RE+(
 `;
 const ROOM_F=ROOM_COM+`
 uniform sampler2DArray tx;
-const vec3 LC=vec3(1.62,1.21,.72),LB=vec3(1.55,1.00,.60),MO=vec3(.30,.50,.56),DY=vec3(.74,.80,.78),NS=vec3(.10,.16,.20),AM=vec3(.050,.026,.040);
+const vec3 LC=vec3(1.62,1.21,.72),LB=vec3(1.72,1.12,.68),MO=vec3(.30,.50,.56),DY=vec3(.74,.80,.78),NS=vec3(.10,.16,.20),AM=vec3(.050,.026,.040);
 // where this point falls on the page (tangents from the sitter's eye); also trims the room to the page as it flattens
 vec2 page(vec3 P){vec3 v=P-RE;float d=dot(v,RF);vec2 g=vec2(v.x,dot(v,RU))/max(d,.02);if(uCrop<30.&&(d<.02||abs(g.x)>1.104*uCrop||abs(g.y)>.69*uCrop))discard;return g;}
 // things turn to wallpaper one after another; the stripes run down them at slightly different speeds
-float papered(float ord,float pa,vec2 g,float s){float e=ord*.76+.13*(.5-.5*g.y/.69)+.09*h1(vec2(floor(s*2.+.4),7.));return smoothstep(e,e+.008,pa);}
-vec3 light(vec4 q,float ao){q=q*q*uMX;vec3 L=uLa*(LC*q.x+LB*q.y)+MO*q.z*(1.-uDa)*1.15+mix(NS,DY*2.3,uDa)*q.w+AM*(.35+.65*ao)*(1.+uDa);float l=max(dot(L,vec3(.45,.40,.15)),1e-4);L/=1.+.30*l;l/=1.+.30*l;float k=sqrt(l),i=ink(k);return L*i*i/l;}
+float papered(float ord,float pa,vec2 g,float s){float e=ord*.76+.13*(.5-.5*clamp(g.y/.69,-1.,1.))+.09*h1(vec2(floor(s*2.+.4),7.));return smoothstep(e,e+.008,pa);}
+vec3 light(vec4 q,float ao){q=q*q*uMX;vec3 L=uLa*(LC*q.x+LB*q.y)+MO*q.z*(1.-uDa)*1.15+mix(NS,DY*3.5,uDa)*q.w+AM*(.35+.65*ao)*(1.+1.6*uDa);float l=max(dot(L,vec3(.45,.40,.15)),1e-4);L/=1.+.30*l;l/=1.+.30*l;float k=sqrt(l),i=ink(k);return L*i*i/l;}
 float glow(vec3 P,vec3 N,float g,vec3 at){vec3 V=normalize(uEy-P),H=normalize(V+normalize(at-P));return pow(max(dot(N,H),0.),mix(9.,120.,g*g));}
 vec4 done(vec3 c,vec3 P){vec3 v=P-RE;float d=max(dot(v,RF),.35);return vec4(fogged(c,(M*vec4(RE+v*RD/d,1.)).xyz),1.);}
 `;
@@ -37,9 +42,16 @@ void main(){int id=int(aI.x+.5),s=id>5?(id==12?1:id==13?2:4):id;vec3 p=aP;float 
  float k;gl_Position=place(p,near,k);vP=vec4(aP*k,k);vL=vec4(atl(s,t),atl(m,q))*k;vC=aC.rgb*aC.rgb*4.*k;vS*=k;vI=ivec3(id,int(aI.y+.5),s);gOrd=aI.z/255.;gGl=aC.a;}
 `.replace('out float vS;','out float vS;flat out float gOrd,gGl;');
 const ROOM_SHELL_F=ROOM_F+`
-in vec4 vP,vL;in vec3 vC;flat in ivec3 vI;in float vS;flat in float gOrd,gGl;uniform sampler2DArray lm;out vec4 o;
+in vec4 vP,vL;in vec3 vC;flat in ivec3 vI;in float vS;flat in float gOrd,gGl;uniform sampler2DArray lm;uniform vec4 uHd,uHb;out vec4 o;
+float bx(vec2 p,vec2 a,vec2 b){vec2 e=smoothstep(vec2(0.),vec2(.12),min(p-a,b-p));return e.x*e.y;}
 void main(){float ik=1./vP.w;vec3 P=vP.xyz*ik;vec4 u=vL*ik;vec2 g=page(P);
  vec4 q=mix(texture(lm,vec3(u.xy,0.)),texture(lm,vec3(u.xy,1.)),uCh);q.xy=mix(texture(lm,vec3(u.zw,0.)).xy,texture(lm,vec3(u.zw,1.)).xy,uCh);vec2 a=texture(lm,vec3(u.xy,2.)).xy;float ao=mix(a.x,a.y,uCh);
+ // things taken out of the room take their shadows with them: a second set of light, baked without them, is let in where each one's shadow fell
+ if(uTR>.5&&vI.z==4){q.zw=texture(lm,vec3(u.xy,3.)).zw;a=texture(lm,vec3(u.zw,2.)).xy;ao=mix(a.x,a.y,uCh);}
+ if(uHb.x+uHb.y+uHb.z+uHb.w+uTR>0.){float X=uTR>.5?-P.x:P.x,e=0.,f=smoothstep(.1,.5,X);
+  if(vI.z==0)e=max(uHb.x*f*smoothstep(1.5,1.3,P.y),max(uHb.y*(1.-f)*smoothstep(1.2,1.,P.y),max(uHb.z*bx(P.xy,vec2(-.75,1.25),vec2(.75,2.5)),max(uHb.w,uTR)*bx(vec2(X,P.y),vec2(1.2,1.7),vec2(2.3,2.6)))));
+  else if(vI.z==4)e=mix(uHb.y,uHb.x,f);else if(vI.z==(uTR>.5?1:2))e=uHb.x*smoothstep(1.7,1.5,P.y);else if(vI.z==(uTR>.5?2:1))e=uHb.y*smoothstep(1.1,.9,P.y);
+  vec4 b=texture(lm,vec3(u.xy,3.));b.xy=texture(lm,vec3(u.zw,3.)).xy;q=mix(q,b,e);ao=mix(ao,texture(lm,vec3(u.xy,2.)).z,e);}
  float sp=g.x*RD/PP+uSt,sw=vS*ik+uSt;vec3 c;vec3 N=vec3(0.,1.,0.);float sh=0.;int id=vI.x,s=vI.z;
  if(s<4){sw=mix(sw,sp,smoothstep(.0,.9,uPa));float w=fwidth(sw);c=wallp(sw,w);
   // a tone-on-tone sprig in the broad stripe and hairlines in the cream, only seen close to
@@ -49,7 +61,7 @@ void main(){float ik=1./vP.w;vec3 P=vP.xyz*ik;vec4 u=vL*ik;vec2 g=page(P);
   float pa=papered(gOrd,uPa,g,sp);c=mix(c,wallp(sp,fwidth(sp)),pa);sh*=1.-pa;}
  vec3 L=light(q,ao);
  // lamplight leaking under the door
- if(id==4){vec2 e=vec2(3.02-P.x,max(abs(P.z+4.16)-.44,0.));L+=vec3(1.,.55,.22)*.5*exp(-e.x*7.)*exp(-e.y*9.);}// another room's light: it does not care about this lamp
+ if(id==4){vec2 e=vec2(3.02-P.x,max(abs(P.z+4.16)-.44,0.));L+=vec3(1.,.55,.22)*.5*exp(-e.x*7.)*exp(-e.y*9.)*(1.-uHd.z);}// another room's light: it does not care about this lamp
  c*=L;
  if(sh>0.){vec3 V=normalize(uEy-P);float f=.04+.55*pow(1.-max(V.y,0.),4.);float A=q.x*q.x*uMX.x;c+=LC*uLa*(glow(P,N,.38,vec3(uLp.x,uLp.y-.09,uLp.z))*.55*smoothstep(.0,.25,A)+f*q.y*q.y*uMX.y*.8)*sh;
   vec3 R=reflect(-V,N);float tz=(-3.-P.x)/min(R.x,-1e-3);vec3 h=P+R*tz;c+=mix(MO*.35,DY*.55,uDa)*f*sh*smoothstep(.12,.0,abs(h.z+4.1)-.62)*smoothstep(.12,.0,abs(h.y-1.56)-.60)*step(R.x,-1e-3);}
@@ -64,8 +76,8 @@ float btop(float x){return BK_.z*(1.-exp(-x*85.))+.0095*exp(-pow((x-.040)/.036,2
 vec2 over(vec2 q,float a){q.y-=BK_.z;float c=cos(a),s=sin(a);return vec2(q.x*c-q.y*s,q.x*s+q.y*c+BK_.z);}
 const vec3 PC=vec3(-.02,1.86,-5.985);const vec2 PW=vec2(.43,.345);
 // the two lids that wait behind the picture's mount
-vec3 lid(vec2 t,float s){float x=t.x*2.-1.,e=1.-x*x,b=smoothstep(0.,1.,uBl*(1.+.75*x*x));float yc=-.045*e+.012,ye=mix(s*(PW.y+.012),yc+s*.0015,b);ye=clamp(ye,-PW.y-.012,PW.y+.012);
- float y=mix(s*(PW.y+.012),ye,t.y),r=y/PW.y;return PC+vec3(x*(PW.x+.002),y,.0065+.075*e*(1.-r*r)*smoothstep(0.,.25,b)+.004*t.y);}
+vec3 lid(vec2 t,float s){float x=t.x,e=1.-x*x,b=smoothstep(0.,1.,uBl*(1.+.75*x*x));float yc=-.045*e+.012,ye=mix(s*(PW.y+.012),yc-s*.004,b);ye=clamp(ye,-PW.y-.012,PW.y+.012);
+ float y=mix(s*(PW.y+.012),ye,t.y),r=y/PW.y;return PC+vec3(x*(PW.x+.002),y,.0065+.075*e*(1.-r*r)*smoothstep(0.,.25,b)+.004*t.y+.002*s);}
 void main(){int id=int(aI.x+.5);vec3 p=aP,n=aN,h=aH;vec4 l=aL,col=vec4(aC.rgb*aC.rgb*4.,aC.a);float ao=aO,near=.0;
  if(uV[id]<.5){gl_Position=vec4(0.,0.,-2.,1.);vP=vec4(0.,0.,0.,1.);vN=vT=vC=vL=vP;vI=ivec3(0);return;}
  if(id==20){float a=-uCh*2.8415927,c=cos(a),s=sin(a);vec3 o=vec3(1.42,0.,-4.22);p-=o;p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c)+o;n=vec3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);h=vec3(h.x*c+h.z*s,h.y,-h.x*s+h.z*c);
@@ -73,7 +85,7 @@ void main(){int id=int(aI.x+.5);vec3 p=aP,n=aN,h=aH;vec4 l=aL,col=vec4(aC.rgb*aC
  else if(id==9){float d=(p.y-.72);p.x+=uSw*.05*d;}
  else if(id==8){p.x+=uSw*(p.y-.86)/.25;}
  else if(id>=14&&id<=16){float a=id==14?uHa.x:id==15?uHa.y:uHa.z,c=cos(a),s=sin(a);vec2 o=vec2(1.62,2.10),q=p.xy-o;p.xy=o+vec2(q.x*c+q.y*s,-q.x*s+q.y*c);}
- else if(id==11||id==12){float s=id==11?1.:-1.;vec2 t=aT;p=lid(t,s);vec3 px=lid(t+vec2(.01,0.),s)-lid(t-vec2(.01,0.),s),py=(lid(t+vec2(0.,.02),s)-lid(t-vec2(0.,.02),s))*-s;n=cross(px,py);n=length(n)>1e-9?normalize(n):vec3(0.,0.,1.);if(n.z<0.)n=-n;h=n;
+ else if(id==11||id==12){float s=id==11?1.:-1.;vec2 t=aT;p=lid(t,s);vec3 px=lid(t+vec2(.02,0.),s)-lid(t-vec2(.02,0.),s),py=(lid(t+vec2(0.,.02),s)-lid(t-vec2(0.,.02),s))*-s;n=cross(px,py);n=length(n)>1e-9?normalize(n):vec3(0.,0.,1.);if(n.z<0.)n=-n;h=n;
   float k=max(0.,dot(n,normalize(vec3(-1.6,.0,2.1))))*1.25;l.xy*=sqrt(.25+k*.75);ao*=.6+.4*t.y;}
  else if(id>=17&&id<=21){vec3 q=(p-uBO)*uBB;vec2 t=aT;float sr=0.;
   if(id==19){float W=BK_.x-.008,v=t.y-.5,tt=clamp(uTu+.13*v*sin(uTu*PI),0.,1.),x=t.x*W,a0=PI*smoothstep(.16,1.,tt),a1=PI*smoothstep(0.,.80,tt),K=(a1-a0)/W;K+=abs(K)<.02?.02:0.;float a=a0+K*x;
@@ -85,8 +97,8 @@ void main(){int id=int(aI.x+.5);vec3 p=aP,n=aN,h=aH;vec4 l=aL,col=vec4(aC.rgb*aC
   p=uBO+uBB*q;}
  vec3 lp=vec3(-abs(uLp.x),uLp.yz),r=p-lp;l.x*=sqrt(clamp(1.+2.*uSw*r.x/max(dot(r,r),.12),.3,1.8));
  float fl=1.;if(uTR>.5&&(id>=6&&id<=9||id>=17&&id<=21||id==24)){p.x=-p.x;n.x=-n.x;h.x=-h.x;fl=-1.;}
- near+=(id==1||id==2||id==4||id==10||id==13)?.03:id>=14&&id<=16?.045:(id==11||id==12)?.033:id==3?.02:0.;
- if(uHu>.5){vec3 v=p-RE;float d=dot(v,RF);vec3 e=normalize(v),t=h-e*dot(h,e);t/=max(length(t),.08);p+=t*uHu*.001*d;near-=.012+.004*d;}
+ near+=(id==1||id==2||id==4||id==10||id==13)?.03:id>=14&&id<=16?.045:(id==11||id==12)?.033:id==3?.04:id==25?-.08:id==26?0.:.075;
+ if(uHu>.5){vec3 v=p-RE;float d=dot(v,RF);vec3 e=normalize(v),t=h-e*dot(h,e);t/=max(length(t),.08);p+=t*uHu*.001*d+v*.004;if(id==6||id==20||id==24)p.y=max(p.y,.014);near-=.010+.002*d;}
  float k;gl_Position=place(p,near,k);vP=vec4(p*k,k);vN=vec4(n*k,ao*k);vT=vec4(aT*k,aI.z/255.,fl);vC=col*k;vL=l*k;vI=ivec3(id,int(aI.y+.5),int(aI.w+.5));}
 `;
 const ROOM_OBJ_F=ROOM_F+`
@@ -97,10 +109,10 @@ void main(){float ik=1./vP.w;vec3 P=vP.xyz*ik;vec2 g=page(P);int id=vI.x,ly=vI.y
  float sp=g.x*RD/PP+uSt,pa=papered(body?.12:vT.z,body?uBo:uPa,g,sp);
  if(ly==10){// the night beyond the glass, infinitely far away
   vec3 d=normalize(P-uEy);vec2 e=vec2(d.z/max(-d.x,.05)*.55+1.05,d.y*1.5+.42);vec3 t=texture(tx,vec3(e,10.)).rgb;vec3 nt=mix(vec3(.030,.062,.080)+vec3(.05,.095,.105)*t.g+vec3(.74,.70,.56)*t.b,vec3(.010,.013,.017),t.r),dy=mix(vec3(.60,.66,.64)+.18*t.g,vec3(.16,.19,.18),t.r);
-  c=mix(nt,dy,uDa);float f=pow(1.-abs(d.x),3.);c+=LB*uLa*f*.05;o=done(mix(c,wallp(sp,fwidth(sp))*(.10+.5*uDa),pa),P);return;}
+  c=mix(nt,dy,uDa);float f=pow(1.-abs(d.x),3.);c+=LB*uLa*f*.05;o=done(mix(c,wallp(sp,fwidth(sp))*(.24+.5*uDa),pa),P);return;}
  vec3 t=texture(tx,vec3(uv,float(ly))).rgb;c*=t;
  vec3 W=wallp(sp,fwidth(sp));if(pa>.5)gl=0.;c=mix(c,W,pa);
- if(body){float w=max(0.,dot(N,normalize(uLp+vec3(0.,.5,0.)-P))*.75+.25);q.y=sqrt(q.y*q.y+.11*w*w*ao/uMX.y);}
+ if(body){float w=max(0.,dot(N,normalize(uLp+vec3(0.,.5,0.)-P))*.75+.25);q.y=sqrt(q.y*q.y+.17*w*w*ao/uMX.y);}
  vec3 L=light(q,ao);
  if(em==1){float v=clamp((P.y-.965)/.24,0.,1.);L+=vec3(1.12,1.04,.94)*uLa*mix(1.,.86,pa)*(.78+.4*exp(-pow((v-.6)/.36,2.)))*(.90+.10*max(dot(N,normalize(uEy-P)),0.));}
  else if(em==2)L+=vec3(1.25,1.2,1.1)*uLa;else if(em==3)L+=vec3(1.3,1.1,.8)*uLa;
@@ -148,7 +160,8 @@ const roomArt=()=>{const S=1024,cv=document.createElement('canvas');cv.width=cv.
   g.globalCompositeOperation='lighter';g.fillStyle=G(0,60,255,1);g.beginPath();g.arc(S*.91,S*.15,30,0,TAU);g.fill();g.globalCompositeOperation='source-over';
   const tree=(x,y,a,l,w)=>{const X=x+Math.cos(a)*l,Y=y+Math.sin(a)*l;line('rgb(255,0,0)',w,[[x,y],[X,Y]]);if(w>.9)for(const s of[-1,1])if(R()<.94)tree(X,Y,a+s*rr(.18,.62),l*rr(.66,.86),w*.66)};for(const x of[.10,.38,.84])tree(S*x,S*.98,-Math.PI/2+rr(-.08,.08),rr(120,170),22);g.fillStyle='rgb(255,0,0)';g.beginPath();g.moveTo(0,S);for(let x=0;x<=S;x+=16)g.lineTo(x,S*(.83+.03*Math.sin(x*.012)+.012*Math.sin(x*.05)));g.lineTo(S,S);g.fill()}put(); // 10 outside: r silhouettes, g cloud, b moon
  {fill('#c9c9b4');g.lineCap='butt';for(let i=0;i<26;i++)for(const s of[-1,1])line('rgba(0,20,0,.34)',5,[[S/2,i*42],[S/2+s*S*.3,i*42+90],[S/2+s*S*.5,i*42+210]]);const v=g.createLinearGradient(0,0,S,0);v.addColorStop(0,'rgba(0,0,0,.75)');v.addColorStop(.10,'rgba(0,0,0,.05)');v.addColorStop(.5,'rgba(255,255,200,.10)');v.addColorStop(.90,'rgba(0,0,0,.18)');v.addColorStop(1,'rgba(0,0,0,.75)');fill(v);fill('#fffbe0',S/2-16,0,32,S);fill('rgba(0,0,0,.5)',S/2+16,0,14,S);grain(.06)}put(); // 11 leaf
- {fill(col(.98,.96,.93));for(let i=0;i<=40;i++){const x=i/40*S,k=(i/40*2-1);line('rgba(60,18,14,.50)',3.4,[[x,S*.0],[x-k*20,S*.34]]);line('rgba(60,18,14,.62)',4.4,[[x-k*6,S*(.60+.10*k*k)],[x+k*10,S*.985]])}for(const[y,w,a]of[[.36,10,.75],[.43,5,.45],[.50,3,.3]]){line(`rgba(50,12,12,${a})`,w,[[0,S*y],[S,S*y]])}fill('rgba(18,4,6,1)',0,S*.955,S,S*.045);grain(.05)}put();       // 12 lid
+ {fill(col(.97,.93,.88));for(let i=0;i<=26;i++){const x=i/26*S,k=i/26;line('rgba(70,24,16,.42)',3.2,[[x,0],[x+k*8,S*.30]]);line('rgba(60,18,14,.70)',i%2?3.4:5,[[x+k*4,S*(.66+.12*k*k+(i%2?.10:0))],[x+k*16,S]])}const v=g.createLinearGradient(0,0,0,S);v.addColorStop(0,'rgba(50,16,8,.30)');v.addColorStop(.30,'rgba(50,16,8,.05)');v.addColorStop(.37,'rgba(40,10,8,.55)');v.addColorStop(.42,'rgba(255,240,210,.18)');v.addColorStop(.72,'rgba(255,240,210,.05)');v.addColorStop(1,'rgba(50,14,8,.50)');fill(v);
+  for(const[y,w,q]of[[.355,11,.85],[.43,5,.45],[.255,4,.35]])line(`rgba(44,12,10,${q})`,w,[[0,S*y],[S*.5,S*(y+.01)],[S,S*(y+.05)]]);fill('rgba(18,4,6,1)',0,S*.95,S,S*.05);grain(.05)}put();       // 12 lid
  const t=gl.createTexture(),M=LAY.length;gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,11,gl.RGBA8,S,S,M);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);const flip=new Uint8Array(S*S*4);
  LAY.forEach((a,i)=>{for(let y=0;y<S;y++)flip.set(a.subarray(y*S*4,(y+1)*S*4),(S-1-y)*S*4);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,S,S,1,gl.RGBA,gl.UNSIGNED_BYTE,i==2||i==12||i==8?a:flip)});gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.MIRRORED_REPEAT);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_T,gl.MIRRORED_REPEAT);
@@ -158,7 +171,7 @@ const roomUnpack=buf=>{const n=new DataView(buf).getUint32(0,true),B=new Uint8Ar
  for(const{name,n:c,comp,kind}of h.sec){if(kind=='u16'){const a=new Uint16Array(c),m=c/comp;for(let i=0;i<c;i++){const r=(i/comp|0)+(i%comp)*m,z=B[o+r]|B[o+c+r]<<8,d=z&1?-((z+1)>>1):z>>1;a[i]=(i>=comp?a[i-comp]:0)+d}S[name]=a;o+=c*2}
   else if(kind=='img'){const[w,ch]=comp,a=new Uint8Array(c),row=w*ch,px=c/ch;for(let i=0;i<c;i++){const x=(i/ch|0)%w,y=i/row|0,l=x?a[i-ch]:0,u=y?a[i-row]:0,ul=x&&y?a[i-row-ch]:0,p=x?(y?cl(l+u-ul,Math.min(l,u),Math.max(l,u)):l):u;a[i]=p+B[o+(i/ch|0)+(i%ch)*px]}S[name]=a;o+=c}
   else{const a=new Uint8Array(c),m=c/comp;for(let i=0;i<c;i++)a[i]=(i>=comp?a[i-comp]:0)+B[o+(i/comp|0)+(i%comp)*m];S[name]=a;o+=c}}return{h,S}};
-const room=(()=>{let P,Q,shell,obj,hull,art,lm,cl_,ca_,hd,rows,sorted=false;const V=new Float32Array(32),RC=new Float32Array(24),BB=new Float32Array(9),ey=[0,0,0],CC=[.055,.29,.28],hide4=[0,0,0],LP=[0,0,0];
+const room=(()=>{let P,Q,shell,obj,hull,art,lm,cl_,ca_,hd,rows,sorted=false;const V=new Float32Array(32),RC=new Float32Array(24),BB=new Float32Array(9),ey=[0,0,0],CC=[.085,.43,.41],hide4=[0,0,0],hb=[0,0,0,0],LP=[0,0,0];
  const SETS={chair:[20],table:[6,24],lamp:[7,8],plant:[9],picture:[10,11,12],clock:[13,14,15,16],window:[2,3,25],door:[4,26],book:[17,18,19,21],rug:[]};
  const api={count:0,calls:3,
   init(){const{h,S}=roomUnpack(ASSET.room);hd=h;
@@ -171,9 +184,10 @@ const room=(()=>{let P,Q,shell,obj,hull,art,lm,cl_,ca_,hd,rows,sorted=false;cons
    for(const a of by.values()){let x=0,y=0,z=0;for(let q=0;q<a.length;q++){const i=a[q]*3;let dup=false;for(let e=0;e<q;e++){const j=a[e]*3;if(oN[i]*oN[j]+oN[i+1]*oN[j+1]+oN[i+2]*oN[j+2]>.97){dup=true;break}}if(!dup){x+=oN[i];y+=oN[i+1];z+=oN[i+2]}}const l=Math.hypot(x,y,z)||1;for(const i of a){oH[i*3]=x/l;oH[i*3+1]=y/l;oH[i*3+2]=z/l}}
    const at=[{data:oP,size:3},{data:oN,size:3},{data:oH,size:3},{data:uv(S.oT),size:2},{data:S.oI,size:4,type:UB},{data:S.oC,size:4,type:UB,norm:true},{data:S.oL,size:4,type:UB,norm:true},{data:S.oA,size:1,type:UB,norm:true}];
    obj=mesh({attrs:at,idx:S.oX});hull=mesh({attrs:at,idx:S.oY});api.count=(S.sX.length+S.oX.length+S.oY.length)/3;
-   // light atlas: chair facing the viewer, chair facing the wall, ambient occlusion of both
+   // light atlas: chair facing the viewer, chair facing the wall, ambient occlusion of all, room with its movable things gone
    const{AW,AH}=h,n=AW*AH,m1=new Uint8Array(n*4),ao=new Uint8Array(n*4);for(let i=0;i<n*4;i++)m1[i]=S.m0[i]+S.m1[i];for(let i=0;i<n;i++){ao[i*4]=S.a0[i];ao[i*4+1]=S.a0[i]+S.a1[i]}
-   lm=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D_ARRAY,lm);gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,AW,AH,3,0,gl.RGBA,UB,null);[S.m0,m1,ao].forEach((a,i)=>gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,AW,AH,1,gl.RGBA,UB,a));for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D_ARRAY,k,v);
+   const m2=new Uint8Array(n*4),hw=AW/2;for(const[X0,Y0,w,hh]of h.rect){const W=w+1>>1,Q=hh+1>>1,X=X0+1>>1,Y=Y0+1>>1;for(let y=0;y<hh;y++)for(let x=0;x<w;x++){const fx=x/(w-1)*(W-1),fy=y/(hh-1)*(Q-1),x0=Math.min(W-2,fx|0),y0=Math.min(Q-2,fy|0),a=fx-x0,b=fy-y0,i=(Y+y0)*hw+X+x0,j=((Y0+y)*AW+X0+x)*4;for(let c=0;c<5;c++){const g=k=>c<4?S.m2[k*4+c]:S.a2[k],v=mix(mix(g(i),g(i+1),a),mix(g(i+hw),g(i+hw+1),a),b);if(c<4)m2[j+c]=v+.5;else ao[j+2]=v+.5}}}
+   lm=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D_ARRAY,lm);gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,AW,AH,4,0,gl.RGBA,UB,null);[S.m0,m1,ao,m2].forEach((a,i)=>gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,AW,AH,1,gl.RGBA,UB,a));for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D_ARRAY,k,v);
    // the chair's light at five angles, fetched by vertex number
    const nc=h.nC;rows=Math.ceil(nc/256);const L=new Uint8Array(256*rows*5*4),A=new Uint8Array(256*rows*5);for(let k=0;k<5;k++)for(let i=0;i<nc;i++){const o=k*rows*256+i;for(let c=0;c<4;c++)L[o*4+c]=k?S.cL[((k-1)*nc+i)*4+c]:S.oL[(h.c0+i)*4+c];A[o]=k?S.cA[(k-1)*nc+i]:S.oA[h.c0+i]}
    cl_=tex2D(256,rows*5,gl.RGBA8,gl.RGBA,UB,L,{filter:gl.NEAREST});ca_=tex2D(256,rows*5,gl.R8,gl.RED,UB,A,{filter:gl.NEAREST});
@@ -183,10 +197,10 @@ const room=(()=>{let P,Q,shell,obj,hull,art,lm,cl_,ca_,hd,rows,sorted=false;cons
    // the viewer's eye in room space: inverse of M applied to the origin; its determinant says whether the room is mirrored
    const a=M[0],b=M[4],c=M[8],d=M[1],e=M[5],g=M[9],h=M[2],i=M[6],j=M[10],x=-M[12],y=-M[13],z=-M[14],A=e*j-g*i,B=c*i-b*j,C=b*g-c*e,D=a*A+d*B+h*C,k=ss(0,.3,f);
    const E0=(A*x+B*y+C*z)/D,E1=((g*h-d*j)*x+(a*j-c*h)*y+(c*d-a*g)*z)/D,E2=((d*i-e*h)*x+(b*h-a*i)*y+(a*e-b*d)*z)/D;ey[0]=mix(E0,0,k);ey[1]=mix(E1,1.36,k);ey[2]=mix(E2,-.35,k);
-   V.fill(1);if(hid)for(const n of hid)if(SETS[n])for(const p of SETS[n])V[p]=0;if(v.body===false)V[22]=V[23]=0;hide4[0]=hid&&hid.includes('rug')?1:0;hide4[1]=hid&&hid.includes('window')?1:0;hide4[2]=hid&&hid.includes('door')?1:0;
+   V.fill(1);if(hid)for(const n of hid)if(SETS[n])for(const p of SETS[n])V[p]=0;if(v.body===false)V[22]=V[23]=0;hide4[0]=hid&&hid.includes('rug')?1:0;hide4[1]=hid&&hid.includes('window')?1:0;hide4[2]=hid&&hid.includes('door')?1:0;hb[0]=hid&&hid.includes('chair')?1:0;hb[1]=hid&&hid.includes('table')?1:0;hb[2]=hid&&hid.includes('picture')?1:0;hb[3]=hid&&hid.includes('clock')?1:0;
    LP[0]=hd.G.lamp[0]*(v.tableRight?-1:1);LP[1]=hd.G.lamp[1];LP[2]=hd.G.lamp[2];const crop=o.crop===undefined?Math.exp(mix(3.7,0,ss(0,.35,f))):o.crop?1:40,sec=o.clock||0,cc=v.chairCol||CC;
    for(const p of[P,Q]){p.use().m4('M',M).v3('uEy',ey).f('uF',f).f('uCrop',crop).f('uSt',o.stripe||0).f('uPa',o.paper||0).f('uBo',o.body||0).f('uSw',sw).f('uLa',o.lamp===undefined?1:o.lamp).f('uDa',o.day||0).f('uCh',cl(o.chair||0)).f('uTR',v.tableRight?1:0).v3('uLp',LP).v4('uMX',hd.MX[0],hd.MX[1],hd.MX[2],hd.MX[3]).tex('tx',art);
-    if(p===P){p.v4a('uRc',RC).v2('uAt',hd.AW,hd.AH).v4('uHd',hide4[0],hide4[1],hide4[2],0).tex('lm',lm);shell.draw()}
+    if(p===P){p.v4a('uRc',RC).v2('uAt',hd.AW,hd.AH).v4('uHd',hide4[0],hide4[1],hide4[2],0).v4('uHb',hb[0],hb[1],hb[2],hb[3]).tex('lm',lm);shell.draw()}
     else{gl.uniform1fv(p.u.uV,V);gl.uniformMatrix3fv(p.u.uBB,false,BB);gl.uniform3i(p.u.uC0,hd.c0,rows,0);p.v3('uBO',hd.bookF.o).v3('uCC',cc).f('uTu',cl(o.turn||0)).f('uShu',cl(o.bookShut||0)).f('uBl',cl(o.blink||0)).f('uFs',D<0?-1:1).tex('cl',cl_).tex('ca',ca_);
      gl.uniform3f(p.u.uHa,(10+10/60)/12*TAU,10/60*TAU,sec/60*TAU);p.f('uHu',0);obj.draw();p.f('uHu',1.0+.7*Math.max(o.paper||0,o.body||0));hull.draw()}}}};
  return api})();

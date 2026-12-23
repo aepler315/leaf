@@ -26,7 +26,7 @@ export const G={
 // part ids; the runtime uses the same list
 export const PART=Object.fromEntries('trim window curtain door rug table lampbase shade plant picture lidU lidL clock hourH minH secH bookL bookR page chair spine legs arms extras pane gap'.split(' ').map((k,i)=>[k,i+1]));
 // texture layers, drawn by the runtime
-const T={plain:0,floor:1,rug:2,print:3,clock:4,book:5,wood:6,cloth:7,twill:8,knit:9,out:10,leaf:11};
+const T={plain:0,floor:1,rug:2,print:3,clock:4,book:5,wood:6,cloth:7,twill:8,knit:9,out:10,leaf:11,lid:12};
 // order in which things become wallpaper
 const ORD={rug:.10,ceil:.02,floor:.2,curtain:.30,trim:.25,window:.36,door:.40,table:.50,plant:.58,chair:.66,clock:.75,picture:.82,book:.88,lamp:.94,extras:.55,body:0};
 // ---------------------------------------------------------------- mesh building
@@ -114,6 +114,7 @@ function shell(){SURF.forEach((s,k)=>{const n=cross(s.u,s.v);const R=grid(s.gu,s
   if(s.hole){const[a,b,c,d]=s.hole,X=[];for(let i=0;i<R.x.length;i+=3){let q=[0,0,0];for(let j=0;j<3;j++)q=add(q,R.p[R.x[i+j]],1/3);const r=sub(q,s.o),u=dot(r,s.u),v=dot(r,s.v);if(!(u>a&&u<b&&v>c&&v<d))X.push(R.x[i],R.x[i+1],R.x[i+2])}R.x=X}
   R.t=R.p.map(p=>{const r=sub(p,s.o);return[dot(r,s.u)/s.U,dot(r,s.v)/s.V]});
   emit(R,{mesh:SHELL,part:k,layer:k==4?T.floor:T.plain,ord:k==4?ORD.floor:k==5?ORD.ceil:0,col:k==4?[1,1,1]:k==5?[.60,.54,.44]:[1,1,1],gloss:k==4?.55:0,o:'as',hull:false})});
+ for(const[k,id]of[[1,12],[2,13]]){const s=SURF[k],[a,b,c,d]=s.hole,R=grid(lin(6,a,b),lin(8,c,d),(u,v)=>add(add(s.o,s.u,u),s.v,v));R.t=R.p.map(p=>{const r=sub(p,s.o);return[dot(r,s.u)/s.U,dot(r,s.v)/s.V]});emit(R,{mesh:SHELL,part:id,layer:0,ord:0,col:[1,1,1],o:'as',hull:false})}
  // the rug: a wavy sheet on the floor that reads the floor's lightmap
  const S=SURF[4],x0=-1.32,x1=1.32,z0=-4.48,z1=-1.62;
  const R=grid(lin(16,x0,x1),lin(18,z1,z0),(x,z)=>[x,.012+.004*vn(x*3,z*3,1)*0,z]);R.t=R.p.map(p=>[(p[0]-S.o[0])/S.U,(S.o[2]-p[2])/S.V]);emit(R,{mesh:SHELL,part:10,layer:T.rug,ord:ORD.rug,col:[1,1,1],o:'as',hull:false});
@@ -122,7 +123,7 @@ function shell(){SURF.forEach((s,k)=>{const n=cross(s.u,s.v);const R=grid(s.gu,s
 function trims(){const m={part:PART.trim,ord:ORD.trim,col:C.paint,o:'eye',crease:.5};const w=G.win,d=G.door;
  const run=(a,b,n,prof,N)=>emit(grid(lin(N),prof.map((_,i)=>i),(u,i)=>{const d=nrm(sub(b,a)),e=prof[i][0]*.98;return add(add(mixv(add(a,d,e),add(b,d,-e),u),[0,1,0],prof[i][1]),n,prof[i][0])}),{...m,hull:false,o:add(mixv(a,b,.5),n,1.5)});
  const sk=[[.004,0],[.02,.004],[.02,.118],[.015,.132],[.007,.142],[0,.147]],co=[[0,2.735],[.012,2.742],[.016,2.762],[.05,2.80],[.082,2.858],[.10,2.872],[.10,2.899]];
- run([-3,0,-6],[3,0,-6],[0,0,1],sk,16);run([-3,0,1.5],[-3,0,-6],[1,0,0],sk,16);run([3,0,-6],[3,0,d.z0-.10],[-1,0,0],sk,6);run([3,0,d.z1+.10],[3,0,1.5],[-1,0,0],sk,10);
+ run([-3,0,-6],[3,0,-6],[0,0,1],sk,14);run([-3,0,1.5],[-3,0,-6],[1,0,0],sk,16);run([3,0,-6],[3,0,d.z0-.10],[-1,0,0],sk,6);run([3,0,d.z1+.10],[3,0,1.5],[-1,0,0],sk,10);
  run([-3,0,-6],[3,0,-6],[0,0,1],co,18);run([-3,0,1.5],[-3,0,-6],[1,0,0],co,18);run([3,0,-6],[3,0,1.5],[-1,0,0],co,14);run([-3,0,1.5],[3,0,1.5],[0,0,-1],co,6);run([-3,0,1.5],[3,0,1.5],[0,0,-1],sk,6);
  // light switch beside the door
  emit(rbox([.012,.13,.085],.005,[1,1,1],1),{...m,o:'vol',col:C.cream,gloss:.4},at(2.994,1.18,-3.40));emit(rbox([.016,.034,.016],.004,[1,1,1],1),{...m,o:'vol',col:C.brass,gloss:.8},p=>add(rot(p,[0,0,1],.5),[2.982,1.182,-3.40]))}
@@ -132,13 +133,13 @@ function windowObj(){const w=G.win,m={part:PART.window,ord:ORD.window,col:C.pain
  const bar=(y,z,sy,sz,sx=.045)=>emit(rbox([sx,sy,sz],.008,[1,Math.ceil(sy/.4),Math.ceil(sz/.4)],1),{...m},at(-3.125,y,z));
  bar(cy,w.z0+.045,Hh*2,.05);bar(cy,w.z1-.045,Hh*2,.05);bar(w.y1-.045,cz,.05,W*2);bar(w.y0+.05,cz,.07,W*2);bar(cy,cz,.055,W*2,.06);bar(cy,cz,Hh*2,.034);
  emit(rbox([.215,.035,W*2+.26],.012,[2,1,8],1),{...m},at(-2.935,w.y0-.03,cz));
- emit(quad([-3.135,w.y0,w.z1],[-3.135,w.y0,w.z0],[-3.135,w.y1,w.z0],[-3.135,w.y1,w.z1],6,6),{part:PART.pane,layer:T.out,ord:.995,col:[1,1,1],o:'eye',hull:false,sheet:true});
+ emit(quad([-3.185,w.y0-.08,w.z1+.08],[-3.185,w.y0-.08,w.z0-.08],[-3.185,w.y1+.08,w.z0-.08],[-3.185,w.y1+.08,w.z1+.08],6,6),{part:PART.pane,layer:T.out,ord:.995,col:[1,1,1],o:'eye',hull:false,sheet:true});
  // rail, rings, finials
  const rail=[-2.885,2.47];emit(grid(lin(8),lin(10,-5.42,-2.72),(u,z)=>[rail[0]+Math.cos(u*TAU)*.016,rail[1]+Math.sin(u*TAU)*.016,z]),{part:PART.curtain,ord:ORD.curtain,col:C.brass,gloss:.9});
  for(const z of[-5.44,-2.70])emit(ball(.034,10,7),{part:PART.curtain,ord:ORD.curtain,col:C.brass,gloss:.9},at(rail[0],rail[1],z));
  for(const z of[-5.40,-2.74])emit(rbox([.13,.03,.018],.005,[1,1,1],1),{part:PART.curtain,ord:ORD.curtain,col:C.brass,gloss:.9},at(-2.94,2.47,z));
  // curtains: hung folds, gathered by a tie-back
- const cur=(zo,zt,zk,zb,N,sd)=>{const nu=N*4+2,ytop=2.45,yk=1.12,yb=.03;const f=(u,v)=>{const y=mix(ytop,yb,v);let zi;if(y>yk){const k=ss(yk,ytop,y);zi=mix(zk,zt,Math.pow(k,.8))+.0*k}else zi=mix(zk,zb,ss(0,1,(yk-y)/(yk-yb)));
+ const cur=(zo,zt,zk,zb,N,sd)=>{const nu=N*4,ytop=2.45,yk=1.12,yb=.03;const f=(u,v)=>{const y=mix(ytop,yb,v);let zi;if(y>yk){const k=ss(yk,ytop,y);zi=mix(zk,zt,Math.pow(k,.8))+.0*k}else zi=mix(zk,zb,ss(0,1,(yk-y)/(yk-yb)));
    const nip=Math.exp(-Math.pow((y-yk)/.12,2)),a=mix(.046,.030,nip)*(1-.25*ss(2.2,2.45,y)),ph=(vn(u*3+sd,v*2.2,sd)-.5)*2.2*ss(0,.35,v),uu=u+.018*Math.sin(v*5+sd);
    const w=Math.sin(uu*TAU*N+ph),x=-2.885+a*(w+.28*Math.sin(uu*TAU*N*2+ph+1))+.06*nip*Math.sin(u*Math.PI);return[x,y+.012*Math.sin(uu*TAU*N)*v,mix(zo,zi,u)]};
   const vs=[0,.03,.09,.17,.26,.35,.43,.49,.52,.55,.58,.63,.71,.82,.92,1];
@@ -179,26 +180,26 @@ function lamp(){const c=[G.lamp[0],.585,G.lamp[2]],S=G.shade,m={part:PART.lampba
  const at2=p=>[p[0]+c[0],p[1],p[2]+c[2]];
  emit(sh(0,5),{part:PART.shade,ord:ORD.lamp,col:(p,t)=>{const v=t[1];return mul([.80,.545,.27],.84+.34*Math.exp(-Math.pow((v-.55)/.38,2)))},emit:1,o:'vol',crease:3},at2);
  {const r=sh(-.004,2);const R=grid(lin(36),lin(2),(u,v)=>{const r=mix(S.r0,S.r1,v)-.010*Math.sin(v*Math.PI)-.0065;return[Math.cos(u*TAU)*r,mix(S.y0,S.y1,v),Math.sin(u*TAU)*r]});emit(R,{part:PART.shade,ord:ORD.lamp,col:[.98,.80,.52],emit:2,o:[c[0],1.08,c[2]],hull:false},at2)}
- for(const[y,r]of[[S.y0,S.r0],[S.y1,S.r1]])emit(grid(lin(28),lin(3),(u,v)=>{const a=v*TAU,R=r+.004+Math.cos(a)*.0045;return[Math.cos(u*TAU)*R,y+Math.sin(a)*.007,Math.sin(u*TAU)*R]}),{part:PART.shade,ord:ORD.lamp,col:[.46,.16,.06],emit:1,crease:3,hull:false},at2)}
+ for(const[y,r]of[[S.y0,S.r0],[S.y1,S.r1]])emit(grid(lin(24),lin(3),(u,v)=>{const a=v*TAU,R=r+.004+Math.cos(a)*.0045;return[Math.cos(u*TAU)*R,y+Math.sin(a)*.007,Math.sin(u*TAU)*R]}),{part:PART.shade,ord:ORD.lamp,col:[.46,.16,.06],emit:1,crease:3,hull:false},at2)}
 function plant(){const c=[-1.70,.585,-3.84],m={part:PART.plant,ord:ORD.plant};
  emit(lathe([[.0,.0],[.072,0],[.078,.004],[.080,.012],[.066,.014],[.064,.012],[.058,.012],[.076,.125],[.086,.127],[.089,.134],[.089,.158],[.085,.163],[.078,.160],[.074,.146],[0,.143]],20),{...m,col:p=>p[1]>.585+.142&&p[1]<.585+.147?[.05,.03,.025]:C.terra,gloss:.35,crease:.7},at(...c));
  // aspidistra: long leaves arcing out of the pot
- for(let i=0;i<15;i++){const a=i*2.399+.4,q=H(i,3),L=mix(.30,.54,H(i,1)),lean=mix(.16,.92,(i+.5)/15),W=mix(.034,.050,H(i,2)),tw=(H(i,5)-.5)*.9,d=[Math.cos(a),0,Math.sin(a)*.72],sd=nrm(cross([0,1,0],d));
+ for(let i=0;i<15;i++){const a=i*2.399+.4,q=H(i,3),L=mix(.30,.54,H(i,1)),lean=mix(.16,.92,(i+.5)/15),W=mix(.034,.050,H(i,2)),tw=(H(i,5)-.5)*.9,d=[Math.cos(a)*(Math.cos(a)>0?.72:1),0,Math.sin(a)*.72],sd=nrm(cross([0,1,0],d));
   const P=v=>{const s=v*L,b=lean*(.35+1.05*v*v);return[d[0]*(.022+s*Math.sin(b)),.13+s*Math.cos(b)*(1-.12*v*v*lean),d[2]*(.022+s*Math.sin(b))]};
   const f=(u,v)=>{const p=P(v),T=nrm(sub(P(v+.01),P(v-.01))),n0=nrm(cross(T,sd)),s=rot(sd,T,tw*v),n=nrm(cross(T,s));const st=.0045,w=Math.max(st*(1-v),W*Math.pow(Math.max(0,Math.sin(Math.PI*Math.pow(cl((v-.16)/.84),.72))),.8));return add(add(p,s,u*w),n,Math.abs(u)*w*.32*(n[1]>0?1:-1)+.006*Math.sin(v*17+i)*Math.abs(u))};
   emit(grid([-1,-.5,0,.5,1],[0,.12,.2,.28,.38,.5,.62,.74,.85,.94,1],f,(u,v)=>[u*.5+.5,v]),{...m,layer:T.leaf,sheet:true,o:'eye',crease:3,gloss:.35,col:mul(C.leaf,.75+.7*q),hull:false},at(...c))}}
 function picture(){const o=G.pic,W=G.picW,Hh=G.picH,m={part:PART.picture,ord:ORD.picture},ax=[1,0,0],ay=[0,1,0],az=[0,0,1];
  // gilt moulding, mount with a bevelled opening, the print, two lids waiting behind the mount
  emit(frameSweep([[0,.012],[.004,.020],[.012,.022],[.016,.030],[.030,.040],[.050,.044],[.066,.038],[.074,.044],[.084,.043],[.092,.030],[.094,0]],W+.085,Hh+.085,o,ax,ay,az,false,6),{...m,col:(p,t)=>{const i=Math.round(t[0]/.02);return i<=2?mul(C.gold,1.25):i==6?mul(C.gold,.45):C.gold},gloss:.8,o:'eye',crease:.75});
- emit(frameSweep([[0,.006],[.006,.012],[.09,.012]],W,Hh,o,ax,ay,az,false,8),{...m,col:(p,t)=>t[0]<.01?[.95,.88,.70]:[.70,.60,.44],o:'eye',hull:false,crease:.3});
- emit(quad(add(o,[-W,-Hh,.004]),add(o,[W,-Hh,.004]),add(o,[W,Hh,.004]),add(o,[-W,Hh,.004]),8,6,(u,v)=>[.5+(u-.5)*1,.5+(v-.5)*Hh/W]),{...m,layer:T.print,col:[1,1,1],o:'eye',hull:false});
- for(const s of[1,-1])emit(grid(lin(22,-1,1),lin(6),(u,v)=>add(o,[u*W,s*(Hh-v*.02),.006+v*.004])),{part:s>0?PART.lidU:PART.lidL,layer:0,ord:ORD.picture,col:[.66,.55,.39],o:'eye',hull:false});
+ emit(frameSweep([[0,.006],[.006,.012],[.09,.012]],W,Hh,o,ax,ay,az,false,8),{...m,col:(p,t)=>t[0]<.01?[1.25,1.16,.94]:[1.0,.87,.66],o:'eye',hull:false,crease:.3});
+ emit(quad(add(o,[-W,-Hh,.004]),add(o,[W,-Hh,.004]),add(o,[W,Hh,.004]),add(o,[-W,Hh,.004]),8,6,(u,v)=>[.5+(u-.5)*1,.5+(v-.5)*Hh/W]),{...m,layer:T.print,col:[1.42,1.38,1.30],o:'eye',hull:false});
+ for(const s of[1,-1])emit(grid(lin(22,-1,1),lin(6),(u,v)=>add(o,[u*W,s*(Hh-v*.02),.006+v*.004])),{part:s>0?PART.lidU:PART.lidL,layer:T.lid,ord:ORD.picture,col:[1.05,.85,.60],o:'eye',hull:false});
  // two brass hanging nails' worth of cord
  emit(grid(lin(6),lin(10),(a,v)=>{const x=(v*2-1)*.30,y=Hh+.19+.10*(1-Math.abs(v*2-1));return[o[0]+x,o[1]+y+Math.sin(a*TAU)*.004,o[2]+.008+Math.cos(a*TAU)*.004]}),{...m,col:C.brass,hull:false});emit(ball(.012,8,6),{...m,col:C.brass,gloss:1},at(o[0],o[1]+Hh+.292,o[2]+.012))}
 function clock(){const o=G.clock,m={part:PART.clock,ord:ORD.clock},R=p=>[o[0]+p[0],o[1]+p[2],o[2]+p[1]];
  emit(lathe([[.202,-.03],[.205,.0],[.203,.014],[.192,.026],[.180,.024],[.174,.014],[.170,.006]],40),{...m,col:[.21,.075,.045],gloss:.9,crease:.9},R);
  emit(lathe([[.174,.012],[.171,.017],[.166,.013],[.165,.004]],40),{...m,col:C.brass,gloss:1,hull:false,o:'eye'},R);
- emit(grid(lin(24),[0,.45,.8,1],(u,v)=>[o[0]+Math.cos(u*TAU)*v*.168,o[1]+Math.sin(u*TAU)*v*.168,o[2]+.005],(u,v)=>[.5+Math.cos(u*TAU)*v*.5,.5+Math.sin(u*TAU)*v*.5]),{...m,layer:T.clock,col:[1,1,1],o:'eye',hull:false});
+ emit(grid(lin(24),[0,.45,.8,1],(u,v)=>[o[0]+Math.cos(u*TAU)*v*.168,o[1]+Math.sin(u*TAU)*v*.168,o[2]+.005],(u,v)=>[.5+Math.cos(u*TAU)*v*.5,.5+Math.sin(u*TAU)*v*.5]),{...m,layer:T.clock,col:[1.4,1.34,1.2],o:'eye',hull:false});
  const hand=(part,pts,z,col)=>{const n=pts.length;const p=[...pts.map(q=>[o[0]+q[0],o[1]+q[1],o[2]+z])],x=[];for(let i=1;i<n-1;i++)x.push(0,i,i+1);emit({p,x,t:p.map(()=>[0,0])},{part,ord:ORD.clock,col,o:'eye',hull:false})};
  hand(PART.hourH,[[-.009,-.022],[.009,-.022],[.0085,.05],[.013,.072],[0,.098],[-.013,.072],[-.0085,.05]],.0085,[.05,.02,.03]);
  hand(PART.minH,[[-.007,-.028],[.007,-.028],[.0065,.09],[.009,.112],[0,.146],[-.009,.112],[-.0065,.09]],.0105,[.05,.02,.03]);
@@ -295,12 +296,12 @@ function arms(){for(const s of[-1,1]){// s=-1 left hand (thumb toward +x)
   const hm=handModel(pose),nx=n=>nrm(add(add(mul(f,n[0]),r,n[1]),u,n[2]));
   let R=nets(hm.f,[-.075,-.075,-.045],[.20,.095,.035],FAST?.0040:.0034);const knuck=[...hm.F.flatMap(J=>[J[0],J[1],J[2]]),...hm.Th.slice(1,3)];
   const skin=(pw,t,p)=>{let k=0;for(const q of knuck)k+=Math.exp(-Math.pow(len(sub(p,q))/.011,2));const tip=Math.max(0,...hm.F.map(J=>1-len(sub(p,J[3]))/.022));return mixv(C.skin,[.63,.33,.245],cl(k*.30+tip*.5))};
-  const gr=R.gr;R=cull(R,(p,n)=>p[0]>-.066&&p[2]>-.034&&!(n[2]<-.6));R=decimate(R,2000);R.p=R.p.map(p=>add(p,gr(p),-hm.f(p)*.8));R.n=R.p.map(gr);R.t=R.p.map(p=>[p[0]*6,p[1]*6]);
+  const gr=R.gr;R=cull(R,(p,n)=>p[0]>-.066&&p[2]>-.034&&!(n[2]<-.6));R=decimate(R,1800);R.p=R.p.map(p=>add(p,gr(p),-hm.f(p)*.8));R.n=R.p.map(gr);R.t=R.p.map(p=>[p[0]*6,p[1]*6]);
   emit(R,{part:PART.arms,ord:ORD.body,col:skin,gloss:.28,nx,o:'vol'},to);
   // nails
   const nail=(J2,J3,w,l)=>{const T=nrm(sub(J3,J2)),sd=nrm(cross([0,0,1],T)),n=nrm(cross(T,sd));const g=(u,v)=>{const e=Math.sqrt(1-.55*Math.pow(Math.abs(v*2-1),4));let q=add(add(add(J3,T,mix(-.0085,.0058,v)*l),sd,u*w*e),n,.012);for(let i=0;i<5;i++){const d=hm.f(q);const G=nrm([hm.f(add(q,[1e-4,0,0]))-d,hm.f(add(q,[0,1e-4,0]))-d,hm.f(add(q,[0,0,1e-4]))-d]);q=add(q,G,-(d-.0005))}return q};
    emit(grid([-1,-.5,0,.5,1],[0,.3,.7,1],g),{part:PART.arms,ord:ORD.body,col:(p,t)=>t[1]>.9?[.86,.72,.56]:[.80,.53,.42],gloss:.8,hull:false,o:add(EYE,[0,0,0])},to)};
-  hm.F.forEach((J,i)=>nail(J[2],J[3],HAND.rad[i][3]*.78,1));nail(hm.Th[2],hm.Th[3],.0076,1.15);
+  hm.F.forEach((J,i)=>nail(J[2],J[3],HAND.rad[i][3]*.78,1));if(s<0)nail(hm.Th[2],hm.Th[3],.0076,1.15);
   // sleeve, turned-back cuff, a line of shirt
   const el=[s*.52,.905,-.36],w0=add(W,f,-.075),dir=nrm(sub(w0,el));const P=[[...add(el,dir,-.12),.074],[...el,.070],[...mixv(el,w0,.35),.064],[...mixv(el,w0,.7),.055],[...w0,.0475]];const sd=s*3.1;
   emit(tube(P,20,[...lin(3,0,.3),...lin(17,.36,1)],(a,l,t)=>1+.10*Math.pow(ridge(t*17+Math.cos(a+1)*1.3+sd,a*.9,sd),3)*(.35+.65*ss(.45,.95,t))+.05*Math.pow(ridge(a*1.6+t*6,t*3,sd+4),3)-.04,[0,1,0],[1,3]),{part:PART.arms,layer:T.knit,ord:ORD.body,col:C.sleeve,gloss:.04,crease:3});
@@ -316,9 +317,10 @@ function points(chairK){const P=new Float32Array(NP*3),N=new Float32Array(NP*3);
  SURF.forEach((s,k)=>{const n=cross(s.u,s.v);for(let j=0;j<s.h;j++)for(let i=0;i<s.w;i++){const p=add(add(s.o,s.u,cl(i/(s.w-1),.0006,.9994)*s.U),s.v,cl(j/(s.h-1),.0012,.9988)*s.V),q=(texOff[k]+j*s.w+i)*3;P.set(p,q);N.set(n,q)}});return{P,N}}
 const CHA=[0,.25,.5,.75,1];const chairTurn=k=>-(Math.PI+G.chairA)*k*-1; // facing the viewer -> square to the back wall
 function rotChair(P,N,k){const a=-chairTurn(k),c=Math.cos(a),s=Math.sin(a),o=G.chair;for(let i=c0;i<c1;i++){const x=P[i*3]-o[0],z=P[i*3+2]-o[2];P[i*3]=x*c+z*s+o[0];P[i*3+2]=-x*s+z*c+o[2];const u=N[i*3],w=N[i*3+2];N[i*3]=u*c+w*s;N[i*3+2]=-u*s+w*c}}
-function triangles(chairK){const {P}=points(chairK),T=[],D=[];const wallAlb=[.50,.40,.30].map((_,i)=>mix([.90,.80,.60][i],[.36,.045,.07][i],.46));
+const MOVABLE=new Set([PART.table,PART.extras,PART.plant,PART.picture,PART.clock,PART.lampbase,PART.bookL,PART.bookR,PART.chair]);
+function triangles(chairK,bare){const {P}=points(chairK),T=[],D=[];const wallAlb=[.50,.40,.30].map((_,i)=>mix([.90,.80,.60][i],[.36,.045,.07][i],.46));
  const skip=new Set([PART.pane,PART.gap,PART.lidU,PART.lidL,PART.hourH,PART.minH,PART.secH,PART.page,PART.spine]);
- const chairC=C.teal;for(let i=0;i<OBJ.x.length;i+=3){const a=OBJ.x[i],b=OBJ.x[i+1],c=OBJ.x[i+2],pt=OBJ.i[a*4];if(skip.has(pt)||OBJ.i[a*4+3]>=2)continue;let q=[OBJ.c[a*4],OBJ.c[a*4+1],OBJ.c[a*4+2]];if(pt==PART.chair)q=q.map((x,k)=>x*chairC[k]);
+ const chairC=C.teal;for(let i=0;i<OBJ.x.length;i+=3){const a=OBJ.x[i],b=OBJ.x[i+1],c=OBJ.x[i+2],pt=OBJ.i[a*4];if(skip.has(pt)||OBJ.i[a*4+3]>=2||bare&&MOVABLE.has(pt))continue;let q=[OBJ.c[a*4],OBJ.c[a*4+1],OBJ.c[a*4+2]];if(pt==PART.chair)q=q.map((x,k)=>x*chairC[k]);
   const f=pt==PART.shade?3:OBJ.sheet[a]?1:0;T.push([a,b,c].map(v=>[P[v*3],P[v*3+1],P[v*3+2]]));D.push([a,b,c,f,q])}
  for(let i=0;i<SHELL.x.length;i+=3){const v=[SHELL.x[i],SHELL.x[i+1],SHELL.x[i+2]],s=SHELL.i[v[0]*4];if(s>=10)continue;const k=s==10?4:s;const q=s==10?[.42,.22,.12]:s==4?[.22,.09,.05]:s==5?[.60,.54,.44]:wallAlb;T.push(v.map(w=>[SHELL.p[w*3],SHELL.p[w*3+1],SHELL.p[w*3+2]]));D.push([-1-k,0,0,s==10?1:0,q])}
  return{T,D}}
@@ -344,7 +346,7 @@ function tracer(S){const{box,node,tri,meta}=S,st=new Int32Array(96);const hit={t
    if(!sp)break;n=st[--sp]}return hit.i>=0};return hit}
 const R2=i=>[(.5+i*.7548776662)%1,(.5+i*.5698402910)%1];
 const basis=n=>{const s=n[2]>=0?1:-1,a=-1/(s+n[2]),b=n[0]*n[1]*a;return[[1+s*n[0]*n[0]*a,s*b,-s*n[0]],[b,s+n[1]*n[1]*a,-n[1]]]};
-const NB=FAST?20:56,NS=FAST?32:72,NW=FAST?24:80,NM=FAST?8:24,NG=FAST?160:900;
+const NB=FAST?20:56,NS=FAST?32:96,NW=FAST?24:144,NM=FAST?8:24,NG=FAST?160:900;
 const RADB=.030,IB=2.1,SHL=5.2; // bulb radius, bulb intensity (light level at 1 m), cloth radiance
 function surfLookup(E,ch,k,tri,meta,hit){}
 if(!isMainThread){const{S,P,N,D,E,out,flags,ids}=workerData;const h=tracer(S),{meta,alb}=S,L=G.lamp,Sh=G.shade,w=G.win;
@@ -374,7 +376,7 @@ if(isMainThread){const t0=Date.now(),say=(...a)=>console.log(((Date.now()-t0)/10
  for(const[k,v]of Object.entries(PART))if(cnt[v])process.stdout.write(`${k} ${cnt[v]}/${hc[v]||0}  `);console.log();
  const NT=8,sf=(n)=>new Float32Array(new SharedArrayBuffer(n*4));
  const flags=new Uint8Array(new SharedArrayBuffer(NP));for(let i=0;i<NO;i++)flags[i]=(OBJ.sheet[i]?1:0)|(OBJ.i[i*4]==PART.shade?2:0);
- async function light(k,idList,E0){const{P,N}=points(k),{T,D:DD}=triangles(k),S=buildBVH(T,DD);const sP=sf(NP*3),sN=sf(NP*3);sP.set(P);sN.set(N);const D=sf(NP*4),E=sf(NP*4),out=sf(NP*4);let ids=null;if(idList){ids=new Int32Array(new SharedArrayBuffer(idList.length*4));ids.set(idList)}const n=ids?ids.length:NP;
+ async function light(k,idList,E0,bare){const{P,N}=points(k),{T,D:DD}=triangles(k,bare),S=buildBVH(T,DD);const sP=sf(NP*3),sN=sf(NP*3);sP.set(P);sN.set(N);const D=sf(NP*4),E=sf(NP*4),out=sf(NP*4);let ids=null;if(idList){ids=new Int32Array(new SharedArrayBuffer(idList.length*4));ids.set(idList)}const n=ids?ids.length:NP;
   if(E0)for(let i=0;i<NP*4;i++)E[i]=E0[i];
   const W=[];await Promise.all(Array.from({length:NT},()=>new Promise(r=>{const w=new Worker(fileURLToPath(import.meta.url),{workerData:{fast:FAST,S,P:sP,N:sN,D,E,out,flags,ids}});W.push(w);w.once('message',r);w.on('error',e=>{throw e})})));
   const run=job=>new Promise(r=>{let next=0,live=0;const B=400,go=w=>{if(next>=n){if(!--live){W.forEach(v=>v.removeAllListeners('message'));r()}return}w.postMessage({job,a:next,b:Math.min(n,next+B)});next+=B};W.forEach(w=>{live++;w.on('message',()=>go(w));go(w)})});
@@ -386,6 +388,7 @@ if(isMainThread){const t0=Date.now(),say=(...a)=>console.log(((Date.now()-t0)/10
  const adj=Array.from({length:NO},()=>[]);for(let i=0;i<OBJ.x.length;i+=3)for(let a=0;a<3;a++)for(let b=0;b<3;b++)if(a!=b)adj[OBJ.x[i+a]].push(OBJ.x[i+b]);
  const bad=new Uint8Array(NP);
  function fill(A,E,ids){const L=ids?Array.from(ids).filter(i=>i<NO):Array.from({length:NO},(_,i)=>i);if(E){for(const i of L)bad[i]=A[i*4+3]<0?1:0;if(!ids)for(let i=NO;i<NP;i++)bad[i]=A[i*4+3]<0?1:0}
+  for(const i of L)if(OBJ.i[i*4]==PART.trim&&OBJ.p[i*3+2]<-5.80&&Math.abs(OBJ.p[i*3])>2.80)bad[i]=1;// mitred corners sit half inside each other
   let todo=L.filter(i=>bad[i]),done=new Set;for(let it=0;it<12&&todo.length;it++){const nx=[],set=[];for(const i of todo){let w=0,s=[0,0,0,0];for(const j of adj[i])if(!bad[j]||done.has(j)){w++;for(let c=0;c<4;c++)s[c]+=A[j*4+c]}if(w)set.push([i,s.map(x=>x/w)]);else nx.push(i)}for(const[i,s]of set){for(let c=0;c<4;c++)A[i*4+c]=s[c];done.add(i)}todo=nx}for(const i of todo)A[i*4+3]=.3;
   if(E)for(let it=0;it<2;it++){const c2=new Float32Array(NO*4);for(const i of L){let w=1.5,s=[0,1,2,3].map(c=>A[i*4+c]*1.5);for(const j of adj[i]){w++;for(let c=0;c<4;c++)s[c]+=A[j*4+c]}for(let c=0;c<4;c++)c2[i*4+c]=s[c]/w}for(const i of L)for(let c=0;c<4;c++)A[i*4+c]=c2[i*4+c]}
   if(!ids)SURF.forEach((s,k)=>{const o=texOff[k],id=(x,y)=>o+cl(y,0,s.h-1)*s.w+cl(x,0,s.w-1);if(E)for(let it=0;it<16;it++){let left=0;for(let y=0;y<s.h;y++)for(let x=0;x<s.w;x++){const i=id(x,y);if(!bad[i])continue;let w=0,q=[0,0,0,0];for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const j=id(x+a,y+b);if(j!=i&&!bad[j]){w++;for(let c=0;c<4;c++)q[c]+=A[j*4+c]}}if(w){for(let c=0;c<4;c++)A[i*4+c]=q[c]/w;if(A[i*4+3]<0)A[i*4+3]=.3;bad[i]=2}else left++}for(let i=o;i<o+s.w*s.h;i++)if(bad[i]==2)bad[i]=0;if(!left)break}
@@ -398,6 +401,7 @@ if(isMainThread){const t0=Date.now(),say=(...a)=>console.log(((Date.now()-t0)/10
  const atlas=(R)=>{const a=new Uint8Array(AW*AH*4),b=new Uint8Array(AW*AH);SURF.forEach((s,k)=>{for(let y=0;y<s.h;y++)for(let x=0;x<s.w;x++){const q=five(R,texOff[k]+y*s.w+x),o=(s.y+y)*AW+s.x+x;a.set(q.slice(0,4),o*4);b[o]=q[4]}});return[a,b]};
  const A0=atlas(R0);let A1=A0;
  for(let k=0;k<5;k++){let R=R0;if(k==4){R=await light(1);A1=atlas(R)}else if(k){R=await light(CHA[k],Array.from({length:nC},(_,i)=>c0+i),R0.E)}for(let i=0;i<nC;i++){const q=five(R,c0+i);CL.set(q.slice(0,4),(k*nC+i)*4);CA[k*nC+i]=q[4]}}
+ const A2=atlas(await light(0,null,null,true));
  const M=(R,q)=>{let s=0,n=0;for(let i=0;i<NO;i++)if(q(i)){s+=R[i];n++}return s/n};
  // ---- pack: every section is delta coded, 16-bit ones split into byte planes, so gzip sees long runs
  const sec=[],buf=[];const put=(name,arr,comp,kind)=>{const n=arr.length;let b;if(kind=='u16'){b=new Uint8Array(n*2);for(let i=0;i<n;i++){const d=(arr[i]-(i>=comp?arr[i-comp]:0))&65535,z=d<32768?d*2:(65536-d)*2-1;const c=i%comp,r=(i/comp|0)+c*(n/comp);b[r]=z&255;b[n+r]=z>>8}}
@@ -413,6 +417,8 @@ if(isMainThread){const t0=Date.now(),say=(...a)=>console.log(((Date.now()-t0)/10
  put('oY',Uint16Array.from(OBJ.hx),1,'u16');put('oL',vl,4,'u8');put('oA',va,1,'u8');
  const dl=(a,b)=>{const o=new Uint8Array(a.length);for(let i=0;i<a.length;i++)o[i]=(a[i]-b[i])&255;return o};
  const C1=CL.subarray(nC*4),CA1=CA.subarray(nC);put('cL',C1,4,'u8');put('cA',CA1,1,'u8');
- put('m0',A0[0],[AW,4],'img');put('a0',A0[1],[AW,1],'img');put('m1',dl(A1[0],A0[0]),[AW,4],'img');put('a1',dl(A1[1],A0[1]),[AW,1],'img');
+ put('m0',A0[0],[AW,4],'img');put('a0',A0[1],[AW,1],'img');put('m1',dl(A1[0],A0[0]),[AW,4],'img');put('a1',dl(A1[1],A0[1]),[AW,1],'img');{// the empty room's light is smooth: half resolution
+  const w=AW/2,h=AH/2,m=new Uint8Array(w*h*4),o=new Uint8Array(w*h);for(const s of SURF){const W=s.w+1>>1,Hh=s.h+1>>1,X=s.x+1>>1,Y=s.y+1>>1;for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){const fx=x/(W-1)*(s.w-1),fy=y/(Hh-1)*(s.h-1),x0=Math.min(s.w-2,fx|0),y0=Math.min(s.h-2,fy|0),u=fx-x0,v=fy-y0,g=(A,c,n)=>{const t=(a,b)=>A[((s.y+y0+b)*AW+s.x+x0+a)*n+c];return Math.round(mix(mix(t(0,0),t(1,0),u),mix(t(0,1),t(1,1),u),v))};for(let c=0;c<4;c++)m[((Y+y)*w+X+x)*4+c]=g(A2[0],c,4);o[(Y+y)*w+X+x]=g(A2[1],0,1)}}
+  put('m2',m,[w,4],'img');put('a2',o,[w,1],'img')}
  const F=bookX(),head={sec,BB,BS,AW,AH,MX,c0,nC,rect:SURF.map(s=>[s.x,s.y,s.w,s.h]),bookF:F,G,PART};const hj=Buffer.from(JSON.stringify(head));const h4=Buffer.alloc(4);h4.writeUInt32LE(hj.length);
  const all=Buffer.concat([h4,hj,...buf.map(b=>Buffer.from(b))]),gz=zlib.gzipSync(all,{level:9});fs.mkdirSync(path.join(ROOT,'assets'),{recursive:true});fs.writeFileSync(path.join(ROOT,'assets','room.bin.gz'),gz);say('assets/room.bin.gz',(gz.length/1024).toFixed(0)+' KB');process.exit(0)}

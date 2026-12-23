@@ -1,6 +1,6 @@
 // uses: 11_figures.js
 // node tools/lab.mjs labs/figures.js figures      (ONLY is a comma list in the first line of the body to run some shots)
-const ONLY='';
+const ONLY='fold,muffside,ring,hem';
 let eye=[0,0,0];
 const cam=(pos,at,fov=40,near=.05,far=400,up=[0,1,0])=>{eye=pos;mPV(frame.PV,qLook(nrm(sub(at,pos)),up),Math.tan(fov*Math.PI/360),frame.res[2],near,far);frame.push()};
 const rel=p=>sub(p,eye);

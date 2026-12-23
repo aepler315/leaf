@@ -5,9 +5,10 @@ void main(){if(f4.w>0.&&h1(gl_FragCoord.xy*.71)<f4.w)discard;
  vec3 n=normalize(N),v=normalize(-P);float s=dot(n,v);bool fr=s>0.;if(!fr)n=-n;float L=fr?f3.x:f3.y;vec2 uv=fr?q.xy:vec2(1.-q.x,q.y);
  vec3 c;if(L<-.5){float x=uv.x*7.;c=wallp(x,fwidth(x));}else c=texture(prints,vec3(uv,L)).rgb;
  vec2 e=min(q.xy,1.-q.xy)*vec2(3.2,2.),w=fwidth(q.xy)*vec2(3.2,2.);w=max(w,vec2(1e-4));
- float ed=1.-min(smoothstep(.006+w.x*.4,.012+w.x*1.4,e.x),smoothstep(.006+w.y*.4,.012+w.y*1.4,e.y));
+ float ed=1.-min(smoothstep(.006+w.x*.4,.012+w.x*1.2,e.x),smoothstep(.006+w.y*.4,.012+w.y*1.2,e.y));ed*=clamp(.030/max(w.x,w.y),.22,1.);
+ float nr=smoothstep(.0045,.0016,max(w.x,w.y));if(nr>0.&&L>-.5){vec2 h=mat2(.8,.6,-.6,.8)*q.xy*vec2(3.2,2.)/.0095;float lm=dot(c,vec3(.4,.4,.2)),r=.18+.52*sqrt(clamp(lm*1.3,0.,1.)),d=length(fract(h)-.5);c=mix(c,mix(c*.62,c*1.28+.012,smoothstep(r+.09,r-.09,d)),nr*.42);c*=1.+nr*(h1(floor(q.xy*vec2(1100.,700.)))-.5)*.10;}
  float ao=f3.w*mix(1.,mix(.22,1.,smoothstep(0.,.32,q.x)),gut);
- vec3 k=lit(c,n,P,ao)+c*f3.z*mix(.35,1.,ao);k=mix(k,(CU*.62*key.w+rim.rgb*rim.w*.3+lampC.rgb*.0+.06)*mix(.35,1.,f3.w)+CU*f3.z*.25,ed*f4.z);
+ vec3 k=lit(c,n,P,ao)+c*f3.z*mix(.35,1.,ao);k=mix(k,(CU*.46*key.w+rim.rgb*.2+.03)*mix(.35,1.,f3.w)+CU*f3.z*.25,ed*f4.z);
  o=vec4(fogged(k,P),1.);}`;
 function pagesInit(){
  // one sheet: i0 spine-edge midpoint, bend | i1 X axis, width | i2 Y axis, height | i3 front print, back print, glow, shade | i4 curl at the free edge, flutter seed, edge light, dissolve
@@ -27,9 +28,9 @@ function pagesInit(){
   ad=min(PI,ad+turn.y*I*(1.-exp(-ad/.28))*(1.-ad/PI));A=mix(A,tc+(d<0.?-ad:ad),step(.001,I));
   float bend=-i1.z*turn.z+.25*sin(g.z*2.4+i1.w*40.)*.4,th=bend*g.x;vec3 er=Nw*cos(A)+Bw*sin(A),et=-Nw*sin(A)+Bw*cos(A);
   float s=g.x*3.2,bb=abs(bend)<1e-3?1e-3:bend;P=C+sc*(er*(1.1+3.2*sin(th)/bb)+et*3.2*(1.-cos(th))/bb+Aw*(g.y-.5)*2.);
-  N=et*cos(th)-er*sin(th);q=g;q.z=0.;float h=h1(vec2(g.z,i1.w*91.));f3=vec4(floor(h*11.99),floor(fract(h*37.)*11.99),i2.y*(.35+.65*fract(h*17.)),.9);f4=vec4(0.,0.,1.,i2.z);gl_Position=PV*vec4(P,1.);}`,PAGE_FS);
+  N=et*cos(th)-er*sin(th);q=g;q.z=0.;float h=h1(vec2(g.z,i1.w*91.));float pl=floor(h*11.99),pb=floor(fract(h*37.)*11.99);pl=pl==6.?9.:pl;pb=pb==6.?1.:pb;f3=vec4(pl,pb,i2.y*(.35+.65*fract(h*17.)),.9);f4=vec4(0.,0.,1.,i2.z);gl_Position=PV*vec4(P,1.);}`,PAGE_FS);
  const G=grid(14,1);pageM=mesh({attrs:[{data:G.uv,size:2}],idx:G.idx,inst:{vecs:5,max:2600}});
- const bk=seg=>{const g=grid(seg,1),nv=g.uv.length/2,v=new Float32Array(nv*NP*3),ix=new Uint32Array(g.idx.length*NP);for(let k=0;k<NP;k++){for(let i=0;i<nv;i++){v[(k*nv+i)*3]=g.uv[i*2];v[(k*nv+i)*3+1]=g.uv[i*2+1];v[(k*nv+i)*3+2]=k}for(let i=0;i<g.idx.length;i++)ix[k*g.idx.length+i]=g.idx[i]+k*nv}return mesh({attrs:[{data:v,size:3}],idx:ix,inst:{vecs:3,max:700}})};
+ const bk=seg=>{const g=grid(seg,1),nv=g.uv.length/2,v=new Float32Array(nv*NP*3),ix=new Uint32Array(g.idx.length*NP);for(let k=0;k<NP;k++){for(let i=0;i<nv;i++){v[(k*nv+i)*3]=g.uv[i*2];v[(k*nv+i)*3+1]=g.uv[i*2+1];v[(k*nv+i)*3+2]=k}for(let i=0;i<g.idx.length;i++)ix[k*g.idx.length+i]=g.idx[i]+k*nv}return mesh({attrs:[{data:v,size:3}],idx:ix,inst:{vecs:3,max:2600}})};
  book0=bk(10);book1=bk(2)}
 // push one sheet. All positions camera-relative
 const PG=(o,X,w,Y,h,bend,front,back,glow=0,shade=1,curl=0,seed=0,edge=1,dis=0)=>{const m=pageM;if(m.n>=m.max)return;const d=m.data,k=m.n++*20;
@@ -42,14 +43,14 @@ const PRINTS=[{},
  {chair:1,variant:{body:false}},{variant:{tableRight:true,hide:['chair'],body:true},fig:[[-1.5,0,-4.6,1.05,1]]},
  {blank:true},{stage:1},{stage:2,lamp:0,variant:{body:false}},{variant:{body:false}},
  {variant:{body:false},fig:[[2.2,0,-3.2,1.05,0],[-2.1,0,-3.4,1.06,0],[-.7,0,-5.2,1.02,2],[.75,0,-5.3,1.0,0],[1.6,0,-5.4,1.03,1]]},{lamp:.03,fig:[[.4,0,-3.4,1.08,2]]}];
-function printsInit(low){const w=low?512:1024,h=low?320:640,L=Math.floor(Math.log2(w))+1;prints=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D_ARRAY,prints);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,L,gl.RGBA8,w,h,NL);
+function printsInit(low){gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);const w=low?768:1536,h=low?480:960,L=Math.floor(Math.log2(w))+1;prints=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D_ARRAY,prints);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,L,gl.RGBA8,w,h,NL);
  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D_ARRAY,x.TEXTURE_MAX_ANISOTROPY_EXT,low?2:8);
  const ms=gl.createFramebuffer(),c=gl.createRenderbuffer(),d=gl.createRenderbuffer(),f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,ms);
  gl.bindRenderbuffer(gl.RENDERBUFFER,c);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,gl.RGBA8,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,c);
  gl.bindRenderbuffer(gl.RENDERBUFFER,d);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,gl.DEPTH_COMPONENT24,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d);
  const q=qLook(P0F,P0U),M=m4(),SOLID=prog('paper',`void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,.999,1.);}`,`out vec4 o;uniform float k;void main(){vec2 u=gl_FragCoord.xy/vec2(${w}.,${h}.);float x=u.x*7.;vec3 a=mix(CU*.52,CU*.44,h1(floor(gl_FragCoord.xy*.5))*.5);vec3 b=wallp(x+.3,fwidth(x))*.62;float vg=.72+.28*smoothstep(0.,.5,min(u.x,1.-u.x)+min(u.y,1.-u.y));o=vec4(mix(a,b,k)*vg,1.);}`);
- for(let i=0;i<NL;i++){const S=PRINTS[i];gl.bindFramebuffer(gl.FRAMEBUFFER,ms);gl.viewport(0,0,w,h);roomLight(1);mPV(frame.PV,q,.69,1.6,.05,40);frame.res.set([w,h,1.6,0]);frame.push();gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ for(let i=0;i<NL;i++){const S=PRINTS[i];gl.bindFramebuffer(gl.FRAMEBUFFER,ms);gl.viewport(0,0,w,h);roomLight(0);mPV(frame.PV,q,.69,1.6,.05,40);frame.res.set([w,h,1.6,0]);frame.push();gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   if(S.blank||S.stage==1){gl.disable(gl.DEPTH_TEST);SOLID.use().f('k',S.stage?1:0);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST)}
   else{mBasis(M,[1,0,0],[0,1,0],[0,0,1],mul(ROOM_EYE,-1));room.draw({...ROOM8,M,...S});if(S.fig){figs.begin();for(const[x,y,z,s,col]of S.fig)figs.push({p:sub([x,y,z],ROOM_EYE),up:[0,1,0],fwd:nrm([-x*.8,0,-z*.6+.1]),h:2.5*s,lean:[-x*.09,0,.16],look:nrm(sub([0,1.2,0],[x,2.2,z])),tilt:.1*Math.sign(x),col,lod:0});figs.draw()}}
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER,ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,f);gl.framebufferTextureLayer(gl.DRAW_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,prints,0,i);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST)}

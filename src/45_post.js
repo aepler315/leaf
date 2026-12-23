@@ -23,4 +23,4 @@ function renderAt(t,cw,ch,sc,ms){if(gl.isContextLost())return;const b=barOf(t),w
  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,FB.a);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,FB.b);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT]);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cw,ch);gl.disable(gl.DEPTH_TEST);postP.use().tex('img',FB.t).v4('k',PRNT(b),EXPO(b)*fadeAt(t),ch,Math.floor(t*12)%97);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST)}
 // everything on the GPU, from nothing. Used at start and again after a lost context
-function buildGPU(low){FB={w:0,h:0};PP=null;frame.init();room.init();figs.init();face.init();hand.init();pagesInit();irisInit(low);fabricInit(low);eyeInit(low);sheetInit();postInit();printsInit(low);if(!TBL){pathInit();buildPath()}}
+function buildGPU(low){NEARR=low?55:100;FB={w:0,h:0};PP=null;frame.init();room.init();figs.init();face.init();hand.init();pagesInit();irisInit(low);fabricInit(low);eyeInit(low);sheetInit();postInit();printsInit(low);if(!TBL){pathInit();buildPath()}}

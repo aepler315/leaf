@@ -4,6 +4,10 @@
 //  0 wrist flex (+ = hand folds palmward)  1 wrist deviation (+ = toward the thumb)
 //  thumb: 2 flex across the palm  3 spread away from the index  4 roll  5 middle joint  6 tip joint
 //  index 7..10, middle 11..14, ring 15..18, little 19..22: flex at the knuckle (+ = toward the palm), spread (+ = toward the thumb), 2nd joint, 3rd joint
+// Everything returned by point / pinchPoint / frame is in hand units for the RIGHT hand; for a mirrored (left) hand negate x, then apply M.
+// draw: M = hand units -> camera-relative world units (uniform scale, normally 1000; the hand is mirrored inside, before M).
+//  tint 0 = black and oxblood stone with hairline edges, 1 = as pale as she gets. reveal 0 = not drawn, 0..0.5 the finger shafts come out of the dark, 0.4..1 the palm, nails and sleeve.
+// Mesh and skin weights come from tools/bake_hand.mjs; nails, their folds and the sleeve are built here. Needs CULL_FACE off.
 const HAND_VS=`
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aG;layout(location=3) in vec4 aB;layout(location=4) in vec4 aS;layout(location=5) in vec4 aU;
 uniform vec4 uQ[17],uJ[17],uA[17],uC[42];uniform mat4 uM;uniform vec3 uL;uniform float uMir;
@@ -19,7 +23,7 @@ void main(){int a=int(aB.x+.5),b=int(aB.y+.5);vec4 q=qb(a,aB.z);vec3 p=uA[a].xyz
    // closest approach of the light ray to the bone
    float e=dot(uL,B),f=dot(uL,w),k=dot(B,w),dn=bb-e*e,s=dn>1e-4?clamp((k-e*f)/dn,0.,1.):0.;float t=max(0.,e*s-f);s=clamp((k+t*e)/bb,0.,1.);t=max(0.,e*s-f);
    float m=length(o+uL*t-A-B*s),pen=.35+t*.085;sh*=1.-near*smoothstep(0.,1.,t)*(1.-smoothstep(r-pen,r+pen,m))*uC[i*2+1].w;}}
- vO=vec3(sh,oc,a==16||a==0?0.:(a-1)%3>0?1.:a>12?0.:smoothstep(.55,1.,aB.z*(1.-aB.w)));vR=aP;vS=aS;vU=aU;p.x*=uMir;n.x*=uMir;g.x*=uMir;
+ vO=vec3(sh,oc,a==16||a==0?0.:a>12?smoothstep(-3.5,2.5,dot(aP-uJ[14].xyz,normalize(uJ[15].xyz-uJ[14].xyz))):(a-1)%3>0?1.:smoothstep(.55,1.,aB.z*(1.-aB.w)));vR=aP;vS=aS;vU=aU;p.x*=uMir;n.x*=uMir;g.x*=uMir;
  vec4 w=uM*vec4(p,1.);vP=w.xyz;vN=mat3(uM)*n;vG=mat3(uM)*g;gl_Position=PV*vec4(w.xyz,1.);}`;
 const HAND_FS=`
 in vec3 vP,vN,vG,vR;in vec4 vS,vU;in vec3 vO;out vec4 o;uniform float uSc,uPix,uTint,uRev;
@@ -48,18 +52,19 @@ void main(){float D=length(vP),part=vS.w;vec3 v=-vP/D,n=normalize(vN),c;float ao
   float P=mix(mix(3.7,6.2,near),3.0,far)*R,C=mix(mix(.10,.30,uTint),mix(.20,.58,uTint),k)*mix(1.,.42,near),de=mix(.16,.36,vS.z);
   float slv=step(1.5,part);P*=1.+.6*slv;C*=1.-.72*slv;
   vec3 q=strata(s,fw,P,sn,lt,ln,de,C);
+  if(part>3.5)q=vec3(0.,1.,0.);
   // big fixed strata carry the perspective: bands of tone in three sizes and cornices in two
-  float tone=(.2+.40*near)*strp(s*.5,fw*.5)+(.34+.1*near)*strp(s*4.,fw*4.)+.2*strp(s*32.,fw*32.);
-  if(part<.5){float d=1.+1.4*vS.z;vec2 l1=ledge(s,fw,2.,U*.075*d,sn,lt,ln),l2=ledge(s,fw,.25,U*.016*d,sn,lt,ln);float lx=max(l1.x,l2.x);q.x=max(q.x*(1.-.5*near),lx*mix(1.,.42+.58*smoothstep(.2,.8,q.x)+.25*q.z,near));q.y*=l1.y*l2.y;}
+  float tone=(.2-.08*far+.40*near)*strp(s*.5,fw*.5)+(.34+.1*near)*strp(s*4.,fw*4.)+.2*strp(s*32.,fw*32.);
+  if(part<.5){float d=1.+1.4*vS.z;vec2 l1=ledge(s,fw,2.,U*.07*(1.+.3*vS.z),sn,lt,ln),l2=ledge(s,fw,.25,U*.016*d,sn,lt,ln);float lx=max(l1.x,l2.x);q.x=max(q.x*(1.-.5*near),lx*mix(1.,.42+.58*smoothstep(.2,.8,q.x)+.25*q.z,near));q.y*=l1.y*l2.y;}
   vec3 tr=mix(OX*mix(1.1,1.5,uTint),BK*1.4,clamp(tone*1.2,0.,1.)*mix(1.,.6,uTint))*(1.+.42*q.z);
   if(part>1.5){tr=mix(CR*1.1,BK,clamp(tone*1.3,0.,1.));ao*=mix(.25,1.,vU.w)*smoothstep(-30.,-12.,vU.y);if(part>2.5)ao*=.25;}
   vec3 nt=normalize(n-t*de*.8),ne=normalize(t*.8+n*.6);
-  c=lits(tr,nt,vP,ao,sh)*q.y+CR*.25*ao;
+  c=lits(tr,nt,vP,ao,sh)*q.y+CR*(.25+.35*far)*ao;
   vec3 ec=mix(OX*1.5,CU,smoothstep(.0,.5,k)),e=mix(lits(ec,n,vP,ao,sh),lits(ec,ne,vP,ao,sh),.5*(1.-far))+OX*.55*ao*(1.-k);
   c=mix(c,e,mix(q.x,min(1.,C*1.25),far*.6)*mix(.6,1.,k));
  }else{ // a nail
   float side=vU.z;c=CU;c=side<.5?mix(c,CU*1.14,smoothstep(.02,-.02,vU.y-.17+.10*vU.x*vU.x)):side<1.5?OX*.7:CU;
-  float g=vU.x*5.,w=fwidth(g)+1e-6,lv=log2(5.*w),la=exp2(ceil(lv));c*=1.-.07*(ceil(lv)-lv)*(1.-smoothstep(.10,.22,abs(fract(g/la)-.5)))-.05*(1.-smoothstep(.06,.14,abs(fract(g/la*.5)-.5)));c=lits(c*mix(.62,1.,uTint),n,vP,ao,sh);}
+  float g=vU.x*5.,w=fwidth(g)+1e-6,lv=log2(5.*w),la=exp2(ceil(lv));c*=1.-.07*(ceil(lv)-lv)*(1.-smoothstep(.10,.22,abs(fract(g/la)-.5)))-.05*(1.-smoothstep(.06,.14,abs(fract(g/la*.5)-.5)));c=lits(c*mix(.68,1.06,uTint),n,vP,ao,sh);}
  if(part>1.5)c=mix(fog.rgb,c,smoothstep(-31.,-13.,vU.y)*mix(.35,1.,ao));else c=mix(fog.rgb,c,smoothstep(-17.,-7.,vR.y));
  // reveal: the finger shafts come out of the dark first (0..0.5), then the palm, the nails and the arm (0.4..1)
  float col=part>.5?0.:vO.z;c=mix(fog.rgb,c,mix(smoothstep(.4,1.,uRev),smoothstep(0.,.5,uRev),col));
@@ -99,7 +104,7 @@ const hand=(()=>{const deg=(...a)=>a.map(x=>x*Math.PI/180);
    // a ribbon that starts on the nail, swells, and dives into the skin outside it
    const nz=(x,u)=>-nailH(n,c.T,Math.max(u,n.uR))+n.rc-Math.sqrt(Math.max(.02,n.rc*n.rc-x*x)),sz=(x,u)=>{const uc=c.T-c.cap,v=Math.min(u,uc)/c.T,e=Math.max(0,(u-uc)/c.cap),a=tabv(c.wid,v);return-tabv(c.dor,v)*Math.sqrt(Math.max(.01,1-e*e-x*x/(a*a)))};
    sheet(64,8,(i,j)=>{const t=i*2-1,p=path(t),e=.006,a=path(Math.max(-1,t-e)),b=path(Math.min(1,t+e)),tx=b[0]-a[0],tu=b[1]-a[1],l=Math.hypot(tx,tu)||1,ox=tu/l,ou=-tx/l,q=Math.pow(1-Math.pow(Math.abs(t),6),.5),w=mix(mix(-.40,-.16,ss(.12,.45,Math.abs(t))),mix(.28,.13,ss(.15,.4,Math.abs(t))),j)*c.k*mix(.3,1,q),x=p[0]+ox*w,u=p[1]+ou*w,
-      z=mix(nz(x,u)+.05,Math.max(sz(x,u),nz(p[0],p[1])-.35*c.k)+.09,ss(0,.9,j))+.05*(1-j)-Math.pow(Math.sin(Math.PI*j),.6)*.14*c.k*q+(1-q)*.10;
+      z=mix(nz(x,u)+.05,Math.max(sz(x,u),nz(p[0],p[1])-.35*c.k)+.09,ss(0,.9,j))+.05*(1-j)+.16*ss(.7,1,j)-Math.pow(Math.sin(Math.PI*j),.6)*.14*c.k*q+(1-q)*.10;
      return{p:add(add(add(c.o,c.X,x),c.Y,u),c.Z,z),b:B,s:[j*.62+f,.85,.2,0],u:[0,0,0,f]}},false)}
   // sleeve: a pleated bell round the forearm
   const NP=26,rx=y=>5.7+ss(-7,-40,y)*10+.5*Math.exp(-(y+7)*(y+7)*1.2),rz=y=>rx(y)*.88;
@@ -157,7 +162,7 @@ const hand=(()=>{const deg=(...a)=>a.map(x=>x*Math.PI/180);
    pinch:  deg(-14,0,   42.7,8.7,-63.9,-5.6,-13.1, 64.9,10.1,31.7,18.2, 28,0,26,12,  14,-3,20,8,    2,-9,16,6),
    reach:  deg(-16,4,   8,-16,10,10,12,      -4,2,8,5,     8,0,16,10,     18,-1,26,14,   16,-6,22,12),
    turnpage:deg(-20,0,  4,6,6,8,4,           18,4,16,-10,  34,0,34,16,    42,-2,40,20,   40,-6,38,18),
-   hold:   deg(-22,0,   -4,8,0,14,14,        22,6,24,12,   26,0,26,14,    28,-5,26,14,   28,-10,26,12)},
+   hold:   deg(-22,0,   -4,9,0,12,10,        22,6,24,12,   26,0,26,14,    28,-5,26,14,   28,-10,26,12)},
   mixPose(a,b,t,out){out=out||[];for(let i=0;i<23;i++)out[i]=a[i]+(b[i]-a[i])*t;return out},
   point(pose,name,along=1){solve(pose);const f=NAME[name],c=ch[f],u=along*c.T,a=add(add(c.o,c.Y,u),c.Z,padZ(c,along));return skin([0,0,0],f,u,a[0],a[1],a[2],1)},
   // pad surface at a point along a finger: p position, n outward normal of the pad, t direction toward the tip, x across the pad

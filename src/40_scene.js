@@ -5,7 +5,7 @@ const KEYS=curve([[6,0],[7.2,.20],[8.6,.45],[10,.72],[12,.95],[24,1.05],[33.3,1.
 const GLNT=curve([[6,.7],[24,1],[52,1],[56,1.25],[60,1.25],[64,1.5],[68,1],[95,.9],[100,1.1],[107,1.25],[112,1],[116,.8]]);     // how brightly the home rooms burn
 const RIMS=curve([[6,.4],[12,1],[52,1],[56,.12],[59.5,.12],[61.5,1],[92.6,.5],[95,.7],[99,1.1],[120,1]]);
 // fog density per unit, near pass and far pass; near plane when one pass covers everything
-const FOGN=lcurve([[6,.05],[8,.035],[12,.03],[16,.018],[20,.011],[24,.0058],[27.4,.0042],[30.5,.0065],[34,.0050],[37,.008],[40,.020],[43.4,.014],[45,.0036],[47,.0017],[49,.00075],[51,.00022],[53,4e-5],[56,1.2e-6],[60,1.6e-6],[62,2.4e-6],[62.4,3e-6],[63.5,.006],[65,.012],[69,.0085],[76,.0070],[77.3,.0006],[78.4,.00010],[80,2.2e-5],[82,8e-6],[84,5e-6],[86.5,3e-6],[88.5,9e-6],[90,2.6e-5],[92,5e-5],[95,4.5e-5],[97,5e-6],[99,1.1e-6],[107.6,1.1e-6],[109.4,2.5e-6],[111,1.2e-4],[111.3,3.5e-4],[112.4,.0028],[113.3,.012],[115,.02]]);
+const FOGN=lcurve([[6,.05],[8,.035],[12,.03],[16,.018],[20,.011],[24,.0058],[27.4,.0042],[30.5,.0065],[34,.0050],[37,.008],[40,.020],[43.4,.014],[45,.0036],[47,.0017],[49,.00075],[51,.00022],[53,4e-5],[56,1.2e-6],[60,1.6e-6],[62,2.4e-6],[62.4,3.2e-6],[63.1,4e-5],[63.6,.00045],[64.05,.0030],[65,.0085],[69,.0085],[76,.0070],[77.3,.0006],[78.4,.00010],[80,2.2e-5],[82,8e-6],[84,5e-6],[86.5,3e-6],[88.5,9e-6],[90,2.6e-5],[92,5e-5],[95,4.5e-5],[97,5e-6],[99,1.1e-6],[107.6,1.1e-6],[109.4,2.5e-6],[111,1.2e-4],[111.3,3.5e-4],[112.4,.0028],[113.3,.012],[115,.02]]);
 const FOGF=lcurve([[6,.00030],[24,.00026],[49,.00026],[62.4,3e-6],[77.3,3e-6],[111.2,9e-5],[116,2e-4]]);
 const NEARN=lcurve([[49,1.0],[50,3],[51,5],[52.5,14],[53.3,60],[54,200],[56,2500],[60,4000],[61.5,900],[62.4,150],[77.3,1.2],[78.4,14],[80,60],[84,110],[85.6,90],[87,400],[89,260],[90,160],[94,130],[96.5,500],[99,5000],[104,5000],[107.6,4000],[109,1200],[110.2,300],[111.3,30]]);
 const EXPO=curve([[0,1],[6,1],[9,1.12],[12,1.22],[52,1.22],[56,1.15],[62,1.2],[90,1.2],[97,1.3],[107,1.3],[113,1.15],[115.6,1],[120,1]]);
@@ -14,31 +14,32 @@ const PRNT=curve([[0,0],[3.8,0],[7,.30],[8.5,.6],[12,1],[113,1],[115.8,.7],[118.
 const SELF=curve([[11.3,-3.2,-.1,0],[12.3,-1.02,.45,-.16],[14,-.98,.45,-.15],[16.6,-1.22,.45,-.10],[24,-1.30,.45,-.08],[31,-1.22,.45,-.10],[32.4,-.92,.45,-.16],[36,-.95,.45,-.16],[39,-1.10,.45,-.12],[40.4,-.98,.45,-.16],[44,-1.0,.45,-.15],[46,-1.2,.45,-.1],[52,-1.3,.45,-.08],[59,-1.35,.45,-.06],[60.6,-1.0,.45,-.16],[63.2,-.95,.45,-.18],[64.4,-1.8,.45,0],[65,-3.2,.3,0],[68.3,-3.2,.3,0],[69.2,-.96,.45,-.13],[76,-.96,.45,-.13],[79,-1.15,.45,-.10],[84,-1.25,.45,-.08],[90,-1.35,.45,-.05],[92,-1.8,.4,0],[93,-3.2,.3,0],[108.8,-3.2,.3,0],[110.4,-1.25,.45,-.1],[112.6,-1.02,.45,-.14],[114,-1.25,.4,-.06],[114.9,-3.2,.3,0]]);
 // ----- shared frame state
 const CAM=new Float64Array(8),CB=new Float64Array(8),CC_=new Float64Array(8),R3=new Float32Array(9);let E=[0,0,0],EL=[0,0,0],MIR=false,B_=0,AX=null;
-const M1=m4(),M2=m4(),M3=m4(),M4=m4(),M5=m4();
+const M1=m4(),M2=m4(),M3=m4(),M4=m4(),M5=m4(),M6=m4();
 const rel=p=>MIR?[-p[0]-E[0],p[1]-E[1],p[2]-E[2]]:[p[0]-E[0],p[1]-E[1],p[2]-E[2]];
 const dirw=d=>MIR?[-d[0],d[1],d[2]]:d;
 // her head: turns a little, only while she is seen whole
-const HPIV=[0,-40000,-9000],HD_K=curve([[99.6,0,0,0],[101.4,-.05,.03,.02],[103.4,.10,.20,.05],[104.6,.20,.30,.07],[106.2,.10,.24,-.03],[107.2,0,.04,-.02],[108.2,0,0,0]]);let HX=[1,0,0],HY=[0,1,0],HZr=[0,0,1];
+const HPIV=[0,-40000,-9000],HD_K=curve([[59.9,0,0,0],[61.4,.09,.74,.05],[69,.09,.74,.05],[70,0,0,0],[99.6,0,0,0],[101.4,-.05,.03,.02],[103.4,.10,.20,.05],[104.6,.20,.30,.07],[106.2,.10,.24,-.03],[107.2,0,.04,-.02],[108.2,0,0,0]]);let HX=[1,0,0],HY=[0,1,0],HZr=[0,0,1];
 const headSet=b=>{const[y,p,r]=HD_K(b),f=[Math.sin(y)*Math.cos(p),-Math.sin(p),Math.cos(y)*Math.cos(p)],x=nrm(cross([Math.sin(r),Math.cos(r),0],f));HX=x;HZr=f;HY=cross(f,x)};
 const HV=d=>add(add(mul(HX,d[0]),HY,d[1]),HZr,d[2]),HP=p=>add(HPIV,HV(sub(p,HPIV)));
 const headM=(o,k,org,sx=1)=>mBasis(o,mul(HX,k*sx),mul(HY,k),mul(HZr,k),sub(HP(org),E));
 // ----- the home book
 const LAY=[0,1,2,3,4,5,9,10,8,1,11,7,2,5,3,9,4,1,10,8,2,9,11,5,3,7,1,4,10,9,2,5,8,1,3,11,4,9,10,2,7,5,1,9,3,8,4,10];
-const finalTurn=b=>b<112?18:Math.max(0,click((115.25-b)*4,.7));
-function homeBook(b,from){const ex=MIR?.30:homeExp(b),T=MIR?finalTurn:homeTurn,t=T(b),t0=T(b-.03),C=homeC(),Y=dirw(HA);
+const finalTurn=b=>b<112?18:Math.max(0,click((114.95-b)*4,.7));
+function homeBook(b,from){const ex=MIR?mix(.30,.25,ss(113,114.6,b)):homeExp(b),T=MIR?finalTurn:homeTurn,t=T(b),t0=T(b-.03),C=homeC(),Y=dirw(HA);
  for(let k=from;k<HN_;k++){const A=homeA(t-k-.5,ex),A1=homeA(t0-k-.5,ex);let v=A-A1;if(Math.abs(v)>2)v=0;v/=.03*BAR;const bend=cl(-v*.17,-1.25,1.25)+(k?Math.sin(k*2.4)*.07*ss(8,12,b):0),e=HD(0,Math.sin(A),Math.cos(A));
   const g=MIR?mix(.75,.35,ss(1,8,Math.abs(k-t))):mix(1,.42,ss(7.2,13,b));PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,bend,LAY[k],k%5==0?-1:LAY[(k*7+3)%48],g,1,bend*.35,H(k)*.6*ss(8,10,b))}}
 // meshing books round the viewer
 function nearBooks(b,R){const c=sub(EL,irisC(-1)),alt=c[2],r=Math.hypot(c[0],c[1]),ph=Math.atan2(c[1],c[0]);book0.n=book1.n=0;if(alt>R)return;const hx=HA[0]*R0,hy=HA[1]*R0,j0=Math.round(Math.log(r/R0)/Math.log(QJ)),nj=Math.ceil(R/3)+1;let gc=(ph-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);
  for(let g=-2;g<=2;g++)for(let i=0;i<ROWS;i++){const g0=Math.round(gc)+g,gm=((g0%GROUPS)+GROUPS)%GROUPS,p=rowPhi(g0,i);let dp=p-ph;dp-=TAU*Math.floor(dp/TAU+.5);if(Math.abs(dp*r)>R)continue;
   for(let j=j0-nj;j<=j0+nj;j++){if(!gm&&!i&&!j)continue;const rr=R0*Math.pow(QJ,j),x=rr*Math.cos(p),y=rr*Math.sin(p),d=Math.hypot(x-c[0],y-c[1],alt);if(d>R)continue;const m=d<15?book0:book1;if(m.n>=m.max)continue;const o=m.n++*12,D=m.data,q=H(j*7+i*3+gm*31);
-   D[o]=x-hx;D[o+1]=y-hy;D[o+2]=0;D[o+3]=rr/R0;D[o+4]=p;D[o+5]=Math.floor(q*40);D[o+6]=i%2?-1:1;D[o+7]=H(j*3.3+i+gm*17);D[o+8]=.50+.12*q;D[o+9]=.55;D[o+10]=ss(R-9,R,d);D[o+11]=0}}}
+   D[o]=x-hx;D[o+1]=y-hy;D[o+2]=0;D[o+3]=rr/R0;D[o+4]=p;D[o+5]=Math.floor(q*40);D[o+6]=i%2?-1:1;D[o+7]=H(j*3.3+i+gm*17);D[o+8]=.50+.12*q;D[o+9]=.55;D[o+10]=ss(R*(alt>40?.55:.86),R,d);D[o+11]=0}}}
 // ----- figures
+let CLR=null;const CLEAR=(g,J)=>{if(!CLR){CLR=new Set();for(let b=43.6;b<49;b+=.002){const p=OUT(b),c=irisC(-1),x=p[0]-c[0],y=p[1]-c[1],r=Math.hypot(x,y),q=r/R0;if(p[2]-c[2]>8*q)continue;let v=(Math.atan2(y,x)-PHI0-AISLE/R0)/GP;v-=GROUPS*Math.floor(v/GROUPS+.5);const n=Math.round(v);if(Math.abs(v-n)*GP*r>2.6*q)continue;const j=Math.round(Math.log(q)/.0088);CLR.add(((n%GROUPS)+GROUPS)%GROUPS*4096+j+2048)}}return CLR.has(g*4096+J+2048)};
 let UPW=0;                                                   // all of them stop and look up
 function crowd(b,R,dens=.62){const c=sub(EL,irisC(-1)),r=Math.hypot(c[0],c[1]),ph=Math.atan2(c[1],c[0]),q=r/R0,al=c[2];if(al>R*1.5)return;let gc=(ph-PHI0-AISLE/R0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);const g0=Math.round(gc),ng=Math.min(16,Math.ceil(R/(GP*r)));
  const x4=b*4,bt=Math.floor(x4),fr=x4-bt,LJ=.0088,j0=Math.round(Math.log(q)/LJ);
  for(let g=-ng;g<=ng;g++){const G=g0+g,gm=((G%GROUPS)+GROUPS)%GROUPS,d=G*GP+AISLE/R0,A=PHI0+d;let dp=A-ph;dp-=TAU*Math.floor(dp/TAU+.5);const lat=dp*r;if(Math.abs(lat)>R)continue;const nj=Math.ceil(Math.sqrt(R*R-lat*lat)/(LJ*r));
-  for(let j=-nj;j<=nj;j++){const J=j0+j,id=gm*977+J*3.1,h1_=H(id*.371+1.1),h2=H(id*.713+4.2);if(h2>dens)continue;if(!gm&&J*LJ*R0>-6&&J*LJ*R0<90)continue; // the carrier has this aisle to itself here
+  for(let j=-nj;j<=nj;j++){const J=j0+j,id=gm*977+J*3.1,h1_=H(id*.371+1.1),h2=H(id*.713+4.2);if(h2>dens||CLEAR(gm,J))continue;if(!gm&&J*LJ*R0>-6&&J*LJ*R0<90)continue; // the carrier has this aisle to itself here
    const h3=H(id*1.31),kind=h1_<.5?0:h1_<.72?1:h1_<.86?2:3,s=h3<.5?-1:1;let rr=R0*Math.exp(J*LJ+(h3-.5)*.004),pace=0;if(kind==2){const w=b*.55+h2*20;rr*=Math.exp(.0035*Math.sin(w));pace=Math.cos(w)}
    const a=[Math.cos(A),Math.sin(A),0],bb=[-a[1],a[0],0],p=IRP(rr,d,-1.2*q),k=rr/R0,hgt=(5.9+.8*h2)*k,P=rel(p),D=len(P);if(D>R*1.25)continue;
    const see=ss(30,13,D/k)*(h3>.35?1:0)*(1-UPW),toV=nrm(mul(add(P,HN,hgt*.88),-1));let fwd=mul(bb,s),lean=[0,0,0],look,aL=null,aR=null,grip=0;
@@ -61,14 +62,18 @@ const eyeM=(o,side)=>headM(o,1,irisC(side),side<0?1:-1);      // iris space of e
 const lidWall=(s,o)=>lidDraw(s,o,headM(M5,1000,[0,0,0]));
 function irisFar(side,b,show){const M=eyeM(M1,side),d=len(sub(HP(irisC(side)),E));if(d<60000){rowP.use().m4('M',M).v4('turn',steps(b)*(side<0?1:1),0,0,0).v2('near',0,.001);rowM.draw(rowM.count);aisP.use().m4('M',M);aisM.draw(aisM.count)}
  discP.use().m4('M',M).v2('rr',615,2010).f('z',-3).f('show',show);discM.draw();boxP.use().m4('M',M);boxM.draw(boxM.max);shaftP.use().m4('M',M);shaftM.draw();ballP.use().m4('M',M).f('bone',.5);ballM.draw()}
+let NEARR=100;                                              // how far whole books are drawn before they become rollers
 const CRR=lcurve([[24,95],[33,170],[44,150],[46,300],[49,650],[52,650]]);
 function inner(b){ // standing in it
- const s=MIR?1:-1,M=eyeM(M1,s),hc=homeC();mBasis(M2,[MIR?-1:1,0,0],[0,1,0],[0,0,1],rel(hc));const c=sub(EL,irisC(-1)),alt=c[2],R=50,T=steps(b);
+ const s=MIR?1:-1,M=eyeM(M1,s),hc=homeC();mBasis(M2,[MIR?-1:1,0,0],[0,1,0],[0,0,1],rel(hc));const c=sub(EL,irisC(-1)),alt=c[2],R=NEARR,T=steps(b);
  pageM.n=0;figs.begin();homeBook(b,b<7.25||b>115.9?1:0);nearBooks(b,R);if(b>20&&b<52.5)crowd(b,CRR(b));if(MIR&&b>111.4&&b<115.6)crowd(b,130);if(MIR)guides(b);else keeper(b);
  bookP.use().m4('M',M2).v4('turn',T,b>40&&b<44?.55:.35,.16,0).tex('prints',prints).f('gut',1);if(book0.n)book0.draw();if(book1.n)book1.draw();
  pageP.use().tex('prints',prints).f('mir',MIR?-1:1).f('gut',ss(7.25,8.4,b)*(1-ss(114.6,115.8,b)));pageM.draw();
  axM.n=0;if(alt<60){const r=Math.hypot(c[0],c[1]);let gc=(Math.atan2(c[1],c[0])-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);gc=Math.round(gc);for(let g=-1;g<=1;g++)for(let i=0;i<ROWS;i++){const D=axM.data,o=axM.n++*4;D[o]=rowPhi(gc+g,i);D[o+1]=r;D[o+2]=70;D[o+3]=i}axP.use().m4('M',M);axM.draw()}
- rowP.use().m4('M',M).v4('turn',T,0,0,0).v2('near',alt<R?R-9:0,alt<R?R:.001);rowM.draw(rowM.count);aisP.use().m4('M',M);aisM.draw(aisM.count);discP.use().m4('M',M).v2('rr',615,2010).f('z',-3).f('show',mix(.25,1,ss(60,900,alt)));discM.draw();
+ rowP.use().m4('M',M).v4('turn',T,0,0,0).v2('near',alt<R?R*(alt>40?.55:.86):0,alt<R?R:.001);rowM.draw(rowM.count);
+ // under every spindle another, turning against it, and another under that
+ if(alt<220)for(let k=1;k<3;k++){M6.set(M);for(let c=0;c<3;c++)M6[12+c]-=M[8+c]*10.8*k;rowP.m4('M',M6).v4('turn',k%2?-T:T,k>1?.86:.62,0,0).v2('near',0,.001);rowM.draw(rowM.count)}
+ aisP.use().m4('M',M);aisM.draw(aisM.count);discP.use().m4('M',M).v2('rr',615,2010).f('z',mix(-24,-3,ss(120,400,alt))).f('show',mix(.05,1,ss(60,900,alt)));discM.draw();
  boxP.use().m4('M',M);boxM.draw(boxM.max);ballP.use().m4('M',M).f('bone',.5);ballM.draw();shaftP.use().m4('M',M);shaftM.draw();figs.draw()}
 // they see us back to our place
 function guides(b){const s=SEAT(),on=ss(112.6,114,b)*(1-ss(115.0,115.6,b));for(let i=0;i<4;i++){const sd=i%2?1:-1,hi=i>>1,base=add(add(add(s.c,s.e,sd*(2.5+hi*.9)),HA,hi?1.6:-1.4),s.N,-1.4),up=nrm(add(s.N,HA,hi?.25:-.2)),P=rel(base),toV=nrm(mul(add(P,dirw(up),4.4),-1)),tg=add(add(add(s.c,s.e,sd*1.5),HA,hi?.45:-.45),s.N,mix(1.6,.10,ss(113.6,115.1,b))),T=[...rel(tg),on],T2=[T[0],T[1],T[2],on*.6];
@@ -79,22 +84,22 @@ let PP=null;const pose_=[],posL=[];
 const LBK=[66000,-198000,122000],LBY=[0,.976,.217],LBZ=[0,-.217,.976],LB=(x,y,z)=>[LBK[0]+x*1000,LBK[1]+(LBY[1]*y+LBZ[1]*z)*1000,LBK[2]+(LBY[2]*y+LBZ[2]*z)*1000],LD=(x,y)=>nrm([x,LBY[1]*y,LBY[2]*y]);
 const lapTurn=b=>Math.PI*sss(104.5,106.9,b);
 const sleeve=(a,c,d)=>{armP.use().m4('M',M3).v3('a0',a).v3('a1',c).v3('a2',d).v4('look',.30,1.1,1,.5);armM.draw()};
-const lapPg=(th,bend,f,k,cu)=>PG(sub(LB(0,1.3,0),E),LD(Math.cos(th),Math.sin(th)),37000,mul(LBZ,-1),29000,bend,f,k,.30,1,cu,0);
+const lapPg=(th,bend,f,k,cu)=>PG(sub(LB(0,1.9,0),E),LD(Math.cos(th),Math.sin(th)),37000,mul(LBZ,-1),29000,bend,f,k,.30,1,cu,0);
 const HANDO=(ed,x,y,z,q)=>sub(ed,add(add(mul(x,q[0]*1000),y,q[1]*1000),z,q[2]*1000));
 function body(b,o){mBasis(M3,[1000,0,0],[0,1000,0],[0,0,1000],mul(E,-1));const P=hand.POSES;
  clothP.use().m4('M',M3).v4('sway',0,0,0,1).v4('look',.30,1.15,1,.5);garM.draw();
  if(o.head){clothP.v4('look',.55,1.1,.6,.7);ruffM.draw();headM(M5,1000,[0,0,0]);clothP.m4('M',M5).v4('look',.10,1.2,1,.5).v4('sway',b*.5,.7,34,130);hairM.draw();clothP.v4('look',.25,1.25,1,.6).v4('sway',0,0,0,1);haloM.draw()}
  mBasis(M4,[1000,0,0],mul(LBY,1000),mul(LBZ,1000),sub(LBK,E));clothP.m4('M',M4).v4('look',1,1,.3,.7).v4('sway',0,0,0,1);lapM.draw();
  // its pages carry rooms too
- pageM.n=0;const th=lapTurn(b),v=(lapTurn(b+.04)-lapTurn(b-.04))/.08,k=th/Math.PI;lapPg(.34,-.62,b<104.5?1:0,1,0);lapPg(Math.PI-.34,.62,2,b>106.9?9:4,0);if(th>.01&&th<3.13)lapPg(mix(.36,Math.PI-.36,k),mix(-.62,.62,k)-cl(v*.42,-1.2,1.2),1,9,-.1);
+ pageM.n=0;const th=lapTurn(b),v=(lapTurn(b+.04)-lapTurn(b-.04))/.08,k=th/Math.PI;lapPg(.52,-.95,b<104.5?1:0,1,0);lapPg(Math.PI-.52,.95,2,b>106.9?9:4,0);if(th>.01&&th<3.13)lapPg(mix(.54,Math.PI-.54,k),mix(-.95,.95,k)-cl(v*.42,-1.2,1.2),1,9,-.1);
  pageP.use().tex('prints',prints).f('mir',1).f('gut',1);pageM.draw();
  // right hand: five towers, then what lifts us
  if(!PP)PP=hand.pinchPoint(P.pinch);if(b<89.5||b>96.5){const h0=add(HAND0(),FU(HANDP(b))),lay=ss(90,97,b);if(lay)hand.mixPose(P.pinch,P.rest,lay,pose_);else hand.mixPose(P.towers,P.pinch,ss(84.15,85.15,b),pose_);
   let x=HX_,y=HY_,z=HZ_;if(lay){y=nrm(mixv(HY_,[.55,-.18,.80],lay));z=nrm(mixv(HZ_,[.05,-1,-.12],lay));x=nrm(cross(y,z));z=cross(x,y)}const org=HANDO(h0,x,y,z,PP);
-  mBasis(M4,mul(x,1000),mul(y,1000),mul(z,1000),sub(org,E));hand.draw({M:M4,pose:pose_,tint:0,reveal:1,mirror:false});if(o.head){const e=mul(add(org,y,-30000),.001);sleeve([-52,-72,6],[Math.min(-60,e[0]-20),(e[1]-190)*.5,40],e)}}
+  mBasis(M4,mul(x,1000),mul(y,1000),mul(z,1000),sub(org,E));hand.draw({M:M4,pose:pose_,tint:0,reveal:1,mirror:false});if(o.head){const e=mul(add(org,y,-13000),.001);sleeve([-44,-66,2],[Math.min(-60,e[0]-20),(e[1]-190)*.5,40],e)}}
  // left hand: turns the page
  if(b>98.5){const g=ss(104.0,104.6,b)*(1-ss(106.9,107.6,b)),a=mix(.36,Math.PI-.36,k),ed=LB(Math.cos(a)*36.2,1.3+Math.sin(a)*33+4*(1-g),2-10*(1-g));ed[1]+=9000*ss(106.9,107.6,b);const y=nrm([mix(.10,-.42,k),-.66,.70]),x=nrm(cross(y,[-1,mix(-.35,.25,k),-.1])),z=cross(x,y);
-  hand.mixPose(P.reach,P.turnpage,g,posL);const q=hand.pinchPoint(posL),org=HANDO(ed,x,y,z,[-q[0],q[1],q[2]]);mBasis(M4,mul(x,1000),mul(y,1000),mul(z,1000),sub(org,E));hand.draw({M:M4,pose:posL,tint:0,reveal:1,mirror:true});const e=mul(add(org,y,-30000),.001);sleeve([52,-72,6],[(96+e[0]+26)*.5,(e[1]-170)*.5,34],e)}
+  hand.mixPose(P.reach,P.turnpage,g,posL);const q=hand.pinchPoint(posL),org=HANDO(ed,x,y,z,[-q[0],q[1],q[2]]);mBasis(M4,mul(x,1000),mul(y,1000),mul(z,1000),sub(org,E));hand.draw({M:M4,pose:posL,tint:0,reveal:1,mirror:true});const e=mul(add(org,y,-13000),.001);sleeve([44,-66,2],[(96+e[0]+26)*.5,(e[1]-170)*.5,34],e)}
  // threads
  if(o.rib){mBasis(M4,BX,[0,1,0],BZ,sub(LAP(),E));ribP.use().m4('M',M4).f('run',BELTS(Math.min(b,86)));ribM.draw()}}
 function headDraw(b,o){headM(M5,1000,[0,0,0]);const l=LIDO(b);face.draw({M:M5,foot:[E[0]*.001,E[1]*.001],open:[l,o.o2==null?l:o.o2],lips:o.lips||0,tint:1,reveal:o.reveal==null?1:o.reveal})}
@@ -102,7 +107,7 @@ function headDraw(b,o){headM(M5,1000,[0,0,0]);const l=LIDO(b);face.draw({M:M5,fo
 const PLAY=[6,7,8,9,0],ROLR=[7,8,9.4,12],plate=s=>{let i=0;for(const p of PRESS)if(s>p)i++;return i};
 const roll_=(p,r,hl,ro,pr)=>{const D=rolM.data,o=rolM.n++*12;D[o]=p[0]-E[0];D[o+1]=p[1]-E[1];D[o+2]=p[2]-E[2];D[o+3]=r;D[o+4]=BZ[0];D[o+5]=BZ[1];D[o+6]=BZ[2];D[o+7]=hl;D[o+8]=ro;D[o+9]=pr;D[o+10]=0;D[o+11]=0},UP=[0,1,0];
 function press(b){const s0=BELTS(b);pageM.n=0;figs.begin();rolM.n=0;
- mBasis(M4,BX,UP,BZ,sub(LAP(),E));gndP.use().m4('M',M4);gndM.draw();
+ mBasis(M4,BX,UP,BZ,sub(LAP(),E));gndP.use().m4('M',M4).f('show',ss(62.5,63.05,b)*(1-ss(77.8,78.5,b)));gndM.draw();
  if(b>64.6)for(let l=-4;l<=4;l++)for(let i=-14;i<78;i++){const s=s0+.35+i*2.35+(l?H(l*3)*.4:0);if(l==0&&i==0||s<-30||s>1400)continue;PG(sub(add(beltW(s),BZ,l*3.75-1.6),E),BZ,3.2,beltT(s),2.0,Math.sin(s*3.1+l)*.05,PLAY[plate(s)],-1,.16,1,0,0)}
  PRESS.forEach((s,i)=>{const p=beltW(s),r=ROLR[i];roll_(add(p,UP,r+.62),r,19,s0/(TAU*r),PLAY[i+1]);roll_(add(p,UP,-r-.4),r,19,-s0/(TAU*r),7);
   for(const sd of[-1,1]){const P=sub(add(add(p,BZ,sd*22.5),UP,-1.6),E),ax=sub(add(add(p,BZ,sd*20),UP,r+.6),E),cr=s0/r*.5+i,ha=add(add(ax,BX,Math.cos(cr)*1.6),UP,Math.sin(cr)*1.6),hb=add(add(ax,BX,-Math.cos(cr)*1.6),UP,-Math.sin(cr)*1.6),see=ss(26,12,Math.abs(s-s0-4)),hgt=r*1.25+3.4;
@@ -110,14 +115,18 @@ function press(b){const s0=BELTS(b);pageM.n=0;figs.begin();rolM.n=0;
  // sorters along the belt
  for(let i=0;i<34;i++){const s=8+i*13.5+H(i)*5,sd=i%2?1:-1;if(PRESS.some(x=>Math.abs(x-s)<9))continue;const P=sub(add(add(beltW(s),BZ,sd*19),UP,-1.7),E),h=6.2+H(i*3)*.9,see=ss(24,10,len(P))*(H(i*7)>.3?1:0),w=click(b*4+i*.5,.6)%1,t=sub(add(add(add(beltW(s),BZ,sd*(16.4-w)),UP,1.7+.8*Math.sin(w*Math.PI)),BX,.6),E),t2=add(t,BX,-1.3);
   figs.push({p:P,up:UP,fwd:mul(BZ,-sd),h,lean:mul(BZ,-sd*1.5),look:nrm(mixv(nrm(add(mul(BZ,-sd),UP,-.9)),nrm(mul(add(P,UP,h*.88),-1)),see)),tilt:.1*sd,col:(i*5)%3,armL:[...t,1],armR:[...t2,1],grip:.7})}
+ // pages that fell here before us
+ if(b<78)for(let i=0;i<170;i++){const a=H(i*1.7)*TAU,r=4.5+Math.pow(H(i*2.9),1.6)*(i<90?34:230),x=Math.cos(a)*r,z=Math.sin(a)*r;if(b>67&&x>-2&&Math.abs(z)<17.5&&x<560)continue;const y=.10+.5*H(i*4.1),t=H(i*5.3)*TAU,X=nrm([Math.cos(t),(H(i*7.7)-.5)*.5,Math.sin(t)]),Y=nrm(cross([.12*(H(i*3.3)-.5),1,.1],X)),k=r>40?2.2:1,m=add(add(add(LAP(),BX,x),BZ,z),UP,y+(Math.sin(x*.021)*Math.cos(z*.017+1)*2.2+Math.sin(x*.07+z*.05)*.5)*ss(14,90,r));PG(sub(m,E),X,3.2*k,Y,2*k,(H(i*6.1)-.5)*1.3,LAY[i%48],i%4?-1:6,.10,.9,(H(i*8.3)-.3)*.6,0)}
  // the ring that finds the fallen page
  const L=LAP();if(b<69.2)for(let i=0;i<9;i++){const a=(i+.5)/9*TAU+.1,out=[Math.cos(a),0,Math.sin(a)],arr=ss(63.2+i*.10,64.7+i*.10,b),go=ss(67.7,69,b),P=sub(add(add(L,out,mix(9,3.7,arr)+go*5),UP,-.4),E),h=5.7+H(i*3.3)*.8,bow=ss(64.6+i*.05,65.5+i*.05,b)*(1-go),re=ss(66.5+i*.03,67.3,b)*(1-go),upE=bump(b,66.05,.42);
    const t=sub(add(add(L,out,mix(2.0,1.25,re)),UP,mix(1.6,.55,re)),E),sde=cross(UP,out);figs.push({p:P,up:UP,fwd:mul(out,-1),h,lean:mul(out,-(1.0+.9*bow+.7*re)),look:nrm(mixv(nrm(mul(add(P,UP,h*.8),-1)),nrm(add([0,.9,-.55],out,-.2)),upE*.95)),tilt:.12*Math.sin(i*4),col:i%3,armL:i%2==0||re>0?[...add(t,sde,-.4),Math.max(re,i%4==0?bow*.6:0)]:null,armR:re>0?[...add(t,sde,.4),re]:null,grip:.6})}
  // folded like a shirt: two flaps come over, and it is dark
  if(b>66.9&&b<69.3){const f=ss(67.0,67.75,b)*(1-ss(68.35,69.1,b));for(const sd of[-1,1]){const an=mix(.02,Math.PI*.985-(sd>0?.05:0),sd>0?ss(0,.9,f):f),X=[sd*Math.cos(an),Math.sin(an),0];PG(sub(add(add(L,UP,-.02),[1,0,0],sd*1.05),E),X,2.1,[0,0,sd>0?1:-1],3.4,-.5,-1,6,0,1-.85*ss(.75,1,f),0,0)}}
  pageP.use().tex('prints',prints).f('mir',1).f('gut',0);pageM.draw();rolP.use().tex('prints',prints);rolM.draw();figs.draw()}
+// a page edge crosses the whole sky: slow where we can see it
+const SWEEP=b=>{const u=cl((b-106.1)/1.8,-1,1);return-(.62*u+2.2*u*u*u)-.1};
 function skyDraw(b,tn,asp){const{r,u,b:bk}=AX;gl.disable(gl.DEPTH_TEST);const big=ss(99,101,b)*(1-ss(108.5,110,b));
- skyP.use().v4('ray0',-bk[0],-bk[1],-bk[2],0).v4('rayx',r[0]*tn*asp,r[1]*tn*asp,r[2]*tn*asp,0).v4('rayy',u[0]*tn,u[1]*tn,u[2]*tn,0).v4('sk',1,mix(5.5,3.1,big),0,.16*ss(9,14,b)+.75*big).v4('sw',mix(2.7,-2.9,ss(104.9,107.4,b)),b>104.6&&b<107.6?1:0,0,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST)}
+ skyP.use().v4('ray0',-bk[0],-bk[1],-bk[2],0).v4('rayx',r[0]*tn*asp,r[1]*tn*asp,r[2]*tn*asp,0).v4('rayy',u[0]*tn,u[1]*tn,u[2]*tn,0).v4('sk',1,mix(5.5,3.1,big),0,.16*ss(9,14,b)+.75*big).v4('sw',SWEEP(b),b>104.3&&b<107.9?1:0,0,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST)}
 // ----- the room, first and last
 const ROOMF=curve([[0,0],[4.6,0],[5.6,.35],[6.6,.985],[7,1],[8,1]]),PAPR=curve([[0,0],[3.6,0],[4.6,.12],[6.4,.42],[8,.42]]),BODP=curve([[0,0],[4.8,0],[6.6,1],[8,1]]);
 function roomDraw(b,t){roomM(M1,SEAT(),E,MIR);
@@ -128,16 +137,18 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);E=[CAM[0],CAM[1],CAM[2]]
  // under the falling lid the key light goes out
  const blk=b>32&&b<37,lidY=blk?face.lidUpper(-(EL[0]/1000)-8.4,o)*1000:0,shade=blk?mix(1,.16,ss(-150,260,EL[1]-lidY)):1,kd=nrm([-.55,.5,.65]),am=mix(.35,1,ss(0,.6,K)),rm=RIMS(b);
  const lp=b<60||MIR?rel(add(homeC(),nrm(add(HN,HA,.2)),6)):[0,0,0],lpK=b>7&&b<49||b>111?.75*ss(7,11,b)*(1-ss(114.8,115.7,b)):0;
- const P=(n,f,fd,near=true)=>{frame.fog.set([.030,.006,.010,fd]);frame.key.set([kd[0],kd[1],kd[2],K*(near?shade:1)]);frame.keyC.set([1,.80,.60,.16]);frame.amb.set([.12*am,.042*am,.052*am,1]);frame.rim.set([.5*rm,.05*rm,.07*rm,GLNT(b)]);frame.lampC.set([1,.62,.28,7]);frame.mode.set([1,Hh/(2*tn),0,0]);frame.res.set([W,Hh,asp,t]);
-  frame.lamp.set([lp[0],lp[1],lp[2],near?lpK:0]);mPV(frame.PV,q,tn,asp,n,f);frame.push();gl.clear(gl.DEPTH_BUFFER_BIT)};
- const roomP=clear=>{roomLight(b<60?0:mix(1,0,ss(116,120,b)));frame.res.set([W,Hh,asp,t]);frame.mode.set([1,Hh/(2*tn),0,0]);mPV(frame.PV,q,tn,asp,.035,clear?60:9000);frame.push();if(clear)gl.clear(gl.DEPTH_BUFFER_BIT);roomDraw(b,t)};
+ const P=(n,f,fd,near=true)=>{frame.fog.set([.030,.006,.010,fd]);frame.key.set([kd[0],kd[1],kd[2],K*(near?shade:b<49?mix(.10,.40,o):1)]);frame.keyC.set([1,.80,.60,.16]);frame.amb.set([.12*am,.042*am,.052*am,1]);const rf=near||b>49?rm:rm*mix(.12,.75,o);frame.rim.set([.5*rf,.05*rf,.07*rf,GLNT(b)]);const fl=b>87&&b<95.5?.70*ss(87.6,89,b)*(1-ss(91.6,93,b)*.45)*(1-ss(94.4,95.4,b)):0;frame.lampC.set([1,fl?.55:.62,fl?.36:.28,fl?5200:7]);frame.mode.set([1,Hh/(2*tn),0,0]);frame.res.set([W,Hh,asp,t]);
+  if(fl)frame.lamp.set([(AX.u[0]*.9-AX.r[0]*1.2+AX.b[0]*.5)*1000,(AX.u[1]*.9-AX.r[1]*1.2+AX.b[1]*.5)*1000,(AX.u[2]*.9-AX.r[2]*1.2+AX.b[2]*.5)*1000,fl]);else frame.lamp.set([lp[0],lp[1],lp[2],near?lpK:0]);mPV(frame.PV,q,tn,asp,n,f);frame.push();gl.clear(gl.DEPTH_BUFFER_BIT)};
+ // relight without clearing: her skin can stay dark while her eyes are lit
+ const relight=(k,r=1)=>{frame.key[3]=K*k;const a=mix(.35,1,ss(0,.6,K*k));frame.amb.set([.12*a*r,.042*a*r,.052*a*r,1]);frame.rim.set([.5*rm*r,.05*rm*r,.07*rm*r,GLNT(b)]);frame.push()},absKey=(k,r)=>{const s=frame.key[3];relight(1,r);frame.key[3]=k;frame.push()};
+ const roomP=clear=>{roomLight(b<60?0:mix(1,0,ss(116,120,b)));frame.res.set([W,Hh,asp,t]);frame.mode.set([1,Hh/(2*tn),0,0]);mPV(frame.PV,q,tn,asp,.035,60);frame.push();gl.clear(gl.DEPTH_BUFFER_BIT);roomDraw(b,t)};
  const roomy=b<7.25||b>=115.9;if(roomy&&(b<5.6||b>118.3)){roomP(true);return}
  P(1,10,1e-6);skyDraw(b,tn,asp);
- if(b<49){P(30,3e5,FOGF(b),false);headDraw(b,{reveal:.6,o2:1});lidWall(-1,o);figs.begin();lashes(-1,o,1);figs.draw();P(.035,9000,FOGN(b));inner(b)}
- else if(b<59.8){P(NEARN(b),8e5,FOGN(b));const lit_=b<56.2;if(lit_)headDraw(b,{reveal:mix(.6,0,ss(52,55,b)),o2:o});for(const s of[-1,1]){lidWall(s,o);if(lit_){figs.begin();lashes(s,o,s<0);figs.draw()}}if(b<52.4)inner(b);else irisFar(-1,b,1);irisFar(1,b,1)}
- else if(b<62.4){P(NEARN(b),9e5,FOGN(b));body(b,{rib:true});if(b<60.8)for(const s of[-1,1]){irisFar(s,b,1);lidWall(s,o)}}
- else if(b<77.3){P(60,9e5,FOGF(b),false);if(b<69){headDraw(b,{reveal:.2});irisFar(-1,b,1);irisFar(1,b,1)}body(b,{rib:b>74,head:b<69});P(.045,7000,FOGN(b));press(b)}
- else if(b<111.3){P(NEARN(b),9e5,FOGN(b));const wh=b>84.6;if(b<78.6)press(b);body(b,{rib:b<90||b>96,head:wh});if(wh){headDraw(b,{lips:.25*bump(b,107.3,.5)});if(o>.01)for(const s of[-1,1]){if(MIR&&s>0&&b>110)inner(b);else irisFar(s,b,1);lidWall(s,o)}if(b>88){figs.begin();for(const s of[-1,1])lashes(s,o,0);figs.draw()}}}
+ if(b<49){P(30,3e5,FOGF(b),false);headDraw(b,{reveal:mix(.1,.45,o),o2:1});lidWall(-1,o);figs.begin();lashes(-1,o,1);figs.draw();P(.035,9000,FOGN(b));inner(b)}
+ else if(b<59.8){const hk=mix(1,.02,ss(52.0,53.3,b)),ek=Math.max(K,.55*ss(54,56,b)*(1-ss(58.6,59.7,b)));P(NEARN(b),8e5,FOGN(b));if(b<52.4)inner(b);else{absKey(ek,1);irisFar(-1,b,1)}absKey(ek,1);irisFar(1,b,1);relight(hk,hk);headDraw(b,{reveal:.6,o2:o});for(const s of[-1,1]){lidWall(s,o);figs.begin();lashes(s,o,s<0);figs.draw()}}
+ else if(b<62.4){P(NEARN(b),9e5,FOGN(b));body(b,{})}
+ else if(b<77.3){P(60,9e5,FOGF(b),false);if(b<69){headDraw(b,{reveal:.55});irisFar(-1,b,1);irisFar(1,b,1)}body(b,{rib:b>74,head:b<69});P(.045,7000,FOGN(b));press(b)}
+ else if(b<111.3){P(NEARN(b),9e5,FOGN(b));const wh=b>84.6;if(b<78.6)press(b);body(b,{rib:b<90,head:wh});if(wh){headDraw(b,{lips:.25*bump(b,107.3,.5)});if(o>.01)for(const s of[-1,1]){if(MIR&&s>0&&b>110)inner(b);else irisFar(s,b,1);lidWall(s,o)}if(b>88){figs.begin();for(const s of[-1,1])lashes(s,o,0);figs.draw()}}}
  else{P(60,9e5,FOGF(b),false);if(b<115.9){headDraw(b,{});lidWall(1,o);figs.begin();lashes(1,o,0);figs.draw()}P(.035,9000,FOGN(b));inner(b)}
  if(roomy){roomP(false);return}
  // what is left of us

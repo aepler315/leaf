@@ -17,10 +17,10 @@ function irisInit(low){
   float px=8.3*q.z/1250./d*mode.y,k=smoothstep(1.5,6.,px);vec3 far=irisCol(f.x,q.z);float wm=warm(f.x,q.z);
   float x=q.x*40.+f.z*turn.x,w=fwidth(q.x*40.);w=w>20.?.01:w;float ed=band(x,.0,.30,w);float jw=fwidth(q.y),gap=band(q.y+.5,.10,.90,jw);float bk=floor(q.y+.5),h=h1(vec2(bk,f.y*77.)),up=smoothstep(.17,.02,min(q.x,1.-q.x));
   // open tops: you can see that rooms are lit inside
-  float on=step(.62-.5*wm,h);vec3 room=mix(mix(vec3(.30,.05,.06),vec3(.05,.17,.19),step(.86,h)),vec3(.95,.56,.20),max(wm*step(.12,h),step(.955,h)));
+  float on=step(.66-.36*wm,h);vec3 room=mix(mix(vec3(.30,.05,.06),vec3(.05,.17,.19),step(.86,h)),vec3(.80,.42,.15)*(.35+.9*h1(vec2(bk,f.y*31.))),max(wm*step(.40,h),step(.965,h)));
   float jf=fract(q.y+.5);float pane=band(q.y+.5,.22,.78,jw);
   vec3 c=mix(mix(CR,BK,h)*.9,mix(CU*.40,OX,.35+.4*h1(vec2(floor(x),bk))),ed);vec3 l=lit(c,normalize(N),P,mix(.25,1.,gap)*mix(1.,.55,up));
-  l+=room*on*up*pane*mix(.55,1.,ed)*mix(.35,1.25,wm)*rim.w;vec3 avg=far*(.35+key.w*.9)+vec3(.95,.55,.19)*wm*.62*rim.w;
+  l+=room*on*up*pane*mix(.55,1.,ed)*mix(.35,.85,wm)*rim.w;l*=1.-turn.y;vec3 avg=far*(.35+key.w*.9)+vec3(.95,.55,.19)*wm*.62*rim.w;
   o=vec4(fogged(mix(avg,l,k),P),1.);}`);
  const G=grid(low?8:12,low?6:10),ph=new Float32Array(GROUPS*ROWS*4);for(let g=0;g<GROUPS;g++)for(let i=0;i<ROWS;i++)ph.set([rowPhi(g,i),H(g*5+i),i%2?-1:1,0],(g*ROWS+i)*4);
  rowM=mesh({attrs:[{data:G.uv,size:2}],idx:G.idx,inst:{vecs:1,max:GROUPS*ROWS,data:ph}});rowM.count=GROUPS*ROWS;
@@ -44,7 +44,7 @@ function irisInit(low){
  `in vec3 P;in vec3 N;in vec3 q;out vec4 o;uniform float bone;${SHEETS}${IRIS_GLSL}void main(){float m=q.y*5200.;vec3 k=sheets(m,fwidth(m));float v=smoothstep(.55,.9,vn(q.x/TAU*37.+sin(q.y*9.)*.6,37.))*smoothstep(.5,1.1,q.y);vec3 c=mix(BK*1.6,mix(CR,CU*.50,bone),.55+.2*k.y);c=mix(c,OX*.6,v*.6);c=mix(c,c*1.7+.01,k.x*.5);float sh=mix(.35,1.,smoothstep(1500.,-900.,q.z));o=vec4(fogged(lit(c,normalize(N),P,1.)*sh,P),1.);}`);
  const B=grid(96,20);ballM=mesh({attrs:[{data:B.uv,size:2}],idx:B.idx});
  // the pupil: the binding every spindle runs into
- shaftP=prog('shaft',`layout(location=0) in vec2 g;uniform mat4 M;out vec3 P;out vec3 q;void main(){float a=g.x*TAU,r=mix(626.,380.,g.y);P=(M*vec4(cos(a)*r,sin(a)*r,14.-g.y*g.y*1700.,1.)).xyz;q=vec3(a,g.y*1700.*g.y,g.y);gl_Position=PV*vec4(P,1.);}`,
+ shaftP=prog('shaft',`layout(location=0) in vec2 g;uniform mat4 M;out vec3 P;out vec3 q;void main(){float a=g.x*TAU,r=mix(626.,380.,g.y)*step(g.y,.97);P=(M*vec4(cos(a)*r,sin(a)*r,14.-g.y*g.y*1700.,1.)).xyz;q=vec3(a,g.y*1700.*g.y,g.y);gl_Position=PV*vec4(P,1.);}`,
  `in vec3 P;in vec3 q;out vec4 o;${SHEETS}void main(){vec3 k=sheets(q.y,fwidth(q.y));float x=q.x/TAU*184.;vec3 c=mix(BK,OX*.8,strp(x,fwidth(x)));c=mix(c,CU*.35,k.x*.6);o=vec4(fogged(c*exp(-q.z*6.)*(.25+key.w*.7),P),1.);}`);
  const Sg=grid(120,10);shaftM=mesh({attrs:[{data:Sg.uv,size:2}],idx:Sg.idx})
  // the binding itself, seen from between the pages: folded gatherings sewn onto cords. i0 row angle, centre radius, half length, seed
