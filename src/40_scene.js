@@ -1,9 +1,9 @@
 // ---------- what is where at bar b. Everything below is a function of the song's position and nothing else
 const bump=(b,c,w)=>Math.exp(-Math.pow((b-c)/w,2));
 const LIDO=curve([[0,1],[33.2,1],[34.2,.06],[34.7,.04],[35.8,1],[57.22,1],[57.5,.04],[57.62,.04],[58.05,1],[65.6,1],[65.95,.02],[66.1,.02],[66.7,1],[68,1],[69,0],[94.05,0],[95.6,.92],[96,1],[99.0,1],[99.25,.04],[99.35,.04],[99.85,1],[103,.95],[104,.55],[106.4,.55],[107.2,1],[120,1]]);
-const KEYS=curve([[6,0],[7.2,.20],[8.6,.45],[10,.72],[12,.95],[24,1.05],[33.3,1.05],[34,.8],[35.8,1.0],[40,1.1],[50,1.1],[53.5,.95],[55.4,.40],[56.4,.05],[59.4,.05],[61,.75],[62.6,1.05],[66.6,1.0],[67.7,.06],[68.2,.10],[69.4,1.05],[84,1.05],[88,1.1],[91,1.0],[92.4,.42],[94.2,.40],[96,.75],[99,1.1],[104,1.1],[105.4,.62],[106.8,1.1],[110,1.0],[114.6,.95],[115.7,.10],[116,0]]);
+const KEYS=curve([[6,0],[7.2,.20],[8.6,.45],[10,.72],[12,.95],[24,1.05],[33.3,1.05],[34,.8],[35.8,1.0],[40,1.1],[50,1.1],[53.5,.95],[55.4,.40],[56.4,.05],[59.4,.05],[61,.75],[62.6,1.05],[66.6,1.0],[67.7,.06],[68.2,.10],[69.4,1.05],[84,1.05],[88,1.1],[91,1.0],[92.4,.42],[94.2,.40],[96,.75],[99,1.1],[104,1.1],[105.4,.62],[106.8,1.1],[110,1.0],[114.6,.95],[115.7,.20],[116,.20]]);
 const GLNT=curve([[6,.7],[24,1],[52,1],[56,1.25],[60,1.25],[64,1.5],[68,1],[95,.9],[100,1.1],[107,1.25],[112,1],[116,.8]]);     // how brightly the home rooms burn
-const RIMS=curve([[6,.4],[12,1],[52,1],[56,.12],[59.5,.12],[61.5,1],[92.6,.5],[95,.7],[99,1.1],[120,1]]);
+const RIMS=curve([[6,.4],[12,1],[52,1],[56,.12],[59.5,.12],[61.5,1],[92.6,.5],[95,.7],[99,1.1],[114.6,1],[115.7,.45],[120,.45]]);
 // fog density per unit, near pass and far pass; near plane when one pass covers everything
 const FOGN=lcurve([[6,.05],[8,.035],[12,.03],[16,.018],[20,.011],[24,.0058],[27.4,.0042],[30.5,.0065],[34,.0050],[37,.008],[40,.020],[43.4,.014],[45,.0036],[47,.0017],[49,.00075],[51,.00022],[53,4e-5],[56,1.2e-6],[60,1.6e-6],[62,2.4e-6],[62.4,3.2e-6],[63.1,4e-5],[63.6,.00045],[64.05,.0030],[65,.0085],[69,.0085],[76,.0070],[77.3,.0006],[78.4,.00010],[80,2.2e-5],[82,8e-6],[84,5e-6],[86.5,3e-6],[88.5,9e-6],[90,2.6e-5],[92,5e-5],[95,4.5e-5],[97,5e-6],[99,1.1e-6],[107.6,1.1e-6],[109.4,2.5e-6],[111,1.2e-4],[111.3,3.5e-4],[112.4,.0028],[113.3,.012],[115,.02]]);
 const FOGF=lcurve([[6,.00030],[24,.00026],[49,.00026],[62.4,3e-6],[77.3,3e-6],[111.2,9e-5],[116,2e-4]]);
@@ -27,11 +27,11 @@ const LAY=[0,1,2,3,4,5,9,10,8,1,11,7,2,5,3,9,4,1,10,8,2,9,11,5,3,7,1,4,10,9,2,5,
 const finalTurn=b=>b<112?18:Math.max(0,click((114.95-b)*4,.7));
 function homeBook(b,from){const ex=MIR?mix(.30,.25,ss(113,114.6,b)):homeExp(b),T=MIR?finalTurn:homeTurn,t=T(b),t0=T(b-.03),C=homeC(),Y=dirw(HA);
  for(let k=from;k<HN_;k++){const A=homeA(t-k-.5,ex),A1=homeA(t0-k-.5,ex);let v=A-A1;if(Math.abs(v)>2)v=0;v/=.03*BAR;const bend=cl(-v*.17,-1.25,1.25)+(k?Math.sin(k*2.4)*.07*ss(8,12,b):0),e=HD(0,Math.sin(A),Math.cos(A));
-  const g=MIR?mix(.75,.35,ss(1,8,Math.abs(k-t))):mix(1,.42,ss(7.2,13,b));PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,bend,LAY[k],k%5==0?-1:LAY[(k*7+3)%48],g,1,bend*.35,H(k)*.6*ss(8,10,b))}}
+  const g=MIR?mix(mix(.75,.88,ss(114.6,115.7,b)),.35,ss(1,8,Math.abs(k-t))):mix(.88,.42,ss(7.2,13,b));PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,bend,MIR&&!k?12:LAY[k],k%5==0?-1:LAY[(k*7+3)%48],g,1,bend*.35,H(k)*.6*ss(8,10,b))}}
 // meshing books round the viewer
-function nearBooks(b,R){const c=sub(EL,irisC(-1)),alt=c[2],r=Math.hypot(c[0],c[1]),ph=Math.atan2(c[1],c[0]);book0.n=book1.n=0;if(alt>R)return;const hx=HA[0]*R0,hy=HA[1]*R0,j0=Math.round(Math.log(r/R0)/Math.log(QJ)),nj=Math.ceil(R/3)+1;let gc=(ph-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);
+function nearBooks(b,R){const c=sub(EL,irisC(-1)),alt=c[2],r=Math.hypot(c[0],c[1]),ph=Math.atan2(c[1],c[0]);book0.n=book1.n=0;if(alt>R||alt<-20||r>RL+R||r<RP-R)return;const hx=HA[0]*R0,hy=HA[1]*R0,j0=Math.round(Math.log(r/R0)/Math.log(QJ)),nj=Math.ceil(R/3)+1;let gc=(ph-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);
  for(let g=-2;g<=2;g++)for(let i=0;i<ROWS;i++){const g0=Math.round(gc)+g,gm=((g0%GROUPS)+GROUPS)%GROUPS,p=rowPhi(g0,i);let dp=p-ph;dp-=TAU*Math.floor(dp/TAU+.5);if(Math.abs(dp*r)>R)continue;
-  for(let j=j0-nj;j<=j0+nj;j++){if(!gm&&!i&&!j)continue;const rr=R0*Math.pow(QJ,j),x=rr*Math.cos(p),y=rr*Math.sin(p),d=Math.hypot(x-c[0],y-c[1],alt);if(d>R)continue;const m=d<15?book0:book1;if(m.n>=m.max)continue;const o=m.n++*12,D=m.data,q=H(j*7+i*3+gm*31);
+  for(let j=j0-nj;j<=j0+nj;j++){if(!gm&&!i&&!j)continue;const rr=R0*Math.pow(QJ,j);if(rr>RL-6||rr<RP+6)continue;const x=rr*Math.cos(p),y=rr*Math.sin(p),d=Math.hypot(x-c[0],y-c[1],alt);if(d>R)continue;const m=d<15?book0:book1;if(m.n>=m.max)continue;const o=m.n++*12,D=m.data,q=H(j*7+i*3+gm*31);
    D[o]=x-hx;D[o+1]=y-hy;D[o+2]=0;D[o+3]=rr/R0;D[o+4]=p;D[o+5]=Math.floor(q*40);D[o+6]=i%2?-1:1;D[o+7]=H(j*3.3+i+gm*17);D[o+8]=.50+.12*q;D[o+9]=.55;D[o+10]=ss(R*(alt>40?.55:.86),R,d);D[o+11]=0}}}
 // ----- figures
 let CLR=null;const CLEAR=(g,J)=>{if(!CLR){CLR=new Set();for(let b=43.6;b<49;b+=.002){const p=OUT(b),c=irisC(-1),x=p[0]-c[0],y=p[1]-c[1],r=Math.hypot(x,y),q=r/R0;if(p[2]-c[2]>8*q)continue;let v=(Math.atan2(y,x)-PHI0-AISLE/R0)/GP;v-=GROUPS*Math.floor(v/GROUPS+.5);const n=Math.round(v);if(Math.abs(v-n)*GP*r>2.6*q)continue;const j=Math.round(Math.log(q)/.0088);CLR.add(((n%GROUPS)+GROUPS)%GROUPS*4096+j+2048)}}return CLR.has(g*4096+J+2048)};
@@ -69,7 +69,7 @@ function inner(b){ // standing in it
  pageM.n=0;figs.begin();homeBook(b,b<7.25||b>115.9?1:0);nearBooks(b,R);if(b>20&&b<52.5)crowd(b,CRR(b));if(MIR&&b>111.4&&b<115.6)crowd(b,130);if(MIR)guides(b);else keeper(b);
  bookP.use().m4('M',M2).v4('turn',T,b>40&&b<44?.55:.35,.16,0).tex('prints',prints).f('gut',1);if(book0.n)book0.draw();if(book1.n)book1.draw();
  pageP.use().tex('prints',prints).f('mir',MIR?-1:1).f('gut',ss(7.25,8.4,b)*(1-ss(114.6,115.8,b)));pageM.draw();
- axM.n=0;if(alt<60){const r=Math.hypot(c[0],c[1]);let gc=(Math.atan2(c[1],c[0])-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);gc=Math.round(gc);for(let g=-1;g<=1;g++)for(let i=0;i<ROWS;i++){const D=axM.data,o=axM.n++*4;D[o]=rowPhi(gc+g,i);D[o+1]=r;D[o+2]=70;D[o+3]=i}axP.use().m4('M',M);axM.draw()}
+ axM.n=0;const ar=Math.hypot(c[0],c[1]);if(alt<60&&alt>-20&&ar<RL-70&&ar>RP+70){const r=ar;let gc=(Math.atan2(c[1],c[0])-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);gc=Math.round(gc);for(let g=-1;g<=1;g++)for(let i=0;i<ROWS;i++){const D=axM.data,o=axM.n++*4;D[o]=rowPhi(gc+g,i);D[o+1]=r;D[o+2]=70;D[o+3]=i}axP.use().m4('M',M);axM.draw()}
  rowP.use().m4('M',M).v4('turn',T,0,0,0).v2('near',alt<R?R*(alt>40?.55:.86):0,alt<R?R:.001);rowM.draw(rowM.count);
  // under every spindle another, turning against it, and another under that
  if(alt<220)for(let k=1;k<3;k++){M6.set(M);for(let c=0;c<3;c++)M6[12+c]-=M[8+c]*10.8*k;rowP.m4('M',M6).v4('turn',k%2?-T:T,k>1?.86:.62,0,0).v2('near',0,.001);rowM.draw(rowM.count)}
@@ -126,7 +126,7 @@ function press(b){const s0=BELTS(b);pageM.n=0;figs.begin();rolM.n=0;
 // a page edge crosses the whole sky: slow where we can see it
 const SWEEP=b=>{const u=cl((b-106.1)/1.8,-1,1);return-(.62*u+2.2*u*u*u)-.1};
 function skyDraw(b,tn,asp){const{r,u,b:bk}=AX;gl.disable(gl.DEPTH_TEST);const big=ss(99,101,b)*(1-ss(108.5,110,b));
- skyP.use().v4('ray0',-bk[0],-bk[1],-bk[2],0).v4('rayx',r[0]*tn*asp,r[1]*tn*asp,r[2]*tn*asp,0).v4('rayy',u[0]*tn,u[1]*tn,u[2]*tn,0).v4('sk',1,mix(5.5,3.1,big),0,.16*ss(9,14,b)+.75*big).v4('sw',SWEEP(b),b>104.3&&b<107.9?1:0,0,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST)}
+ skyP.use().v4('ray0',-bk[0],-bk[1],-bk[2],0).v4('rayx',r[0]*tn*asp,r[1]*tn*asp,r[2]*tn*asp,0).v4('rayy',u[0]*tn,u[1]*tn,u[2]*tn,0).v4('sk',1,mix(5.5,3.1,big),0,.16*ss(9,14,b)+.75*big).v4('sw',b<107.9?SWEEP(b):-9,b>104.3?1:0,0,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST)}
 // ----- the room, first and last
 const ROOMF=curve([[0,0],[4.6,0],[5.6,.35],[6.6,.985],[7,1],[8,1]]),PAPR=curve([[0,0],[3.6,0],[4.6,.12],[6.4,.42],[8,.42]]),BODP=curve([[0,0],[4.8,0],[6.6,1],[8,1]]);
 function roomDraw(b,t){roomM(M1,SEAT(),E,MIR);
@@ -141,7 +141,7 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);E=[CAM[0],CAM[1],CAM[2]]
   if(fl)frame.lamp.set([(AX.u[0]*.9-AX.r[0]*1.2+AX.b[0]*.5)*1000,(AX.u[1]*.9-AX.r[1]*1.2+AX.b[1]*.5)*1000,(AX.u[2]*.9-AX.r[2]*1.2+AX.b[2]*.5)*1000,fl]);else frame.lamp.set([lp[0],lp[1],lp[2],near?lpK:0]);mPV(frame.PV,q,tn,asp,n,f);frame.push();gl.clear(gl.DEPTH_BUFFER_BIT)};
  // relight without clearing: her skin can stay dark while her eyes are lit
  const relight=(k,r=1)=>{frame.key[3]=K*k;const a=mix(.35,1,ss(0,.6,K*k));frame.amb.set([.12*a*r,.042*a*r,.052*a*r,1]);frame.rim.set([.5*rm*r,.05*rm*r,.07*rm*r,GLNT(b)]);frame.push()},absKey=(k,r)=>{const s=frame.key[3];relight(1,r);frame.key[3]=k;frame.push()};
- const roomP=clear=>{roomLight(b<60?0:mix(1,0,ss(116,120,b)));frame.res.set([W,Hh,asp,t]);frame.mode.set([1,Hh/(2*tn),0,0]);mPV(frame.PV,q,tn,asp,.035,60);frame.push();gl.clear(gl.DEPTH_BUFFER_BIT);roomDraw(b,t)};
+ const roomP=clear=>{roomLight(b<60?0:.8*ss(116,117,b)*(1-ss(117.6,120.5,b)));frame.res.set([W,Hh,asp,t]);frame.mode.set([1,Hh/(2*tn),0,0]);mPV(frame.PV,q,tn,asp,.035,60);frame.push();gl.clear(gl.DEPTH_BUFFER_BIT);roomDraw(b,t)};
  const roomy=b<7.25||b>=115.9;if(roomy&&(b<5.6||b>118.3)){roomP(true);return}
  P(1,10,1e-6);skyDraw(b,tn,asp);
  if(b<49){P(30,3e5,FOGF(b),false);headDraw(b,{reveal:mix(.1,.45,o),o2:1});lidWall(-1,o);figs.begin();lashes(-1,o,1);figs.draw();P(.035,9000,FOGN(b));inner(b)}

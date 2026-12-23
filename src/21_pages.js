@@ -1,5 +1,5 @@
 // ---------- pages: single bendable sheets, whole books, and the prints on them
-const NL=12;let prints,pageP,bookP,pageM,book0,book1;
+const NL=13;let prints,pageP,bookP,pageM,book0,book1;
 const PAGE_FS=`in vec3 P;in vec3 N;in vec3 q;flat in vec4 f3;flat in vec4 f4;out vec4 o;uniform sampler2DArray prints;uniform float gut;
 void main(){if(f4.w>0.&&h1(gl_FragCoord.xy*.71)<f4.w)discard;
  vec3 n=normalize(N),v=normalize(-P);float s=dot(n,v);bool fr=s>0.;if(!fr)n=-n;float L=fr?f3.x:f3.y;vec2 uv=fr?q.xy:vec2(1.-q.x,q.y);
@@ -42,7 +42,8 @@ const PRINTS=[{},
  {fig:[[2.15,0,-4.1,1.02,0]]},{fig:[[2.0,0,-3.3,1.05,0]],variant:{chairCol:[.34,.21,.05]}},{day:.8,fig:[[-1.0,0,-5.3,1.02,0],[2.2,0,-4.2,1.04,2]],variant:{chairCol:[.30,.05,.07]}},
  {chair:1,variant:{body:false}},{variant:{tableRight:true,hide:['chair'],body:true},fig:[[-1.5,0,-4.6,1.05,1]]},
  {blank:true},{stage:1},{stage:2,lamp:0,variant:{body:false}},{variant:{body:false}},
- {variant:{body:false},fig:[[2.2,0,-3.2,1.05,0],[-2.1,0,-3.4,1.06,0],[-.7,0,-5.2,1.02,2],[.75,0,-5.3,1.0,0],[1.6,0,-5.4,1.03,1]]},{lamp:.03,fig:[[.4,0,-3.4,1.08,2]]}];
+ {variant:{body:false},fig:[[2.2,0,-3.2,1.05,0],[-2.1,0,-3.4,1.06,0],[-.7,0,-5.2,1.02,2],[.75,0,-5.3,1.0,0],[1.6,0,-5.4,1.03,1]]},{lamp:.03,fig:[[.4,0,-3.4,1.08,2]]},
+ {chair:1}]; // 12: the page we are put back into. Somebody has turned the chair round
 function printsInit(low){gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);const w=low?768:1536,h=low?480:960,L=Math.floor(Math.log2(w))+1;prints=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D_ARRAY,prints);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,L,gl.RGBA8,w,h,NL);
  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D_ARRAY,x.TEXTURE_MAX_ANISOTROPY_EXT,low?2:8);

@@ -69,7 +69,7 @@ export function F(x,y){const ax=Math.abs(x),dy=y-CY,r=Math.hypot(ax,dy),th=Math.
   const Rc=RE+.16;if(q<Rc*Rc*.97)z=smax(z,ZE+Math.sqrt(Rc*Rc-q),.08)}
  // tip and wings of the nose
  {const el=(cx,cy,cz,a,b,c)=>{const q=((ax-cx)/a)**2+((y-cy)/b)**2;return q<.93?cz+c*Math.sqrt(1-q):cz+c*(.2646-(Math.sqrt(q)-.9644)*4)};
-  z=smax(z,el(0,-11.2,6.4,2.2,2.0,3.15),2.6);z=smax(z,el(2.75,-12.7,3.2,1.6,1.85,2.7),1.9);z-=.36*ga(Math.hypot((ax-2.7)/1.85,(y+12.6)/2.2)-1,.14)*ss(-14.2,-12.2,y)*ss(2.6,3.9,ax);
+  z=smax(z,el(0,-11.2,6.4,2.2,2.0,3.15),2.6);z=smax(z,el(2.7,-12.7,3.1,1.7,1.9,2.5),2.3);z-=.36*ga(Math.hypot((ax-2.7)/1.85,(y+12.6)/2.2)-1,.14)*ss(-14.2,-12.2,y)*ss(2.6,3.9,ax);
   const n=((ax-1.75-(y+14.2)*.5)/.95)**2+((y+14.25)/.5)**2;z-=1.5*Math.exp(-n*1.2)}
  // philtrum
  z+=(-.28*ga(ax,mix(.95,.5,ss(-17.6,-14.4,y)))+.12*ga(ax-mix(1.6,1.0,ss(-17.6,-14.4,y)),.75))*ss(-18.2,-17,y)*ss(-14.6,-15.8,y);
@@ -96,6 +96,9 @@ export function paint(x,y){const ax=Math.abs(x),H=hairl(ax,y)[0],ox=ax-EX;
  const T=lipT(Math.min(ax,LW)),Bm=lipB(Math.min(ax,LW)),e=.14,lp=ss(-e,e,T-y)*ss(-e,e,y-Bm)*ss(LW+.2,LW-.2,ax);
  return[cl((H+1)/10),cl(Math.max(br*.85,la,no)),lp]}
 
+// no light reaches into the nostrils, nor the pit at the corner of the mouth
+export const pit=(x,y)=>{const ax=Math.abs(x);return cl(1.5*Math.exp(-(((ax-1.75-(y+14.2)*.4)/1.15)**2+((y+14.3)/.62)**2))+.8*Math.exp(-(((ax-7.35)/.55)**2+((y+20.45)/.32)**2)))};
+
 // ---------------------------------------------------------------- bake: the right half only, she is symmetrical
 export const G={X:28,Y0:-46,Y1:37,D:.0875,Z0:-44,ZS:60};// z = Z0 + u16/65535*ZS
 function bake(){const{X,Y0,Y1,D,Z0,ZS}=G,nx=Math.round(X/D)+1,ny=Math.round((Y1-Y0)/D)+1,Z=new Float32Array(nx*ny),t0=Date.now();
@@ -107,7 +110,7 @@ function bake(){const{X,Y0,Y1,D,Z0,ZS}=G,nx=Math.round(X/D)+1,ny=Math.round((Y1-
  // half-size paint: occlusion, mask, dark, lips
  const mx=(nx+1)>>1,my=(ny+1)>>1,Q=[0,1,2,3].map(()=>Buffer.alloc(mx*my)),QN=[85,255,85,85],at=(i,j)=>Z[Math.min(Math.max(j,0),ny-1)*nx+Math.min(Math.abs(i),nx-1)];
  for(let j=0;j<my;j++)for(let i=0;i<mx;i++){const I=i*2,J=j*2,z=at(I,J);let s=0;const N=20;for(let d=0;d<N;d++){const c=Math.cos(d*2*Math.PI/N),q=Math.sin(d*2*Math.PI/N);let m=0;for(const r of[.2,.4,.75,1.4,2.4,4,6.5,10,14]){m=Math.max(m,(at(Math.round(I+c*r/D),Math.round(J+q*r/D))-z)/r)}s+=m/Math.sqrt(1+m*m)}
-  const P=paint(i*2*D,Y0+j*2*D),o=j*mx+i,q=(c,x)=>Q[c][o]=Math.round(cl(x)*QN[c]);q(0,1-s/N*1.2);q(1,P[0]);q(2,P[1]);q(3,P[2])}
+  const P=paint(i*2*D,Y0+j*2*D),o=j*mx+i,q=(c,x)=>Q[c][o]=Math.round(cl(x)*QN[c]);q(0,(1-s/N*1.2)*(1-.9*pit(i*2*D,Y0+j*2*D)));q(1,P[0]);q(2,P[1]);q(3,P[2])}
  const pl=Q.map(b=>{const d=Buffer.alloc(b.length);for(let j=0;j<my;j++)for(let i=0;i<mx;i++){const o=j*mx+i,a=i?b[o-1]:0,u=j?b[o-mx]:0,c=i&&j?b[o-mx-1]:0;d[o]=(b[o]-(i&&j?a+u-c:a||u))&255}return d});
  const head=Buffer.alloc(32);[nx,ny,mx,my].forEach((v,i)=>head.writeUInt32LE(v,i*4));[D,Y0,Z0,ZS].forEach((v,i)=>head.writeFloatLE(v,16+i*4));
  const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),f=path.join(root,'assets','face.bin.gz'),gz=zlib.gzipSync(Buffer.concat([head,lo,hi,...pl]),{level:9});fs.writeFileSync(f,gz);

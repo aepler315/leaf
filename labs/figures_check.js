@@ -1,6 +1,6 @@
 // uses: 11_figures.js
 // close and awkward views: shoulders at every elevation, collar, cuffs, colossal details, black/crimson in the dark, LOD swaps, numbers
-const ONLY='elev,up,ring,swap';
+const ONLY='';
 let eye=[0,0,0];
 const cam=(pos,at,fov=40,near=.05,far=400,up=[0,1,0])=>{eye=pos;mPV(frame.PV,qLook(nrm(sub(at,pos)),up),Math.tan(fov*Math.PI/360),frame.res[2],near,far);frame.push()};
 const rel=p=>sub(p,eye);

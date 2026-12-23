@@ -33,7 +33,7 @@ const ride=b=>{const u=cl(b-40,0,3.5),i=Math.min(3,Math.floor(u)),v=u-i,row=i+1,
 const rideT=b=>toDir(ride(b-.03),ride(b+.03));
 let LASH0=null,OUT=null,FACEP=null;                             // filled once the face is loaded
 const pathInit=()=>{const L=lashList(-1,1,true),want=FU([-11.75,1.05,1.2]);LASH0=L[0];for(const l of L)if(len(sub(l.p,want))<len(sub(LASH0.p,want)))LASH0=l;
- const u=LASH0.up,side=nrm(cross(u,[0,0,1])),off=add(mul(side,-150),nrm(cross(side,u)),130),at=k=>add(add(LASH0.p,u,LASH0.h*k),off),I=(x,d,z)=>IRP(R0+x,d,z);
+ const u=LASH0.up,side=nrm(cross(u,[0,0,1])),nn_=nrm(cross(side,u)),at=k=>add(add(add(LASH0.p,u,LASH0.h*k),side,-60),nn_,mix(640,600,ss(.1,.5,k))),I=(x,d,z)=>IRP(R0+x,d,z);
  // low across the turning rows to the rim, over the teeth, up a lash, out
  OUT=V3([44,...I(64,.0262,6.6)],[44.6,...I(68,.0315,7.4)],[45.2,...I(80,.047,6.3)],[46,...I(118,.092,6.1)],[46.6,...I(165,.140,7.6)],[47.2,...I(250,.215,7.4)],[48,...I(430,.38,19)],[49,...I(660,.60,56)],[49.7,...I(850,.735,120)],[50.4,...I(1150,.80,190)],[51.1,...at(.10)],[51.9,...at(.55)],[52.6,...at(1.08)],[53.3,...add(at(2.3),[-300,-500,900])],[54,...add(at(5),[-1500,-2600,3800])],[54.8,...add(at(11),[-3500,-6500,9500])],[55.5,-15500,-9500,31000],[56.3,-17500,-12500,42000],[57.6,-18300,-14500,47000],[59,-18600,-17500,49500]);
  // up her: throat, chin, lips, nose, the closed eye. Clearances in face units above the surface

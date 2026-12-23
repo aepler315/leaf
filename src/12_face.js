@@ -12,7 +12,7 @@ float fvn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(
 // sheets are stacked along a tilted axis that bends back over the forehead, so their edges sweep across the forms instead of ringing them
 const vec2 SAX=vec2(.70,.714); // y, z
 float lipP(float x){float t=abs(x)/7.1,g=(t-.36)/.19;return -21.2+.80*t*t+.30*exp(-g*g);}
-float faceX(vec2 p){float b=max(p.y-11.,0.),u=p.y-lipP(p.x);return .024*b*b+(1.05*smoothstep(.2,4.8,p.y)+.65*smoothstep(-6.8,-2.6,p.y))*(1.-smoothstep(4.5,19.,p.y))*(1.-smoothstep(2.5,8.,abs(abs(p.x)-8.4)))+1.5*smoothstep(-1.15,.0,u)*(1.-smoothstep(.2,7.,u))*(1.-smoothstep(4.6,8.6,abs(p.x)));}
+float faceX(vec2 p){float b=max(p.y-11.,0.),u=p.y-lipP(p.x);return .024*b*b+(1.05*smoothstep(.2,4.8,p.y)+.65*smoothstep(-6.8,-2.6,p.y))*(1.-smoothstep(4.5,19.,p.y))*(1.-smoothstep(2.5,8.,abs(abs(p.x)-8.4)))+1.7*smoothstep(-1.15,.0,u)*(1.-smoothstep(1.,12.,u))*(1.-smoothstep(4.6,8.6,abs(p.x)))+.9*smoothstep(-10.9,-8.8,p.y)*(1.-smoothstep(-8.,3.,p.y))*exp(-p.x*p.x*.16);}
 float faceS(vec2 p,float z){return 1000.*(SAX.y*z+SAX.x*p.y+faceX(p))+150.*fvn(p*.45)+34.*fvn(p*1.9+7.);}
 // direction in which the level rises: x and y of the stacking axis at p (its z is SAX.y)
 vec2 faceA(vec2 p){float c=faceX(p);return vec2(faceX(p+vec2(.1,0.))-c,faceX(p+vec2(0.,.1))-c)*10.+vec2(0.,SAX.x);}
@@ -21,12 +21,20 @@ vec2 faceA(vec2 p){float c=faceX(p);return vec2(faceX(p+vec2(.1,0.))-c,faceX(p+v
 void stair(inout vec2 x,float s,float r,float w){float u=x.x/s,n=floor(u),f=u-n;const float a=.16;float q=clamp((f-1.+r)/r,0.,1.);
  x.y*=mix(1.,a+(1.-a)*6.*q*(1.-q)/r,w);x.x=mix(x.x,(n+a*f+(1.-a)*q*q*(3.-2.*q))*s,w);}
 float lod(float s,float px){return smoothstep(2.6,6.2,log2(s/px));}
-// the two big octaves are real geometry while the mesh can carry them
-// (walls that are already steep are left alone). Returns riser share and strength of the 1280 and the 320 octave
-vec4 cliffW(float px,vec2 G){float m=max(1.,length(G)*.0009),l=log2(px*m*m),e=exp2(l*.5);return vec4(clamp(.13*e,.2,.5),.74*smoothstep(4.6,3.1,l),clamp(.27*e,.25,.5),.88*smoothstep(2.1,.9,l));}
-// no deep terraces round an open eye, or the eyeball would stand out through them
-float calm(vec2 p,vec4 o){return 1.-smoothstep(0.,.1,p.x<0.?o.x:o.y)*(1.-smoothstep(5.4,8.,length(vec2(abs(p.x)-8.4,p.y))));}
+// the two big octaves are real geometry while the mesh can carry them (walls that are already steep are left alone).
+// q = level climbed between two neighbouring vertices: a riser always spans at least two of them, or the step fades out.
+// av = room between the skin and the eyeball under it: no terrace may cut deeper, whether the eye is open or shut.
+// Returns riser share and strength of the 1280 and the 320 octave
+vec4 cliffW(float px,vec2 G,float q,float av){float m=max(1.,length(G)*.0009),l=log2(px*m*m),e=exp2(l*.5);vec2 n=2.3*q/vec2(1280.,320.),r=max(vec2(clamp(.13*e,.2,.5),clamp(.27*e,.25,.5)),n),
+ k=vec2(.74*smoothstep(5.2,3.8,l),.88*smoothstep(2.5,1.2,l))*smoothstep(vec2(.85),vec2(.5),n);r=min(r,vec2(.62));k.x=min(k.x,.5*av);
+ // the small ledges sit on the great cliffs, where the level climbs several times faster
+ n.y*=mix(1.,1.3/r.x,k.x);k.y=min(k.y,1.4*av)*smoothstep(.85,.5,n.y);return vec4(r.x,k.x,clamp(max(r.y,n.y),0.,.62),k.y);}
+float room(vec2 p,float z){float r=length(vec2(abs(p.x)-8.4,p.y));return max(0.,z+3.1-(r<5.2?sqrt(27.04-r*r):(5.2-r)*4.)-.08);}
 void cliffs(inout vec2 x,vec4 c){stair(x,1280.,c.x,c.y);stair(x,320.,c.z,c.w);}
+// near the camera the throat and the underside of the jaw are quarried away in great uneven bays (only ever downward), so nothing there is symmetrical
+float bayF(vec2 p){float n=fvn(p*vec2(.115,.17)+vec2(3.7,1.3))+.5+.35*fvn(p*vec2(.31,.40)+9.);return -3.4*smoothstep(.34,.86,n)*smoothstep(-22.,-30.,p.y);}
+vec3 skin(vec2 p,float k){vec3 g=faceH(p);if(k>0.&&p.y<-22.){float c=bayF(p);g+=k*vec3(c,(bayF(p+vec2(.05,0.))-c)*20.,(bayF(p+vec2(0.,.05))-c)*20.);}return g;}
+float bayK(float d){return 1.-smoothstep(9000.,20000.,d);}
 `;
 const FACE_LID=`
 // lid edges, x = offset from the eye centre toward the outer corner (same formulas in JS below)
@@ -34,75 +42,93 @@ float lidS(float x){float t=clamp((x+5.2)/10.6,0.,1.);return mix(-.55,.5,t)-7.2*
 float lidU(float x,float o){float t=clamp((x+5.2)/10.6,0.,1.),s=lidS(x);return mix(s,mix(-.55,.5,t)+1.2*pow(4.*t*(1.-t),.72)*(1.+.22*(.5-t)),o);}
 float lidL(float x,float o){float t=clamp((x+5.2)/10.6,0.,1.);return lidS(x)-.5*t*(1.-t)*o;}
 `;
-const FACE_VS=`layout(location=0) in vec2 aG;uniform mat4 uM;uniform vec4 uF,uA,uE,uO;out vec3 vf;out vec3 p;
+const FACE_VS=`layout(location=0) in vec2 aG;uniform mat4 uM;uniform vec4 uF,uA,uE,uO;out vec3 vf;out vec3 p;out vec3 vs;
 // rings round the camera's foot point, radius a*sinh(b*s); denser in angle toward where the camera looks
-void main(){float t=(aG.x*2.-1.)*PI;t+=uA.x-uA.y*sin(t);vec2 f=uF.xy+uF.z*sinh(uF.w*aG.y)*vec2(cos(t),sin(t));f=clamp(f,vec2(-uHD.x*uHD.z,uHD.y),vec2(uHD.x*uHD.z,uHD.y+uHD.w*uHD.z));
- vec3 g=faceH(f);float z=g.x;p=(uM*vec4(f,z,1.)).xyz;vec2 x=vec2(faceS(f,z),1.);float h=x.x;vec4 cw=cliffW(length(p)*uE.x*2./res.y,1000.*(SAX.y*g.yz+faceA(f)));cw.yw*=calm(f,uO);cliffs(x,cw);
- z+=(x.x-h)/(1000.*SAX.y);vf=vec3(f,z);p=(uM*vec4(f,z,1.)).xyz;gl_Position=PV*vec4(p,1.);}`;
-const FACE_FS=`uniform sampler2D uQ;uniform mat4 uM;uniform vec4 uE,uO;uniform vec3 uK;in vec3 vf;in vec3 p;out vec4 o;
+void main(){float t=(aG.x*2.-1.)*PI,c=cos(t),r=uF.z*sinh(uF.w*aG.y);vs=vec3(uF.w*uA.w*sqrt(r*r+uF.z*uF.z),TAU*uA.z*r*(1.-uA.y*c),0.);t+=uA.x-uA.y*sin(t);vec2 d=vec2(cos(t),sin(t)),lo=vec2(-uHD.x*uHD.z,uHD.y),hi=vec2(uHD.x*uHD.z,uHD.y+uHD.w*uHD.z),f=clamp(uF.xy+r*d,lo,hi);
+ vec3 g=faceH(f);p=(uM*vec4(f,g.x,1.)).xyz;vs.z=bayK(length(p));g=skin(f,vs.z);
+ vec2 G=1000.*(SAX.y*g.yz+faceA(f)),x=vec2(faceS(f,g.x),1.);float h=x.x,gl=max(length(G),1.),q=length(vec2(dot(G,d)*vs.x,(G.x*d.y-G.y*d.x)*vs.y));
+ vec4 cw=cliffW(length(p)*uE.x*2./res.y,G,q,room(f,g.x));
+ // pull the vertex onto the nearest lip or foot of a step, along the slope, so that the edges of the cliffs are edges of the mesh and never teeth
+ bool fine=cw.w>.02;float s=fine?320.:1280.,k=fine?cw.w:cw.y;if(k>.02){vec2 y=x;cliffs(y,cw);float u=y.x/s,n=floor(u),v=mix(1.,.16,k)*(1.-(fine?cw.z:cw.x)),e=u-n,T=s*(e<v*.5?n:e<(1.+v)*.5?n+v:n+1.),A=h-.55*q,B=h+.55*q;vec2 ya=vec2(A,1.),yb=vec2(B,1.);cliffs(ya,cw);cliffs(yb,cw);
+  if(ya.x<=T&&yb.x>=T){for(int i=0;i<9;i++){float m=(A+B)*.5;vec2 ym=vec2(m,1.);cliffs(ym,cw);if(ym.x<T)A=m;else B=m;}f=clamp(f+G/(gl*gl)*((A+B)*.5-h),lo,hi);g=skin(f,vs.z);h=faceS(f,g.x);x=vec2(h,1.);}}
+ cliffs(x,cw);float z=g.x+(x.x-h)/(1000.*SAX.y);vf=vec3(f,z);p=(uM*vec4(f,z,1.)).xyz;gl_Position=PV*vec4(p,1.);}`;
+const FACE_FS=`uniform sampler2D uQ;uniform mat4 uM;uniform vec4 uF,uE,uO;uniform vec3 uK;in vec3 vf;in vec3 p;in vec3 vs;out vec4 o;
 // sheet edges at step s: a band of width th at the top of each step
 float edge(float h,float s,float w,float th){return band(h/s,1.-th,1.,w/s);}
-// the same staircase read back from a finished height h: x = slope multiplier, y = 1 on the riser, z = darkness at the foot of the cliff, w = its lit lip
-vec4 tread(float h,float s,float r,float k){float q=fract(h/s),v=mix(1.,.16,k)*(1.-r),up=smoothstep(v-.025,v+.025,q)*(1.-smoothstep(.985,1.,q));
- return vec4(mix(1.,mix(.16,.16+.84/r,up),k),up*k,k*mix(smoothstep(0.,v,q)*.75,.65*(1.-smoothstep(v,v+.35,q)),up),k*smoothstep(1.-30./s,1.-20./s,q)*(1.-smoothstep(.99,1.,q)));}
+// how dark a step is: at the back of its flat, under the cliff above, and at the foot of that cliff
+float shade(float h,float s,float r,float k){float q=fract(h/s),v=1.-r,up=smoothstep(v-.02,v+.02,q);return k*mix(smoothstep(0.,v,q)*.75,.65*(1.-smoothstep(v,v+.5*r,q)),up);}
+// the lit lip of a cliff, drawn from the smooth level so that the triangles cannot break it up
+float lipL(float h,float s,float w,float q){float d=abs(fract(h/s+.5)-.5)*s,m=max(max(16.,1.1*w),.22*q);return (1.-smoothstep(m*.55,m,d))*(1.-smoothstep(s*.10,s*.25,m));}
 float sheet(float h,float s,float k){return h1(vec2(floor(h/s),k*7.+3.));}
+// a block of sheets keeps its size and colour however near the camera is: x = 1 cream page edges, y = tone. Blocks of size s, soft over one pixel
+vec2 kind(float i,float s){return vec2(step(.73,h1(vec2(i,s))),h1(vec2(i*1.7+3.,s+11.)));}
+vec2 block(float h,float s,float d,float w){float u=h/s,i=floor(u),f=u-i,e=clamp(w/s,.002,1.)*.5;return mix(kind(i-1.,d),mix(kind(i,d),kind(i+1.,d),smoothstep(1.-e,1.+e,f)),smoothstep(-e,e,f));}
+// a dark slit between two blocks; it opens and closes along the shelf like a mouth
+float gap(float h,float s,float d,vec2 f,float w,float n){float u=h/s,i=floor(u),q=abs(u-i-.5),t=.44*smoothstep(.38,.72,fvn(f*n+i*7.3)+.5);return step(h1(vec2(i,d)),.16)*smoothstep(-w/s*.5-.02,w/s*.5+.02,t-q)*step(.01,t);}
+// a shelf of books: spines, joints, gold bands. c.a = how much of it is there
+vec4 shelf(float h,float s,vec2 f,vec2 G,vec2 df,float w){float b=floor(h/s),q=h/s-b,hb=h1(vec2(b,17.+s));if(hb>.2)return vec4(0.);bool a=abs(G.y)>abs(G.x);float wb=s*(.21+.56*hb),u=(a?f.x:f.y)*1000./wb+hb*57.,i=floor(u),v=u-i,wu=(a?df.x:df.y)/wb,hc=h1(vec2(i+b*37.,b*3.+i*5.)),wq=w/s;
+ vec3 c=mix(OX*mix(.5,1.5,hc),hc>.95?TE:BK*1.5,step(.72,hc));c=mix(c,GO*1.1,(band(q,.16,.20,wq)+band(q,.80,.84,wq))*step(.3,hc));
+ return vec4(c*smoothstep(0.,.12+wu,v)*smoothstep(1.,.88-wu,v)*smoothstep(0.,.05,q)*smoothstep(1.,.9+.09*fract(hc*7.),q),1.-smoothstep(.3,.7,min(wu,1.)));}
 void main(){vec2 f=vf.xy;
  // the eye opening
  float ax=abs(f.x),ex=ax-8.4,op=f.x<0.?uO.x:uO.y,lu=lidU(ex,op),ll=lidL(ex,op),in_=step(-5.2,ex)*step(ex,5.4);
  if(in_>.5&&op>.001&&f.y<lu&&f.y>ll)discard;
  vec4 Q=texture(uQ,vec2(f.x/(2.*uHD.x*uHD.z)+.5,(f.y-uHD.y)/(uHD.w*uHD.z)));
- float hd=Q.g*10.-1.,mask=(1.-smoothstep(.5,8.2,hd))*smoothstep(-44.,-35.,f.y)*smoothstep(26.,22.,ax)*smoothstep(36.,31.,f.y),hair=smoothstep(-.35,.25,hd);if(mask<.004)discard;
- vec3 g=faceH(f);float px=length(p)*uE.x*2./res.y,far=smoothstep(7.,32.,px);mask*=smoothstep(-25.,-13.,g.x)*(1.-.6*far*smoothstep(-30.,-35.,f.y)*smoothstep(-1.,-7.,g.x));
+ float hd=Q.g*10.-1.,hair=smoothstep(-.35,.25,hd),mask=(1.-smoothstep(.5,8.2,hd))*smoothstep(-44.,-35.,f.y)*smoothstep(26.,22.5,ax)*smoothstep(36.,31.,f.y)*mix(1.,smoothstep(-22.,2.,f.y),hair);if(mask<.004)discard;
+ vec3 g=skin(f,vs.z);float px=length(p)*uE.x*2./res.y,far=smoothstep(12.,44.,px*mix(.6,1.,uO.w));mask*=smoothstep(-25.,-13.,g.x+6.*vs.z)*(1.-.6*far*smoothstep(-30.,-35.,f.y)*smoothstep(-1.,-7.,g.x));
  // terraces: level and slope of every octave big enough to see
- vec2 as=faceA(f),G=1000.*(SAX.y*g.yz+as),x=vec2(faceS(f,g.x),1.);
- vec4 cw=cliffW(px,G);cw.yw*=calm(f,uO);cliffs(x,cw);
+ vec2 as=faceA(f),G=1000.*(SAX.y*g.yz+as),x=vec2(faceS(f,g.x),1.),rd=normalize(f-uF.xy+1e-5);
+ float h0=x.x,qv=length(vec2(dot(G,rd)*vs.x,(G.x*rd.y-G.y*rd.x)*vs.y)),hw=fwidth(h0);vec4 cw=cliffW(px,G,qv,room(f,g.x));stair(x,1280.,cw.x,cw.y);float foot=(1.-shade(h0,1280.,cw.x,cw.y))*(1.-.8*shade(x.x,320.,cw.z,cw.w));stair(x,320.,cw.z,cw.w);
  // near, the sheets are read off the drawn surface itself, so every page edge lies in its own true plane whatever the mesh does
- float H=mix(faceS(f,vf.z),x.x,smoothstep(7.,14.,px));
- vec4 t1=tread(H,1280.,cw.x,cw.y),t3=tread(H,320.,cw.z,cw.w);x.y=t1.x*t3.x;if(px<4.)H+=(6.*fvn(f*11.)+2.*fvn(f*47.))*smoothstep(4.,2.,px)*clamp(x.y,.15,1.);x.x=H;
+ float H=mix(faceS(f,vf.z),x.x,smoothstep(12.,26.,px));
+ float steep=x.y;if(px<4.)H+=7.*fvn(f*2.7)*smoothstep(4.,2.,px)*clamp(steep,.15,1.);x.x=H;
  // height covered by one pixel, from the terraced normal and not from the triangles, so the mesh never shows
  mat3 R=mat3(normalize(uM[0].xyz),normalize(uM[1].xyz),normalize(uM[2].xyz));vec3 vd=normalize(p),nt=normalize(R*vec3(-g.yz-(x.y-1.)*G*.001/SAX.y,1.)),A=R*vec3(as,SAX.y),e1=normalize(cross(vd,abs(vd.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),e2=cross(vd,e1);
- float vn=min(dot(vd,nt),-.07),av=dot(A,vd)/vn;float w=max(1.15*px*length(vec2(dot(A,e1)-av*dot(nt,e1),dot(A,e2)-av*dot(nt,e2))),.01),wd=w,riser=smoothstep(.5,1.3,x.y)*(1.-far),foot=(1.-t1.z)*(1.-.8*t3.z),lip=max(t1.w,t3.w*.7);stair(x,80.,.3,lod(80.,px));stair(x,20.,.3,lod(20.,px));
+ float vn=min(dot(vd,nt),-.07),av=dot(A,vd)/vn;float w=max(1.15*px*length(vec2(dot(A,e1)-av*dot(nt,e1),dot(A,e2)-av*dot(nt,e2))),.01),wd=w,near=1.-far,riser=smoothstep(.35,.9,steep),lip=lipL(h0,1280.,hw,qv)*cw.y*1.3;
+ // the flat of a step is laid with pages side by side, each its own paper; one in four is printed with stripes and carries no other line
+ float flat_=(1.-smoothstep(.3,.55,steep))*near*(1.-hair),id=floor(h0/320.+.02),an=(h1(vec2(id,3.))-.5)*1.1,pw=mix(700.,2100.,h1(vec2(id,5.))),pu=dot(f,vec2(cos(an),sin(an)))*1000.,cu=pu/pw+id*.37,ci=floor(cu),cf=(cu-ci)*pw,ch=h1(vec2(ci+.5,id)),ct=h1(vec2(ci+4.5,id+9.)),pl=step(ch,.26)*step(.05,flat_),pr=step(ch,.26)*flat_*(1.-smoothstep(10.,22.,px));
+ stair(x,320.,.3,max(0.,lod(320.,px)-cw.w)*(1.-pl));stair(x,80.,.3,lod(80.,px)*(1.-pl));stair(x,20.,.3,lod(20.,px)*(1.-pl));
  vec2 gd=(x.y-1.)*G*.001/SAX.y;
  vec3 nb=normalize(vec3(-g.yz,1.)),n=normalize(R*vec3(-g.yz-gd,1.)),n0=normalize(R*vec3(-gd,1.));
  // light first: it decides how thick the cream lines are
  float ao=Q.r,k=max(0.,(dot(R*nb,key.xyz)+keyC.w)/(1.+keyC.w))*mix(.3,1.,ao),lum=mix(.3,k,uO.w*far);
  // sheet edges, in octaves chosen from how much height one pixel covers. In the hair the sheets run with the locks
  if(hair>.5){H=900.*hd+260.*sin(f.y*.33+hd*.5);w=wd=fwidth(H);}
+ H+=step(.5,flat_)*ct*160.;
  float L=min(8.,log2(max(max(w,px*.12)*mix(uE.y,uE.z,far),3.)/3.)),kf=floor(L),t=smoothstep(.1,.9,L-kf),sa=3.*exp2(kf),sb=sa*2.;
- float th=clamp(.08+.42*lum,.08,.48),ln=max(edge(H,sb,wd,th*mix(.5,1.,t)),edge(H,sa,wd,th)*(1.-t));
- float one=mix(sheet(H,sa,kf),sheet(H,sb,kf+1.),t),
-  // blocks of sheets keep one size and colour however near the camera is
-  bv=smoothstep(3.,8.,96./wd),four=mix(.5,h1(vec2(floor(H/96.),31.)),bv),many=h1(vec2(floor(H/430.),5.)),big=smoothstep(3.,8.,430./wd)*(1.-bv);
+ float th=clamp(.08+.42*lum,.08,.48),ln=max(edge(H,sb,wd,th*mix(.5,1.,t)),edge(H,sa,wd,th)*(1.-t)),one=mix(sheet(H,sa,kf),sheet(H,sb,kf+1.),t);
+ // blocks of sheets at three sizes; the small ones give way with distance to the great ones
+ float v1=1.-smoothstep(5.,14.,px),v2=1.-smoothstep(16.,42.,px);vec2 b1=mix(vec2(0.,.5),block(H,96.,31.,wd),v1*(1.-smoothstep(30.,80.,wd))),b2=block(H,430.,5.,wd),b3=block(H,1720.,13.,wd);
+ b2=mix(vec2(b3.x,.5),b2,v2*(1.-smoothstep(140.,360.,wd)));float tone=.45*b1.y+.3*b2.y+.25*b3.y,page=max(b1.x,b2.x*step(.42,b2.y));
  // near: blocks of cream page edges, crimson covers, dark gaps. Far: one even engraving
- vec3 c=mix(BK*1.6,OX*1.25,mix(.1+.6*one+.5*many*four,.7,far));c=mix(c,vec3(.50,.145,.095),far*k*k*.8);
- // the flat of a sheet is a printed page: broad stripes running back from its edge, each sheet shifted
- {float wu=fwidth(f.x)*1000.+fwidth(f.y)*90.,l=log2(max(px*46.,wu*20.))*.5,q=floor(l),e=smoothstep(.2,.8,l-q),P=exp2(2.*q),u=f.x*1000.+2600.*mix(many,four,riser)+f.y*90.;float st=mix(strp(u/P,wu/P),strp(u/(4.*P),wu/(4.*P)),e);
-  c=mix(c,mix(OX*1.15,BK*1.5,clamp(st,0.,1.)),(1.-riser)*(1.-far)*(1.-hair)*.8);}
- float cream=mix((.35+.65*one)*(.35+.65*smoothstep(.3,.6,four))*mix(.55,1.,riser),mix(.40,.98,k),far);
- float page=(1.-far)*riser*max(smoothstep(.70,.72,four),smoothstep(.76,.78,many)*big)*uE.w*(1.-hair);c=mix(c,CU*(.28+.42*one),page*.88);
- c=mix(c,mix(CU,GO,step(.9,four)*(1.-far)*.8),ln*uE.w*cream*(1.-.5*hair)*(1.-page)*mix(1.,.45,smoothstep(350.,1000.,px)));c*=1.-.25*hair;
- // some shelves in the cliffs hold books: spines, joints, gold bands
- float bk=0.;
- {float b=floor(H/160.),q=fract(H/160.),hb=h1(vec2(b,17.));bool ax_=abs(G.y)>abs(G.x);vec2 df=(abs(dFdx(f))+abs(dFdy(f)))*1000.;if(hb<.2&&px<9.){float wb=34.+90.*hb,u=(ax_?f.x:f.y)*1000./wb+hb*57.,i=floor(u),v=u-i,wu=(ax_?df.x:df.y)/wb,hc=h1(vec2(i+b*37.,b*3.+i*5.));
-  vec3 s=mix(OX*mix(.5,1.5,hc),hc>.95?TE:BK*1.5,step(.72,hc));s=mix(s,GO*1.1,(band(q,.16,.20,wd/160.)+band(q,.80,.84,wd/160.))*step(.3,hc));
-  s*=smoothstep(0.,.12+wu,v)*smoothstep(1.,.88-wu,v)*smoothstep(0.,.05,q)*smoothstep(1.,.9+.09*fract(hc*7.),q);bk=smoothstep(.25,.5,max(t1.y,t3.y))*(1.-far)*smoothstep(9.,4.,px)*(1.-hair)*(1.-smoothstep(.3,.7,min(wu,1.)));c=mix(c,s,bk);}}
+ vec3 c=mix(BK*1.6,OX*1.25,mix(clamp(.02+.55*one+1.5*(tone-.3),0.,1.),.7,far));c=mix(c,vec3(.50,.145,.095),far*k*k*.8);
+ c=mix(c,mix(mix(BK*1.9,CR*1.5,smoothstep(.35,.45,one)),OX*.95,smoothstep(.72,.8,one))*mix(.6,1.3,ct),flat_);c=mix(c,CU*.20*(.8+.4*one),flat_*step(.9,ct));
+ {float u=pu/mix(60.,170.,ct);c=mix(c,mix(mix(OX*.95,CU*.22,step(ch,.05)),BK*1.6,clamp(strp(u,fwidth(u)),0.,1.)),pr);}
+ {float e=px*1.5+5.;c*=1.-.9*flat_*(1.-smoothstep(e,e*2.5,cf));c=mix(c,CU*.42,flat_*smoothstep(pw-e*2.,pw-e,cf)*.8);}
+ float cream=mix((.35+.65*one)*(.35+.65*smoothstep(.3,.6,mix(b2.y,b1.y,v1)))*mix(.5,1.,riser),mix(.40,.98,k),far);
+ page*=near*riser*uE.w*(1.-hair);c=mix(c,CU*(.26+.40*one)*mix(.75,1.,b2.y),page*.88);
+ c=mix(c,mix(CU,GO,step(.9,b1.y)*near*.8),ln*uE.w*cream*(1.-.5*hair)*(1.-page)*(1.-pl)*mix(1.,.45,smoothstep(350.,1000.,px)));c*=1.-.25*hair;
+ // some shelves in the cliffs hold books, small ones near by, colossal ones far off
+ vec2 df=(abs(dFdx(f))+abs(dFdy(f)))*1000.;float on=smoothstep(.45,.9,steep)*near*(1.-hair);vec4 s1=shelf(H,160.,f,G,df,wd),s2=shelf(H,640.,f,G,df,wd);
+ s2.a*=on*smoothstep(5.,8.,px)*(1.-smoothstep(26.,40.,px));s1.a*=on*(1.-smoothstep(5.,10.,px))*(1.-s2.a);c=mix(c,s2.rgb,s2.a);c=mix(c,s1.rgb,s1.a);float bk=max(s1.a,s2.a);
  // each sheet throws a thin shadow on the one behind it
- c*=foot;c=mix(c,CU*(.45+.4*one),lip*(1.-far)*uE.w*.95);
- c*=1.-.7*(1.-.6*bk)*(1.-far)*(1.-lip)*max(band(H/sb,0.,.16,wd/sb)*t,band(H/sa,0.,.22,wd/sa)*(1.-t));c*=mix(1.,.12,(1.-far)*max(step(four,.07),step(many,.10)*big));
+ c*=foot;c=mix(c,CU*(.45+.4*one),lip*near*uE.w*.95);
+ c*=1.-.7*(1.-.6*bk)*(1.-pl)*near*(1.-lip)*max(band(H/sb,0.,.16,wd/sb)*t,band(H/sa,0.,.22,wd/sa)*(1.-t));
+ c*=1.-.92*riser*(1.-hair)*(1.-bk)*max(gap(H,96.,43.,f,wd,1.3)*(1.-smoothstep(4.,9.,px)),gap(H,430.,47.,f,wd,.5)*(1.-smoothstep(10.,24.,px)));
  // paint: brow and lash line, lips
- float shown=mix(1.,smoothstep(.1,.7,uO.w),far);c=mix(c,BK,Q.b*.8*shown);c=mix(c,mix(vec3(.42,.03,.06),c*vec3(1.,.45,.45),.35),Q.a*.75*shown);
+ float shown=mix(1.,smoothstep(.1,.7,uO.w),far);c=mix(c,BK,Q.b*.8*shown);c=mix(c,mix(vec3(.42,.03,.06),c*vec3(1.,.45,.45),.35),Q.a*mix(.3,.75,far)*shown);
  // unrevealed: a low light rakes the sheet edges and says nothing about the form. Revealed: the key light models it
- float rake=.36+1.4*max(0.,dot(normalize(vec3(-gd,1.)),vec3(-.33,-.66,.675)));rake=mix(rake,.05+.3*pow(1.-max(0.,-dot(normalize(R*nb),vd)),4.),smoothstep(16.,70.,px));vec3 c0=c*(keyC.rgb*key.w*ink(rake)*mix(.6,1.,ao)+amb.rgb*ao)+rim.rgb*rim.w*pow(1.-max(0.,dot(n0,normalize(-p))),3.)*ao*.6;
+ float rake=.36+1.4*max(0.,dot(normalize(vec3(-gd,1.)),vec3(-.33,-.66,.675)));rake=mix(rake,.05+.3*pow(1.-max(0.,-dot(normalize(R*nb),vd)),4.),smoothstep(24.,80.,px));vec3 c0=c*(keyC.rgb*key.w*ink(rake)*mix(.6,1.,ao)+amb.rgb*ao)+rim.rgb*rim.w*pow(1.-max(0.,dot(n0,normalize(-p))),3.)*ao*.6;
  vec3 col=mix(c0,lit(c,n,p,ao),uO.w);
  // the lid as it opens: a dark fold above it, a lash line and a lit edge where the sheet is cut
  float up=f.y-lu,dn=ll-f.y,cut=op*in_;
- col*=1.-.75*cut*exp(-pow((f.y-(3.9-.085*ex*ex))/.42,2.));
+ col*=1.-.75*cut*smoothstep(-5.2,-3.2,ex)*smoothstep(5.4,3.8,ex)*exp(-pow((f.y-(3.75-.082*ex*ex+.05*ex))/.34,2.));
  col=mix(col,BK,cut*(1.-smoothstep(.25,.75,up))*step(0.,up)*.9);col=mix(col,CU*.55*(.3+k),cut*step(0.,up)*(1.-smoothstep(.08,.16+px*.0007,up)));
  col=mix(col,CU*.5*(.25+k),cut*step(0.,dn)*(1.-smoothstep(.1,.2+px*.0007,dn))*.8);
  // parted lips
  float lx=abs(f.x)/6.9,lw=uO.z*.5*sqrt(max(0.,1.-lx*lx));col=mix(col,BK*.4,smoothstep(lw+.06,lw,abs(f.y-lipP(f.x)))*step(.002,uO.z)*step(lx,1.));
  col=mix(uK,col,mask);o=vec4(fogged(col,p),1.);}`;
-const face=(()=>{const NA=512,NR=560;let P,m,tH,tQ,Z,nx,ny,D,Y0,ze=-3.1;
+const face=(()=>{const NA=640,NR=560;let P,m,tH,tQ,Z,nx,ny,D,Y0,ze=-3.1;
  const seam=x=>{const t=cl((x+5.2)/10.6);return mix(-.55,.5,t)-7.2*t*(1-t)*(1-.12*(t-.5))},E={ix:0,iy:0,wx:new Float64Array(4),wy:new Float64Array(4),dx:new Float64Array(4),dy:new Float64Array(4)};
  const wts=(f,w,d)=>{const e=1-f;w[0]=e*e*e/6;w[1]=(3*f*f*f-6*f*f+4)/6;w[2]=(-3*f*f*f+3*f*f+3*f+1)/6;w[3]=f*f*f/6;d[0]=-e*e/2;d[1]=(3*f*f-4*f)/2;d[2]=(-3*f*f+2*f+1)/2;d[3]=f*f/2};
  const at=(x,y)=>{const h=(nx-1)/2,u=cl(x/D+h,1,nx-3),v=cl((y-Y0)/D,1,ny-3);E.ix=Math.floor(u);E.iy=Math.floor(v);wts(u-E.ix,E.wx,E.dx);wts(v-E.iy,E.wy,E.dy)};
@@ -131,5 +157,5 @@ const face=(()=>{const NA=512,NR=560;let P,m,tH,tQ,Z,nx,ny,D,Y0,ze=-3.1;
   const h=Math.max(.05,Math.hypot(cx-fx,cy-fy,cz-self.height(fx,fy))),a=cl(h*.35,.03,40),b=Math.asinh(Math.hypot(X+Math.abs(fx),Math.max(fy-Y0,Y1-fy))/a);
   // where the camera looks, along the skin: the mesh is finer on that side
   const V=frame.PV,k=1/Math.sqrt(sx),vx=(V[3]*M[0]+V[7]*M[1]+V[11]*M[2])*k,vy=(V[3]*M[4]+V[7]*M[5]+V[11]*M[6])*k,gz=Math.min(1,vx*vx+vy*vy);
-  P.use().tex('uH',tH).tex('uQ',tQ).m4('uM',M).v4('uHD',(nx-1)/2,Y0,D,ny-1).v4('uF',fx,fy,a,b).v4('uA',Math.atan2(vy,vx),.62*gz*gz,0,0).v4('uE',1/Math.hypot(V[1],V[5],V[9]),lines[0],lines[1],tint).v4('uO',open[0],open[1],lips,reveal).v3('uK',dark||frame.fog);m.draw()}};
+  P.use().tex('uH',tH).tex('uQ',tQ).m4('uM',M).v4('uHD',(nx-1)/2,Y0,D,ny-1).v4('uF',fx,fy,a,b).v4('uA',Math.atan2(vy,vx),.72*gz*gz,1/NA,1/NR).v4('uE',1/Math.hypot(V[1],V[5],V[9]),lines[0],lines[1],tint).v4('uO',open[0],open[1],lips,reveal).v3('uK',dark||frame.fog);m.draw()}};
  return self})();

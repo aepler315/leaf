@@ -1,0 +1,13 @@
+// Looks for jumps.  node tools/continuity.mjs [from to]   Renders every 1/60 s small, compares neighbours, and lists frames whose change
+// is far above that of the frames round them. A page turn or a near pass is a hump; a cut or a pop is a single spike.
+import fs from 'fs';import path from 'path';import {chromium} from 'playwright-core';import {root} from './nodeenv.mjs';import {embedAssets} from './assets.mjs';
+const [a=0,z=131]=process.argv.slice(2).map(Number),W=320,H=180;
+const src=fs.readdirSync(path.join(root,'src')).filter(f=>/^\d+_.*\.js$/.test(f)&&!f.startsWith('50_')).sort().map(f=>fs.readFileSync(path.join(root,'src',f),'utf8')).join('\n');
+const tmp=path.join(root,'tools','.lab_cont.html');fs.writeFileSync(tmp,`<!DOCTYPE html><body style="margin:0"><canvas id="c" width="${W}" height="${H}"></canvas><script>${src}\n${embedAssets(root)}
+window.__go=async()=>{gl=document.getElementById('c').getContext('webgl2',{antialias:false,alpha:false,depth:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});await loadAssets();buildGPU(false)};
+let last=null;window.__run=(t0,n)=>{const o=[];for(let i=0;i<n;i++){const p=new Uint8Array(${W*H*4});renderAt(t0+i/60,${W},${H},1,4);gl.readPixels(0,0,${W},${H},gl.RGBA,gl.UNSIGNED_BYTE,p);let s=0,l=0;for(let k=0;k<p.length;k+=4){l+=p[k]+p[k+1]+p[k+2];if(last)s+=Math.abs(p[k]-last[k])+Math.abs(p[k+1]-last[k+1])+Math.abs(p[k+2]-last[k+2])}last=p;o.push([s/${W*H*3},l/${W*H*3}])}return o}</script>`);
+const br=await chromium.launch({channel:'chrome',headless:true,args:['--use-angle=d3d11','--ignore-gpu-blocklist']}),p=await br.newPage({viewport:{width:W,height:H}});await p.goto('file:///'+tmp.replace(/\\/g,'/'));await p.evaluate(()=>window.__go());
+const BAR=240/127,t0=.05+a*BAR,N=Math.ceil((z-a)*BAR*60),D=[];for(let i=0;i<N;i+=300)D.push(...await p.evaluate(([t,n])=>window.__run(t,n),[t0+i/60,Math.min(300,N-i)]));await br.close();
+const bar=i=>a+i/60/BAR,out=[];for(let i=2;i<N-3;i++){const w=[];for(let k=-9;k<=9;k++)if(k&&k!=1&&k!=-1&&D[i+k])w.push(D[i+k][0]);w.sort((x,y)=>x-y);const m=w[w.length*.75|0]||0,v=D[i][0];if(v>m*2.2+1.2)out.push([bar(i),v,m,v/(m+.5)])}
+out.sort((x,y)=>y[3]-x[3]);console.log('frames',N,'spikes',out.length);for(const o of out.slice(0,40))console.log('bar',o[0].toFixed(3),'change',o[1].toFixed(2),'around it',o[2].toFixed(2));
+const L=[];for(let b=Math.ceil(a);b<z;b+=2){const i=Math.round((b-a)*BAR*60),s=D.slice(i,i+Math.round(2*BAR*60));if(s.length)L.push(b+':'+(s.reduce((q,x)=>q+x[1],0)/s.length).toFixed(0)+'/'+(s.reduce((q,x)=>q+x[0],0)/s.length).toFixed(1))}console.log('mean brightness (0-255) / mean change per frame, by 2 bars\n'+L.join('  '));

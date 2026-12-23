@@ -36,7 +36,7 @@ vec3 cape(vec3 q,float R){float f,fs,h=i0.w,sd=q.x>0.?1.:-1.;vec3 X,Z,U=i1.xyz,v
  float w=smoothstep(0.,.95,abs(q.x)/(length(vec2(q.x,q.z*1.15))+1e-5))*(1.-smoothstep(.716,.806,q.y));
  vec3 e0=normalize(bend(Xs*(.27*sd)-U*.95+Zs*.08,fs)),k=cross(e0,e);float a=atan(length(k),dot(e0,e)),m=w*smoothstep(1.0,2.2,a);k=normalize(k*.35/max(length(k),.02)+bend(Zs,fs)*sd);
  vec3 u=rot(bend(X*q.x+Z*q.z+U*(q.y-.70),f),k,min(a*.95,2.7));a=min(a*.74,1.9)*w;v=S0+(S-S0)*w+rot(v-S0,k,a);
- vec3 r=v-S;float l=dot(r,e);r-=e*l;R*=h;float c=length(r);r*=mix(1.,min(1.,R*(l<0.?1.30:1.)/max(c,1e-4*h)),m);l=mix(l,max(l,-.004*h),m*.45);v=S+e*l+r;r+=e*(l-clamp(l,0.,.12*h));u=normalize(u-e*(dot(u,e)*.97));float b=dot(r,u),g=max(0.,R*R-dot(r,r));return v+u*((-b+sqrt(b*b+g))*smoothstep(0.,.35,g/(R*R)));}
+ vec3 r=v-S;float l=dot(r,e);r-=e*l;R*=h;float c=length(r);r*=mix(1.,min(1.,R*(l<0.?1.30:1.)/max(c,1e-4*h)),m);l=mix(l,max(l,.026*h*smoothstep(.55,.95,w)-.004*h),m*mix(.45,.85,smoothstep(.55,.95,w)));v=S+e*l+r;r+=e*(l-clamp(l,0.,.12*h));u=normalize(u-e*(dot(u,e)*.97));float b=dot(r,u),g=max(0.,R*R-dot(r,r));return v+u*((-b+sqrt(b*b+g))*smoothstep(0.,.35,g/(R*R)));}
 // soft shadow (towards the key light) and contact shade of a capsule
 float occ(vec3 p,vec3 a,vec3 b,float r){vec3 d=b-a,w=p-a;float dl=dot(d,key.xyz),dd=dot(d,d),wl=dot(w,key.xyz),wd=dot(w,d);
  float s=clamp((wd-wl*dl)/max(dd-dl*dl,1e-6*dd),0.,1.),t=max(0.,s*dl-wl);s=clamp((wd+t*dl)/dd,0.,1.);
@@ -49,17 +49,17 @@ void main(){float h=i0.w,part=a0.w,ao=a1.w;vec3 U=i1.xyz,F=i2.xyz,p,n;vU=U;
   if(part<.5&&a2.z>0.){const float E=.0035;vec3 t=normalize(cross(a1.xyz,vec3(0.,1.,0.))+vec3(1e-5,0.,0.)),b=cross(a1.xyz,t);p=cape(a0.xyz,a2.z);n=cross(cape(a0.xyz+t*E,a2.z)-p,cape(a0.xyz+b*E,a2.z)-p);p+=i0.xyz;}
   else{p=mix(sp+bend(X*a0.x+Z*a0.z,f),ph,w)*h+i0.xyz;n=mix(bend(X*a1.x+Z*a1.z+U*a1.y,f),nh,w);}
   if(part<.5){
-   float k=occ(p,l0.xyz,l1.xyz,.036*h)*occ(p,l1.xyz,l2.xyz,.046*h)*occ(p,r0.xyz,r1.xyz,.036*h)*occ(p,r1.xyz,r2.xyz,.046*h);
+   float k=occ(p,l0.xyz,l1.xyz,.036*h)*occ(p,l1.xyz,l2.xyz+(l2.xyz-l1.xyz)*(.22*l0.w),.046*h)*occ(p,r0.xyz,r1.xyz,.036*h)*occ(p,r1.xyz,r2.xyz+(r2.xyz-r1.xyz)*(.22*r0.w),.046*h);
    if(a2.z>0.)k=mix(k,1.,.85);
    vec3 hc=i0.xyz+(hp+i5.xyz*.03)*h;k*=occ(p,hc,hc+i5.xyz*.05*h,.05*h);ao*=mix(.34,1.,k);}
  }else{bool L=mod(part,2.)>.5;vec4 S=L?l0:r0,E=L?l1:r1,W=L?l2:r2;vec3 A=E.xyz-S.xyz,B=W.xyz-E.xyz,N=normalize(cross(A,B));float sg=L?1.:-1.;
   if(part<4.5){float t=a0.z,fo=1.-S.w,w=mix(.22,.42,fo),q=clamp((t-.5+w)/(2.*w),0.,1.);vec3 T=mix(A,B,q);
    vec3 c=E.xyz+(B*q*q-A*(1.-q)*(1.-q))*2.*w+T*2.*(t-clamp(t,.5-w,.5+w));
    T=normalize(T);float y=(t-.5)/.20;y=a0.y*(a0.y<0.?1.+(.12+.25*fo)*exp(-y*y):1.);vec3 b=cross(T,N),o=(N*a0.x+b*y)*(1.+fo*(L?-.30*smoothstep(.45,.85,t)-.35*smoothstep(.87,.95,t):.08*smoothstep(.45,.85,t)));n=N*a1.x+b*a1.y+T*a1.z;vU=T;
-   if(a2.z>0.){float l=length(a0.xy),k=(1.-dot(normalize(A),normalize(B)))*mix(.35,1.,S.w)*exp(-pow((t-.5)/.12,2.))*max(0.,.25-a0.y/l)*.085,u=t*76.+1.4*sin(a0.x*70.);o*=1.+k*sin(u);n-=T*(l*k*76./.33*cos(u));} // where the elbow bends, the cloth inside it creases
-   // cloth hangs: whatever is under the arm drops straight down, more and more towards the cuff
-   float hz=length(cross(T,U)),x=clamp((t-.28)/.62,0.,1.),K=hz*((L?.052-.020*fo:.052)*x*x*(3.-2.*x)+.016*(1.-smoothstep(.02,.42,t))),dn=-dot(o,U),g=clamp(dn/.030,0.,1.);
-   o-=U*(K*g*(1.7-.7*g));float nd=max(0.,-dot(n,U));n+=U*nd*(1.-1./(1.+K*33.*(1.7-1.4*g)))-T*(nd*hz*g*(1.7-.7*g)*x*(1.-x));
+   if(a2.z>0.){float l=length(a0.xy),k=(1.-dot(normalize(A),normalize(B)))*mix(.35,1.,S.w)*exp(-pow((t-.5)/.12,2.))*max(0.,.25-a0.y/l)*.050,u=t*46.+1.1*sin(a0.x*55.);o*=1.+k*sin(u);n-=T*(l*k*46./.33*cos(u));} // where the elbow bends, the cloth inside it creases
+   // cloth hangs: whatever is under the arm drops straight down, a gusset at the armhole and a bell towards the cuff
+   float hz=length(cross(T,U)),x=clamp((t-.28)/.62,0.,1.),y0=clamp(t/.5,0.,1.),K=hz*((L?.052-.020*fo:.052)*x*x*(3.-2.*x)+.050*(1.-y0*y0*(3.-2.*y0))),dn=-dot(o,U),g=clamp(dn/.030,0.,1.);
+   o-=U*(K*g*(1.7-.7*g));float nd=max(0.,-dot(n,U));n+=U*nd*(1.-1./(1.+K*33.*(1.7-1.4*g)))-T*(nd*hz*g*(1.7-.7*g)*(x*(1.-x)-1.8*y0*(1.-y0)));
    p=c+o*h;
    if(fo>0.){ // folded: both forearms run along one curve across the belly, the left cuff inside the right one
     float f;vec3 X,Z,k=i0.xyz+spine(.55,f)*h,B1=normalize(B);axes(.55,X,Z);vec3 m=bend(X,f)*sg;float s=dot(p-k,m),e=.022*h,r=sqrt(s*s+e*e),g=fo*smoothstep(.35,.7,t),bm=-dot(B1,m);vec3 V=(B1+m*bm)/max(bm,.4);
@@ -84,14 +84,14 @@ void main(){vec3 n=normalize(vN),v=normalize(-vP);float x=vS.x,w=fwidth(x),y=vS.
   e*=g;ln=max(max(e.x,e.y),e.z);tn=dot(hs,wt);
   x+=b*clamp(w*5.,0.,.035)*tn*smoothstep(.92,.98,vS.w);
   n=normalize(n+vU*b*(mix(fract(q.x),fract(q.y),smoothstep(0.,1.,f))-.45)*.5);}
- float s=strp(x,w),nv=max(0.,dot(n,v)),rd=smoothstep(.40,1.,ao);vec3 c=vC.x<.5?mix(CU,OX,s):vC.x<1.5?mix(CU,TE,s):mix(mix(vec3(.19,.018,.030),vec3(.46,.100,.096),rd),mix(BK,vec3(.042,.015,.021),rd),s);
+ float s=strp(x,w),nv=max(0.,dot(n,v)),rd=smoothstep(.40,1.,ao);vec3 c=vC.x<.5?mix(CU,OX,s):vC.x<1.5?mix(CU,TE,s):mix(mix(vec3(.215,.022,.034),vec3(.50,.110,.105),rd),mix(BK,vec3(.048,.017,.024),rd),s);
  c*=1.+(b*mix(.35,.11,smoothstep(.0045,.0125,px))+a*.10)*tn;ao*=1.-a*ln*.65;
  vec3 l=lit(c,n,vP,ao);
  // black and crimson is satin: a sheen on the ridges that the black stripes catch too
  if(vC.x>1.5){float k=max(0.,dot(n,normalize(key.xyz+v)));k*=k;k*=k;l+=(vec3(.34,.050,.060)*(k*k*key.w*.55)+rim.rgb*(rim.w*.30*(1.-nv)*(1.-nv)))*mix(.35,1.,rd)*mix(1.,.62,s);}
  // glow: more of the light that is there, and some from the viewer's side, so the form stays
  l+=vC.y*ao*(l*.45+c*(.05+.32*nv*nv)*ao+rim.rgb*(.30*pow(1.-nv,3.)))*(1.-.6*min(l,1.));
- if(vC.x>1.5)l*=1.-.45*smoothstep(.35,1.1,l.r); // crimson never burns out to signal red
+ if(vC.x>1.5)l/=1.+.75*max(l.r-.38,0.); // crimson never burns out to signal red
  o=vec4(fogged(l,vP),1.);}`;
 // ---- the meshes, built once
 const figTh=(g,G,tf)=>g<FIG_GF?g/FIG_GF*tf:tf+(g-FIG_GF)/(G-FIG_GF)*(Math.PI-tf);  // distance from the front in periods -> angle
