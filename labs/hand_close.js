@@ -10,7 +10,7 @@ async function lab(shoot){hand.init();const W=frame.res[0],Hh=frame.res[1],M=m4(
  {const q=p.rest,f=hand.frame(q,'index',.86),k=f.n.map((v,a)=>-v*.5+f.t[a]*.5+f.x[a]*-.7);key(...k);cls();cam(at(f,[-5.2,-2.4,1.2]),at(f,[-1.6,.3,0]),f.t,.42);hand.draw({M,pose:q});await shoot('nail')}
  {const q=p.pinch,f=hand.frame(q,'thumb',.86),k=f.n.map((v,a)=>-v*.6+f.t[a]*.2+f.x[a]*.7);key(...k);cls();cam(at(f,[-6.5,1.4,-1.8]),at(f,[-2.0,.4,0]),mul(f.t,-1),.42);hand.draw({M,pose:q});await shoot('nail_film')}
  // folds
- {key(-.55,.3,.75);const q=p.towers;cls();[[.5,.462],[1.2,.462],[2.3,.462]].forEach(([d,al],i)=>{const f=hand.frame(q,'middle',al);cam(at(f,[d*.8,-d*.62,d*.2]),at(f,[0,.1,0]),f.t,.55,grid_(3,1,i));hand.draw({M,pose:q,tint:0})});await shoot('folds')}
+ {key(-.55,.3,.75);const q=p.towers;cls();const c1=hand._dbg().ch[1],al=(c1.J[1]+.46)/c1.T;[.5,1.2,2.3].forEach((d,i)=>{const f=hand.frame(q,'middle',al);cam(at(f,[d*.8,-d*.62,d*.2]),at(f,[0,.1,0]),f.t,.55,grid_(3,1,i));hand.draw({M,pose:q,tint:0})});await shoot('folds')}
  {key(-.5,.3,.8);const q=p.hold,f=hand.frame(q,'index',.46);cls();cam(at(f,[1.3,-1.6,-1.7]),at(f,[-.2,.2,0]),f.t,.5);hand.draw({M,pose:q,tint:0});await shoot('fold_bent')}
  // the web in five poses and between them
  {key(-.7,.35,.6);cls();const L=[p.flat,p.rest,p.pinch,p.hold,p.reach,p.turnpage,hand.mixPose(p.towers,p.pinch,.5,[]),hand.mixPose(p.pinch,p.rest,.5,[])];L.forEach((q,i)=>{cam([9,15,14],[6.6,12.6,1],[0,1,0],.40,grid_(4,2,i));hand.draw({M,pose:q})});await shoot('web_palm');

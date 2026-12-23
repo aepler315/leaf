@@ -55,7 +55,7 @@ const REG=[
    const c=ss(11.7,12.3,b),ka=(pageA(10,b)+pageA(9,b))/2+.0,x=curveAX(b),rho=curveRho(b),orb=ss(15.6,21.4,b);const A=mix(mix(-.70,ka,c),TAU,sss(15.4,21.2,b));const p=POL(A,rho,x);
    const inn=mul(HD(0,Math.sin(A),Math.cos(A)),-1),tan=HD(0,Math.cos(A),-Math.sin(A));const w1=ss(13.6,15.6,b),w2=ss(16,17.4,b),w3=ss(20.2,22.4,b);
    let f=nrm(add(inn,HA,.12)),u=HA;f=mixv(f,nrm(add(add(HA,inn,.55),tan,.1)),w1);u=mixv(u,mul(inn,-1),w1);f=mixv(f,nrm(add(add(mul(tan,1),inn,.62),HA,.18)),w2);u=mixv(u,HA,w2);
-   f=mixv(f,nrm(add(add(HN,HA,.75),HB,-.25)),w3);return{p,f:nrm(f),u:nrm(u),tn:mix(.62,.74,ss(12,13,b))}}],
+   f=mixv(f,nrm(add(add(mul(HN,.10),HA,.8),HB,-.8)),w3);return{p,f:nrm(f),u:nrm(u),tn:mix(.62,.74,ss(12,13,b))}}],
  [23.2,b=>{const p=FIELDP(b),t=FIELDL(b);const w=ss(23.6,25.4,b);return{p,f:toDir(p,t),u:nrm(mixv(HA,HN,w)),tn:.70}}],
  [31.2,b=>{ // held
    const c=carrier(b),r=ss(36.2,37.6,b),insp=Math.sin(ss(30.8,32.2,b)*Math.PI*2)*.16;const head=add(c.base,HN,6.35);const d=mix(1.95,3.1,r),h=mix(4.55,6.9,r);

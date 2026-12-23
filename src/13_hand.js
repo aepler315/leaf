@@ -10,9 +10,13 @@
 //  sleeve 'none' (default): the bare forearm runs to y=-14 and comes apart into loose sheets by y=-19, ready to go into a sleeve drawn by someone else.
 //         'cuff': a short pleated cuff, y -6..-14. 'full': a long bell of pleats that thin out into ribbons by y=-34.
 // Mesh and skin weights come from tools/bake_hand.mjs; the nails, the loose sheets and the sleeves are built here. Needs CULL_FACE off.
-const HAND_VS=`
+// The folds of the joints are quarried: the groove of the bake is cut into four ledges a side that run with the sheets. r: place across a fold in half widths, A: its depth in hand units.
+const HAND_FOLD=`
+const vec4 fB=vec4(.24,.54,.84,1.14),fM=vec4(.16,.25,.27,.32);const float fE=.035; // where the steps are, their share of the depth, half their width
+float fStep(float r){vec4 x=clamp((abs(r)-fB)/(2.*fE)+.5,0.,1.);return dot(fM,1.-x);}`;
+const HAND_VS=HAND_FOLD+`
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aG;layout(location=3) in vec4 aB;layout(location=4) in vec4 aS;layout(location=5) in vec4 aU;
-uniform vec4 uQ[15],uJ[15],uY[5],uZ[5],uW,uC[42];uniform mat4 uM;uniform vec3 uL;uniform float uMir,uCuf;
+uniform vec4 uQ[15],uJ[15],uY[5],uZ[5],uW,uC[42];uniform mat4 uM;uniform vec3 uL;uniform float uMir,uCuf,uTer;
 out vec3 vP,vN,vG,vR;out vec4 vS,vU;out vec3 vO;
 vec3 qr(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 vec4 qp(vec4 q,float w){return normalize(mix(vec4(0.,0.,0.,1.),q,w));}
@@ -24,7 +28,7 @@ void chain(int c,float W,out vec3 p,out vec3 n,out vec3 g){p=aP;n=aN;g=aG;int j=
 void main(){int a=int(aB.x+.5),b=int(aB.y+.5);vec3 p,n,g;chain(a,aB.z,p,n,g);
  if(aB.w>.001){vec3 r,m,h;chain(b,aB.z,r,m,h);p=mix(p,r,aB.w);n=mix(n,m,aB.w);g=mix(g,h,aB.w);}
  if(aU.w>0.){vec4 q=qp(uW,aU.w);p+=qr(q,aP)-aP;n=qr(q,n);g=qr(q,g);}
- n=normalize(n);
+ n=normalize(n);if(aS.w<.5&&aU.z>0.)p+=n*uTer*aU.z*(exp(-aU.y*aU.y)-fStep(aU.y));
  // fingers shade and shadow each other: every bone is a capsule, tested once per vertex
  float sh=1.,oc=1.;if(aS.w<1.5){vec3 o=p+n*.12;for(int i=0;i<21;i++){vec3 A=uC[i*2].xyz,B=uC[i*2+1].xyz-A;float r=uC[i*2].w,bb=dot(B,B);vec3 w=o-A;float h=clamp(dot(w,B)/bb,0.,1.);vec3 d=B*h-w;float l=length(d),cl=l-r,near=smoothstep(.25,1.6,cl);
    oc*=1.-.62*near*max(0.,dot(n,d)/l+.15)*r*r/(l*l);
@@ -33,7 +37,7 @@ void main(){int a=int(aB.x+.5),b=int(aB.y+.5);vec3 p,n,g;chain(a,aB.z,p,n,g);
    float m=length(o+uL*t-A-B*s),pen=.35+t*.085;sh*=1.-near*smoothstep(0.,1.,t)*(1.-smoothstep(r-pen,r+pen,m))*uC[i*2+1].w;}}
  vO=vec3(sh,oc,a==4?smoothstep(-3.5,2.5,dot(aP-uJ[13].xyz,uY[4].xyz))*aB.z:smoothstep(.55,1.,aB.z*(1.-aB.w)));vR=aP;vS=aS;vU=aU;p.x*=uMir;n.x*=uMir;g.x*=uMir;
  vec4 w=uM*vec4(p,1.);vP=w.xyz;vN=mat3(uM)*n;vG=mat3(uM)*g;gl_Position=PV*vec4(w.xyz,1.);if(uCuf>.5&&aU.y>.5&&aU.w>.5&&aS.w!=3.&&aS.w!=4.)gl_Position=vec4(0.,0.,0.,-1.);}`; // inside a sleeve the loose signatures are not drawn
-const HAND_FS=`
+const HAND_FS=HAND_FOLD+`
 in vec3 vP,vN,vG,vR;in vec4 vS,vU;in vec3 vO;out vec4 o;uniform float uSc,uPix,uTint,uRev,uCuf;
 // The strata. s: height in the stack; fw: change of s per pixel; P: finest spacing in pixels; sn: how far the step faces are turned to us;
 // lt, ln: light along the stack and along the surface normal; de: step height as a share of P; C: share of the surface that is cut edge; en: 0 stacked paper, 1 engraving.
@@ -63,23 +67,28 @@ void main(){float D=length(vP),part=vS.w;vec3 v=-vP/D,n=normalize(vN),c;float ao
   float fd=vU.x,fw2=length(vec2(dFdx(fd),dFdy(fd)))+1e-5,fr=slv>.5?0.:1.-smoothstep(.36-fw2,.36+fw2,fd);if(fd<.36&&slv<.5){s=-fd*1.1;fw=fw2*1.1;sn=0.;lt=0.;gl=1./uSc;}
   if(slv<.5)ao*=1.-uCuf*.85*smoothstep(-4.2,-6.6,vR.y);
   // near: stacked paper. far: an engraving, where the light alone decides how thick each line is cut
-  float k=k0*mix(mix(.4,.12,en),1.,ao)*(1.-mix(.35,.12,en)*fo),side=smoothstep(.0,.75,nv),kf=k*mix(.25,1.,side);
-  float P=mix(mix(3.7,6.2,near)*(1.+.7*fo)*R,1.5*sqrt(R),en),C=mix(mix(mix(.10,.30,uTint),mix(.20,.58,uTint),k)*mix(1.,.42,near),mix(.10,mix(.46,.80,uTint),smoothstep(.08,.95,kf)),en),de=mix(.16,.36,fo);
+  float k=k0*mix(mix(.4,.12,en),1.,ao)*(1.-mix(.15,.06,en)*fo),side=smoothstep(.0,.75,nv),kf=k*mix(.25,1.,side);
+  float P=mix(mix(3.7,6.2,near)*(1.+.35*fo)*R,1.5*sqrt(R),en),C=mix(mix(mix(.10,.30,uTint),mix(.20,.58,uTint),k)*mix(1.,.42,near),mix(.17,mix(.46,.80,uTint),smoothstep(.08,.95,kf)),en),de=mix(.16,.36,fo);
   P*=1.+.6*slv;C*=1.-.72*slv;
   vec3 q=strata(s,fw,P,sn,lt,ln,de,C,en);
   // big fixed strata carry the perspective: bands of tone in three sizes and cornices in two. Seen whole they would be hoops, so they go
   float be=1.-en,tone=((.2+.40*near)*strp(s*.5,fw*.5)+(.34+.1*near)*strp(s*4.,fw*4.))*be+.2*strp(s*32.,fw*32.)*be;
-  if(slv<.5){float d=1.+2.6*fo;vec2 l1=ledge(s,fw,2.,U*.07*(1.+.3*fo),sn,lt,ln),l2=ledge(s,fw,.25,U*.016*d,sn,lt,ln);if(fo>.02){vec2 l3=ledge(s,fw,.5,U*.085*fo*fo,sn,lt,ln);l2.x=max(l2.x,l3.x);l2.y*=l3.y*(1.-.55*fo*fo*(1.-l3.x));}float lx=max(l1.x,l2.x)*be;q.x=max(q.x*(1.-.5*near),lx*mix(1.,.42+.58*smoothstep(.2,.8,q.x)+.25*q.z,near));q.y*=mix(l1.y*l2.y,1.,en);}
+  if(slv<.5){float d=1.+.8*fo;vec2 l1=ledge(s,fw,2.,U*.07*(1.+.3*fo),sn,lt,ln),l2=ledge(s,fw,.25,U*.016*d,sn,lt,ln);float lx=max(l1.x,l2.x)*be;q.x=max(q.x*(1.-.5*near),lx*mix(1.,.42+.58*smoothstep(.2,.8,q.x)+.25*q.z,near));q.y*=mix(l1.y*l2.y,1.,en);}
+  // the ledges of a fold: bare tops of sheets with a cut lip, each in the shade of the one above
+  float A=slv>.5?0.:vU.z,st=0.;vec3 nst=n;if(A>.004){float r=vU.y,a=abs(r),sg=sign(r),wr=fwidth(r)+1e-5,vis=smoothstep(1.2,5.,U*A*.26)*be,hi=max(0.,-sg*lt)/max(ln,.35),sd=1.,lip=0.;
+   for(int i=0;i<4;i++){float x=a-fB[i],h=A*fM[i]*2.2;st=max(st,1.-smoothstep(fE-wr*.5,fE+wr*.5,abs(x)));float y=-x-fE;sd*=1.-smoothstep(-wr,wr,y)*(.72*exp(-max(y,0.)/(h*(.5+2.2*hi)))+.18*exp(-max(y,0.)/.4));
+    float lw=max(.035,wr*.6);lip=max(lip,1.-smoothstep(lw*.5,lw*.5+wr,abs(x-fE-lw*.5)));}
+   st*=vis;float dp=fStep(r)*smoothstep(.0,.12,A);q.x=mix(q.x*mix(1.,.55,dp*vis),1.,lip*vis*mix(.35,.95,smoothstep(.03,.14,A)))*(1.-st);q.y=mix(q.y,1.,st)*mix(1.,sd,vis*smoothstep(.02,.10,A));q.z=mix(q.z,.9,st);tone=mix(tone,.15,st);ao*=1.-.55*dp*vis;nst=normalize(sg*t+n*.3);}
   // where the stack levels out (the saddle between thumb and palm) there are no edges to draw
   if(slv<.5)q=mix(vec3(C*.5,1.,0.),q,smoothstep(.06,.30,gl*uSc));
   if(slv<.5){float gr=smoothstep(.055,.13,fd),ed=1.-smoothstep(.006+fw2*.1,.006+fw2*.9,abs(fd-.36));q=mix(vec3(0.,mix(.35,.7,en),-.4),q,gr);q.x=max(q.x,ed*.9);tone*=1.-fr;ao*=mix(mix(.22,.55,en),1.,smoothstep(.02,.20,fd));}
   vec3 tr=mix(OX*mix(1.1,1.5,uTint),BK*1.4,clamp(tone*1.2,0.,1.)*mix(1.,.6,uTint))*(1.+.42*q.z);
-  vec3 te=mix(BK*1.7,OX*1.25,smoothstep(.02,.50,k));te=mix(te,vec3(.50,.145,.095),k*k*mix(.45,1.,uTint))*(1.+.10*q.z)*mix(.45,1.,side);tr=mix(tr,te,en)*(1.-.45*fo*(1.-.8*en));
+  vec3 te=mix(BK*1.7,OX*1.25,smoothstep(.02,.50,k));te=mix(te,vec3(.50,.145,.095),k*k*mix(.45,1.,uTint))*(1.+.10*q.z)*mix(.45,1.,side);tr=mix(tr,te,en)*(1.-.30*fo*(1.-.8*en));
   if(slv>.5){tr=mix(CR*1.1,BK,clamp(tone*1.3,0.,1.));ao*=mix(.25,1.,vU.z);if(part>3.5)ao*=.3;}
-  vec3 nt=normalize(n-t*de*.8*be),ne=normalize(t*.8+n*.6);
+  vec3 nt=normalize(mix(n-t*de*.8*be,nst,st)),ne=normalize(t*.8+n*.6);
   c=lits(tr,nt,vP,ao,sh)*q.y+CR*mix(.25,.42,en)*ao*mix(1.,smoothstep(-.1,.5,nv),en);
-  vec3 ec=mix(OX*1.5,CU,smoothstep(.0,.5,k)),e=mix(lits(ec,n,vP,ao,sh),lits(ec,ne,vP,ao,sh),.5*be)+OX*mix(.55,.75,en)*ao*(1.-k);
-  c=mix(c,e,q.x*mix(mix(.6,1.,k),mix(.40,1.,smoothstep(.05,.7,k))*mix(.86,1.,uTint),en));
+  vec3 ec=mix(OX*1.5,CU,smoothstep(.0,.5,k)),e=mix(lits(ec,n,vP,ao,sh),lits(ec,ne,vP,ao,sh),.5*be)+OX*mix(.55,1.15,en)*ao*(1.-k);
+  c=mix(c,e,q.x*mix(mix(.6,1.,k),mix(.55,1.,smoothstep(.05,.7,k))*mix(.86,1.,uTint),en));
  }else if(part>1.5){ // the loose sheets where the arm comes apart
   float r=vU.x*7.,w=fwidth(r);c=mix(OX*.9,BK*1.6,clamp(strp(r,w),0.,1.));c=mix(c,CU*mix(.55,.85,uTint),smoothstep(.975-w*.15,.985+w*.05,vU.x));c=lits(c,n,vP,ao,sh);
  }else{ // a nail: one smooth pale sheet, lit without steps. vS.x: distance in from the groove
@@ -87,7 +96,7 @@ void main(){float D=length(vP),part=vS.w;vec3 v=-vP/D,n=normalize(vN),c;float ao
   c=CU*mix(.70,1.02,uTint);float lun=smoothstep(.09,-.09,length(vec2(vU.x*.62,(b-.02)*3.4))-.66);c=mix(c,CU*vec3(1.10,1.10,1.12)*mix(.80,1.06,uTint),.55*lun);
   float tip=smoothstep(.70,.90,b+.05*vU.x*vU.x);c=mix(c,vec3(1.,.93,.78)*mix(.76,1.04,uTint),.7*tip);
   if(vU.z>.5&&vU.z<1.5)c=mix(OX*.8,c*.55,tip);
-  float con=mix(1.,mix(.06,1.,smoothstep(.0,.13,gd))*mix(.62,1.,smoothstep(.05,.60,gd)),cov),sp=pow(max(0.,dot(n,h)),38.)*.34+pow(max(0.,dot(n,h)),7.)*.10,f=pow(1.-max(0.,dot(n,v)),3.);
+  float con=mix(1.,mix(.05,1.,smoothstep(.0,.075,gd))*mix(.70,1.,smoothstep(.03,.50,gd)),cov),sp=pow(max(0.,dot(n,h)),38.)*.34+pow(max(0.,dot(n,h)),7.)*.10,f=pow(1.-max(0.,dot(n,v)),3.);
   vec3 L=keyC.rgb*key.w*(mix(k,ink(k),.18)*(vU.z>.5&&vU.z<1.5?.6:1.)+.16*tip*sh*smoothstep(.3,-.6,ln))+amb.rgb*ao*1.5,dl=lamp.xyz-vP;float r=length(dl);L+=lampC.rgb*lamp.w*max(0.,dot(n,dl/max(r,1e-4))*.8+.2)/(1.+r*r/(lampC.w*lampC.w))*ao;
   c=(c*L+keyC.rgb*key.w*sp*sh*vec3(.92,.90,.80))*con+rim.rgb*rim.w*f*ao*con*.8;}
  // reveal: the finger shafts come out of the dark first (0..0.5), then the palm, the nails and the arm (0.4..1)
@@ -133,7 +142,7 @@ const hand=(()=>{const deg=(...a)=>a.map(x=>x*Math.PI/180);
  const H01=n=>{const s=Math.sin(n*127.1+3.7)*43758.5453;return s-Math.floor(s)};
  // sleeves: knife pleats round the wrist, every pleat a page. y1: lower end; r1: radius there; rib: pleats thin out into ribbons below this height
  const bell=(y1,r1,rib)=>{const S=sheets(),NP=30,y0=-6.2,NR=28,R=y=>5.35+.55*Math.exp(-(y0-y)*1.1)*.8+(r1-5.35)*Math.pow(cl((y0-y)/(y0-y1)),1.55)+.35*cl((y0-y)/3);
-  for(const inn of[0,1])for(let k=0;k<NP*2;k++)S.add(3,inn?8:NR,(i,j)=>{const e=Math.pow(j,1.35),tri=k%2==0?i:1-i,cr=k%2==0?1-i:i,lo=inn?mix(y0,y1,.3):y1,top=y0-.34*(1-Math.pow(1-Math.abs(cr*2-1),.8))-.0*tri,bot=rib?lo-1.6*H01((k>>1)*3.7):lo-.45*Math.sin(Math.PI*Math.min(1,tri))*(inn?0:1),y=mix(top,bot,e),r=R(y),am=(.10+.16*ss(y0-1,y1,y))*r,thin=rib?ss(rib,y1,y):0,ia=mix((k+i)/(NP*2),(2*(k>>1)+1)/(NP*2),thin*.96),a=ia*TAU,q=(tri-.45)*am-(inn?.10:0);
+  for(const inn of[0,1])for(let k=0;k<NP*2;k++)S.add(3,inn?8:NR,(i,j)=>{const e=Math.pow(j,1.35),tri=k%2==0?i:1-i,cr=k%2==0?1-i:i,lo=inn&&rib?mix(y0,y1,.3):y1,top=y0-.34*(1-Math.pow(1-Math.abs(cr*2-1),.8))-.0*tri,bot=rib?lo-1.6*H01((k>>1)*3.7):lo-.45*Math.sin(Math.PI*Math.min(1,tri))*(inn?0:1),y=mix(top,bot,e),r=R(y),am=(.10+.16*ss(y0-1,y1,y))*r,thin=rib?ss(rib,y1,y):0,ia=mix((k+i)/(NP*2),(2*(k>>1)+1)/(NP*2),thin*.96),a=ia*TAU,q=(tri-.45)*am-(inn?.10:0);
     return{p:[Math.cos(a)*(r+q),y,Math.sin(a)*(r*.84+q)-.1],b:[0,0,0,0],s:[(k+i)*2.0,inn?.2:1,0,inn?4:3],u:[i,y,tri*mix(1,.5,ss(y0-1.5,y0,y))+.12,1]}},!!inn);
   return S};
  // split long edges once more, bending the new points onto the curve given by the normals (cubic Hermite), so close views have no facets
@@ -148,6 +157,19 @@ const hand=(()=>{const deg=(...a)=>a.map(x=>x*Math.PI/180);
   const I2=[];for(let t=0;t<idx.length;t+=3){const a=idx[t],b0=idx[t+1],c=idx[t+2],x=mid(a,b0),y=mid(b0,c),z=mid(c,a),k=(x>=0)+(y>=0)+(z>=0);
    if(k==0)I2.push(a,b0,c);else if(k==3)I2.push(a,x,z,x,b0,y,z,y,c,x,y,z);else{const v=[a,b0,c],m=[x,y,z];let r=0;if(k==1){while(m[r]<0)r++;const A=v[r],B=v[(r+1)%3],C=v[(r+2)%3],D=m[r];I2.push(A,D,C,D,B,C)}else{while(m[r]>=0)r++;const A=v[r],B=v[(r+1)%3],C=v[(r+2)%3],D=m[(r+1)%3],E=m[(r+2)%3];I2.push(A,B,D,A,D,E,E,D,C)}}}
   const cat=(a,x)=>{const o=new Float32Array(a.length+x.length);o.set(a);o.set(x,a.length);return o};return{pos:cat(P,p),N:cat(N,n),G:cat(G,g),B4:cat(B4,b),S4:cat(S4,s),U4:cat(U4,u),idx:new Uint32Array(I2)}};
+ // place across the nearest fold and depth there, from the same formulas as the bake
+ const folds=d=>{const{pos:P,B4,S4,U4}=d;for(let i=0;i<P.length/3;i++){if(S4[i*4+3]!=0)continue;U4[i*4+1]=-3;U4[i*4+2]=0;const c=ch[B4[i*4]],e=[P[i*3]-c.o[0],P[i*3+1]-c.o[1],P[i*3+2]-c.o[2]],z=dot(e,c.Z);const x=dot(e,c.X),R=Math.hypot(x,z)/c.k,own=ss(.45,.10,B4[i*4+3])*ss(3.4,2.7,R);if(B4[i*4+2]<.5||z<-.9||own<=0)continue;const q=dot(e,c.Y)+.30*(Math.sqrt(z*z+.5)-.7);let r=9,A=0;for(const[u,dp,w]of B4[i*4]==4?c.folds.slice(0,2):c.folds){const x=(q-u)/w;if(Math.abs(x)<Math.abs(r)){r=x;A=dp}}
+  if(Math.abs(r)<3){U4[i*4+1]=r;U4[i*4+2]=A*ss(-.9,.9,z)*ss(1.40,1.22,Math.abs(r))*own}}return d};
+ // cut the triangles of the folds along the edges of the steps, so that the steps are straight and sharp
+ const terrace=d=>{const{pos,N,G,B4,S4,U4}=d,V=pos.length/3,out=[],T=[],p=[],n=[],g=[],b=[],s=[],u=[],I=d.idx;let nv=V;const at=(A,x,sz,i,k)=>i<V?A[i*sz+k]:x[(i-V)*sz+k],R=i=>at(U4,u,4,i,1),lv=[];for(const c of[.24,.54,.84,1.14])for(const e of[-.035,.035])lv.push(c+e,-c-e);
+  for(let i=0;i<V;i++)if(S4[i*4+3]==0&&U4[i*4+2]>0)for(const l of lv)if(Math.abs(U4[i*4+1]-l)<.014)U4[i*4+1]=l;
+  let tri=[];for(let t=0;t<I.length;t+=3){const a=I[t],q=I[t+1],c=I[t+2];(S4[a*4+3]==0&&U4[a*4+2]+U4[q*4+2]+U4[c*4+2]>0&&Math.max(Math.abs(U4[a*4+1]),Math.abs(U4[q*4+1]),Math.abs(U4[c*4+1]))<1.45?tri:out).push(a,q,c)}
+  for(const l of lv){const M=new Map(),nx=[],mid=(i,j)=>{if(i>j)[i,j]=[j,i];const key=i*4194304+j,h=M.get(key);if(h!==undefined)return h;const f=(l-R(i))/(R(j)-R(i)),L=(A,x,sz,o)=>{for(let k=0;k<sz;k++)o.push(mix(at(A,x,sz,i,k),at(A,x,sz,j,k),f))};L(pos,p,3,p);L(N,n,3,n);L(G,g,3,g);L(S4,s,4,s);L(U4,u,4,u);u[u.length-3]=l;const w=f<.5?i:j;b.push(at(B4,b,4,w,0),at(B4,b,4,w,1),mix(at(B4,b,4,i,2),at(B4,b,4,j,2),f),at(B4,b,4,w,3));M.set(key,nv);return nv++};
+   for(let t=0;t<tri.length;t+=3){const v=[tri[t],tri[t+1],tri[t+2]],e=v.map(i=>Math.sign(R(i)-l));let k=0;if(Math.max(...e)<1||Math.min(...e)>-1){nx.push(...v);continue}
+    const z=e.indexOf(0);if(z>=0){const a=v[z],q=v[(z+1)%3],c=v[(z+2)%3],m=mid(q,c);nx.push(a,q,m,a,m,c);continue}
+    while(e[(k+1)%3]!=e[(k+2)%3])k++;const a=v[k],q=v[(k+1)%3],c=v[(k+2)%3],x=mid(a,q),y=mid(a,c);nx.push(a,x,y,x,q,c,x,c,y)}
+   tri=nx}
+  const cat=(a,x)=>{const o=new Float32Array(a.length+x.length);o.set(a);o.set(x,a.length);return o},ix=new Uint32Array(out.length+tri.length);ix.set(out);ix.set(tri,out.length);return{pos:cat(pos,p),N:cat(N,n),G:cat(G,g),B4:cat(B4,b),S4:cat(S4,s),U4:cat(U4,u),idx:ix}};
  const build=d=>mesh({attrs:[{data:d.pos,size:3},{data:d.N,size:3},{data:d.G,size:3},{data:d.B4,size:4},{data:d.S4,size:4},{data:d.U4,size:4}],idx:d.idx});
  const decode=B=>{const n=new DataView(B).getUint32(0,true);H=JSON.parse(new TextDecoder().decode(new Uint8Array(B,4,n)));ch=H.chains;let at=4+n;const st={};for(const[k,l]of H.streams){st[k]=new Uint8Array(B,at,l);at+=l}
   const V=H.V,u16=a=>{const o=new Float32Array(V);let p=0;for(let i=0;i<V;i++){const z=a[i]|a[V+i]<<8;p=(p+(z>>1^-(z&1)))&65535;o[i]=p/65535}return o},u8=a=>{const o=new Float32Array(V);let p=0;for(let i=0;i<V;i++){p=(p+a[i])&255;o[i]=p/255}return o};
@@ -176,8 +198,8 @@ const hand=(()=>{const deg=(...a)=>a.map(x=>x*Math.PI/180);
   return{pos:P2,N:N2,G:G2,B4:B2,S4:S2,U4:U2,idx:I2}};
  const api={
   init(){const d=decode(ASSET[typeof HAND_DEV=='string'?HAND_DEV:'hand']);for(let f=0;f<5;f++){const c=ch[f];for(let k=0;k<3;k++){jr[1+f*3+k]=add(c.o,c.Y,c.J[k]);JR.set([...jr[1+f*3+k],c.J[k]],(f*3+k)*4)}jp[1+f*3]=jr[1+f*3].slice();AY.set([...c.Y,c.k],f*4);AZ.set([...c.Z,0],f*4)}
-   m=build(d);api.tris=d.idx.length/3;
-   const w=(part,y,fo)=>part>1.5||y<-13?9:part>.5?.2:y>9?(fo>.12?.10:.22):.42,e=refine(refine(d,w),w);m2=build(e);api.trisNear=e.idx.length/3;slv={cuff:build(addSheets(null,bell(-14.2,8.6,0))),full:build(addSheets(null,bell(-34,17,-15)))};P=prog('hand',HAND_VS,HAND_FS)},
+   m=build(folds(d));api.tris=d.idx.length/3;
+   const w=(part,y,fo)=>part>1.5||y<-13?9:part>.5?.2:y>9?(fo>.12?.10:.22):.42,e=terrace(folds(refine(refine(d,w),w)));m2=build(e);api.trisNear=e.idx.length/3;slv={cuff:build(addSheets(null,bell(-14.2,8.6,0))),full:build(addSheets(null,bell(-34,17,-15)))};P=prog('hand',HAND_VS,HAND_FS)},
   POSES:{
    //      wrist    thumb: flex spread roll mid tip   index: flex spread 2nd 3rd   middle          ring            little
    flat:   deg(0,0,     0,0,0,0,0,           0,0,0,0,      0,0,0,0,       0,0,0,0,       0,0,0,0),
@@ -203,7 +225,7 @@ const hand=(()=>{const deg=(...a)=>a.map(x=>x*Math.PI/180);
    const V=frame.PV,pix=2/(Math.hypot(V[1],V[5],V[9])*frame.res[1]),S=slv[sleeve];
    P.use().v4a('uQ',QL).v4a('uJ',JR).v4a('uY',AY).v4a('uZ',AZ).v4('uW',qw[0],qw[1],qw[2],qw[3]).v4a('uC',CP).m4('uM',M).v3('uL',L).f('uMir',mirror?-1:1).f('uSc',sc).f('uPix',pix).f('uTint',tint).f('uRev',reveal).f('uCuf',S?1:0);
    // distance from the eye to the middle of the hand decides which copy is drawn; at the switch an edge is under a pixel off
-   const cx=M[4]*22+M[12],cy=M[5]*22+M[13],cz=M[6]*22+M[14];(Math.hypot(cx,cy,cz)/sc-30<.04/pix?m2:m).draw();if(S)S.draw()},
+   let near;const cx=M[4]*22+M[12],cy=M[5]*22+M[13],cz=M[6]*22+M[14];near=(Math.hypot(cx,cy,cz)/sc-30)*pix/.04;P.f('uTer',ss(1,.7,near));(near<1?m2:m).draw();if(S)S.draw()},
   _dbg:()=>({H,ch,q,ql,jp,jr,solve,pad})
  };
  return api})();

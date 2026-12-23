@@ -47,7 +47,7 @@ const groove=(x,w)=>{x/=w;return x*x>9?0:Math.exp(-x*x)};
 // The stack in a finger's own frame: sheets are shallow cups, open toward the tip. Creases follow the same cups, so sheets run along a fold and never across it.
 const cup=(c,z)=>.30*(Math.sqrt(z*z+.5)-.7),bendU=(c,u)=>{const a=cl((u-c.J[2]-.8)/(c.T-c.J[2]-.8),0,1.3);return UPT*c.k*a*a};
 // folds on the pad side: [centre along the finger, depth, half width]
-for(const c of CH){const k=c.k;c.folds=(c.th?[[c.J[2]+.12,.17,.50],[c.J[2]-.92,.09,.42],[c.J[1]+.1,.13,.60]]:[[c.J[1]+.42,.19,.44],[c.J[1]-.50,.12,.42],[c.J[2]+.02,.20,.46],[c.L[0]*.47,.13,.52]]).map(([u,d,w])=>[u+cup(c,c.prof(2,u)),d*k,w*Math.sqrt(k)])}
+for(const c of CH){const k=c.k;c.folds=(c.th?[[c.J[2]+.12,.22,.48],[c.J[2]-.96,.12,.36],[c.J[1]+.1,.15,.60]]:[[c.J[1]+.46,.24,.44],[c.J[1]-.62,.14,.35],[c.J[2]+.02,.24,.48],[c.L[0]*.47,.14,.50]]).map(([u,d,w])=>[u+cup(c,c.prof(2,u)),d*k,w*Math.sqrt(k)])}
 function finger(c,p0,p1,p2){const x0=p0-c.o[0],y0=p1-c.o[1],z0=p2-c.o[2],u=x0*c.Y[0]+y0*c.Y[1]+z0*c.Y[2],x=x0*c.X[0]+y0*c.X[1]+z0*c.X[2],z=x0*c.Z[0]+y0*c.Z[1]+z0*c.Z[2];
  const w=u<0?u:u>c.T?u-c.T:0,far=Math.sqrt(x*x+z*z+w*w)-3.6;if(far>2.5)return far; // well outside: a safe bound
  let d=tube(c,x,u,z+bendU(c,u));const pal=ss(-.9,.9,z);
