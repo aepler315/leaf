@@ -34,7 +34,9 @@ const QJ=1.0024;                                           // books sit at R0*QJ
 const PW=3.2,PHh=2,RS=1.1;
 // ---------- how the machine turns. steps(b): whole pages turned since the start, always resting on the beat
 const RATES=[[0,0],[8,1],[24,.5],[38,1],[39,2],[40,5],[44,2],[56,0],[94,1],[100,2],[112,1],[115.5,0]];   // [bar, pages per beat]
-const RBASE=RATES.map(()=>0);for(let i=1;i<RATES.length;i++)RBASE[i]=RBASE[i-1]+(RATES[i][0]-RATES[i-1][0])*4*RATES[i-1][1];
+const RFULL=RATES.map(r=>r[1]),RBASE=RATES.map(()=>0);
+// calm: nothing flips more often than once a beat
+const calmRates=on=>{for(let i=0;i<RATES.length;i++){RATES[i][1]=on?Math.min(1,RFULL[i]):RFULL[i];RBASE[i]=i?RBASE[i-1]+(RATES[i][0]-RATES[i-1][0])*4*RATES[i-1][1]:0}};calmRates(false);
 const steps=b=>{let i=RATES.length-1;while(i>0&&b<RATES[i][0])i--;const x=Math.max(0,b-RATES[i][0])*4*RATES[i][1];return RBASE[i]+(RATES[i][1]>4?x:click(x,.72))};
 // ---------- GLSL: stacked paper at any distance. s = coordinate across the sheets in world units, w = its pixel footprint.
 // Line spacing stays between about 7 and 14 pixels by crossfading octaves, so there is always fine structure and never moire.

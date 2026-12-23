@@ -16,11 +16,11 @@ function targets(w,h,ms){if(FB.w==w&&FB.h==h&&FB.ms==ms)return;if(FB.w){gl.delet
  gl.bindRenderbuffer(gl.RENDERBUFFER,FB.c);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,mx,F,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,FB.c);
  gl.bindRenderbuffer(gl.RENDERBUFFER,FB.d);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,mx,gl.DEPTH_COMPONENT24,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,FB.d);
  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!=gl.FRAMEBUFFER_COMPLETE&&!gl.isContextLost())console.error('framebuffer incomplete')}
-const fadeAt=t=>ss(-.4,1.4,t)*(1-ss(END-3.2,END-.3,t));
+const fadeAt=t=>1-ss(END-3.2,END-.3,t);
 // cw,ch: canvas pixels; sc: render scale; ms: samples
-function renderAt(t,cw,ch,sc,ms){if(gl.isContextLost())return;const b=barOf(t),w=Math.max(16,Math.round(cw*sc)),h=Math.max(16,Math.round(ch*sc));targets(w,h,ms);gl.bindFramebuffer(gl.FRAMEBUFFER,FB.a);gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.clearColor(.012,.006,.008,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+function renderAt(t,cw,ch,sc,ms,veil=1){if(gl.isContextLost())return;const b=barOf(t),w=Math.max(16,Math.round(cw*sc)),h=Math.max(16,Math.round(ch*sc));targets(w,h,ms);gl.bindFramebuffer(gl.FRAMEBUFFER,FB.a);gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.clearColor(.012,.006,.008,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  scene(b,t,w,h);
  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,FB.a);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,FB.b);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT]);
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cw,ch);gl.disable(gl.DEPTH_TEST);postP.use().tex('img',FB.t).v4('k',PRNT(b),EXPO(b)*fadeAt(t),ch,Math.floor(t*12)%97);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST)}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cw,ch);gl.disable(gl.DEPTH_TEST);postP.use().tex('img',FB.t).v4('k',PRNT(b),EXPO(b)*fadeAt(t)*veil,ch,Math.floor(t*12)%97);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST)}
 // everything on the GPU, from nothing. Used at start and again after a lost context
 function buildGPU(low){NEARR=low?55:100;FB={w:0,h:0};PP=null;frame.init();room.init();figs.init();face.init();hand.init();pagesInit();irisInit(low);fabricInit(low);eyeInit(low);sheetInit();postInit();printsInit(low);if(!TBL){pathInit();buildPath()}}

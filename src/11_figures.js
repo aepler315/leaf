@@ -36,7 +36,7 @@ vec3 cape(vec3 q,float R){float f,fs,h=i0.w,sd=q.x>0.?1.:-1.;vec3 X,Z,U=i1.xyz,v
  float w=smoothstep(0.,.95,abs(q.x)/(length(vec2(q.x,q.z*1.15))+1e-5))*(1.-smoothstep(.716,.806,q.y));
  vec3 e0=normalize(bend(Xs*(.27*sd)-U*.95+Zs*.08,fs)),k=cross(e0,e);float a=atan(length(k),dot(e0,e)),m=w*smoothstep(1.0,2.2,a);k=normalize(k*.35/max(length(k),.02)+bend(Zs,fs)*sd);
  vec3 u=rot(bend(X*q.x+Z*q.z+U*(q.y-.70),f),k,min(a*.95,2.7));a=min(a*.74,1.9)*w;v=S0+(S-S0)*w+rot(v-S0,k,a);
- vec3 r=v-S;float l=dot(r,e);r-=e*l;R*=h;float c=length(r);r*=mix(1.,min(1.,R*(l<0.?.95:1.)/max(c,1e-4*h)),m);l=mix(l,max(l,-.004*h),m*.85);v=S+e*l+r;r+=e*(l-clamp(l,0.,.12*h));u=normalize(u-e*(dot(u,e)*.97));float b=dot(r,u),g=max(0.,R*R-dot(r,r));return v+u*((-b+sqrt(b*b+g))*smoothstep(0.,.35,g/(R*R)));}
+ vec3 r=v-S;float l=dot(r,e);r-=e*l;R*=h;float c=length(r);r*=mix(1.,min(1.,R*(l<0.?1.30:1.)/max(c,1e-4*h)),m);l=mix(l,max(l,-.004*h),m*.45);v=S+e*l+r;r+=e*(l-clamp(l,0.,.12*h));u=normalize(u-e*(dot(u,e)*.97));float b=dot(r,u),g=max(0.,R*R-dot(r,r));return v+u*((-b+sqrt(b*b+g))*smoothstep(0.,.35,g/(R*R)));}
 // soft shadow (towards the key light) and contact shade of a capsule
 float occ(vec3 p,vec3 a,vec3 b,float r){vec3 d=b-a,w=p-a;float dl=dot(d,key.xyz),dd=dot(d,d),wl=dot(w,key.xyz),wd=dot(w,d);
  float s=clamp((wd-wl*dl)/max(dd-dl*dl,1e-6*dd),0.,1.),t=max(0.,s*dl-wl);s=clamp((wd+t*dl)/dd,0.,1.);
@@ -59,7 +59,7 @@ void main(){float h=i0.w,part=a0.w,ao=a1.w;vec3 U=i1.xyz,F=i2.xyz,p,n;vU=U;
    if(a2.z>0.){float l=length(a0.xy),k=(1.-dot(normalize(A),normalize(B)))*mix(.35,1.,S.w)*exp(-pow((t-.5)/.12,2.))*max(0.,.25-a0.y/l)*.085,u=t*76.+1.4*sin(a0.x*70.);o*=1.+k*sin(u);n-=T*(l*k*76./.33*cos(u));} // where the elbow bends, the cloth inside it creases
    // cloth hangs: whatever is under the arm drops straight down, more and more towards the cuff
    float hz=length(cross(T,U)),x=clamp((t-.28)/.62,0.,1.),K=hz*((L?.052-.020*fo:.052)*x*x*(3.-2.*x)+.016*(1.-smoothstep(.02,.42,t))),dn=-dot(o,U),g=clamp(dn/.030,0.,1.);
-   o-=U*(K*g*(2.-g));float nd=max(0.,-dot(n,U));n+=U*nd*(1.-1./(1.+K*66.*(1.-g)+K*8.))-T*(nd*hz*g*(2.-g)*x*(1.-x));
+   o-=U*(K*g*(1.7-.7*g));float nd=max(0.,-dot(n,U));n+=U*nd*(1.-1./(1.+K*33.*(1.7-1.4*g)))-T*(nd*hz*g*(1.7-.7*g)*x*(1.-x));
    p=c+o*h;
    if(fo>0.){ // folded: both forearms run along one curve across the belly, the left cuff inside the right one
     float f;vec3 X,Z,k=i0.xyz+spine(.55,f)*h,B1=normalize(B);axes(.55,X,Z);vec3 m=bend(X,f)*sg;float s=dot(p-k,m),e=.022*h,r=sqrt(s*s+e*e),g=fo*smoothstep(.35,.7,t),bm=-dot(B1,m);vec3 V=(B1+m*bm)/max(bm,.4);
@@ -77,20 +77,21 @@ in vec3 vP;centroid in vec3 vN;in vec4 vS;flat in vec4 vC;in vec3 vU;out vec4 o;
 void main(){vec3 n=normalize(vN),v=normalize(-vP);float x=vS.x,w=fwidth(x),y=vS.y,fy=max(length(vec2(dFdx(y),dFdy(y))),1e-6),ao=vS.z,ln=0.,tn=0.;
  // a colossal figure is stacks of paper: sheet edges, spaced by pixel footprint in octaves that crossfade. px: a pixel, on a figure 6 tall.
  // Lines (a) go first with distance, then the sheet-to-sheet tone, tilt and print offset (b). Human-size cloth keeps only a faint line
- float px=fy*6./vC.z,gi=smoothstep(30.,300.,vC.z),pp=vS.w*smoothstep(4e-6,2e-5,px),a=pp*mix(.15*(1.-smoothstep(.0050,.0145,px)),1.-smoothstep(.016,.045,px),gi),b=pp*gi*(1.-smoothstep(.022,.060,px));
+ float px=fy*6./vC.z,gi=smoothstep(30.,300.,vC.z),pp=vS.w*smoothstep(4e-6,2e-5,px),a=pp*mix(.15*(1.-smoothstep(.0050,.0145,px)),(1.-smoothstep(.016,.045,px))*mix(1.,.30,smoothstep(.0045,.0125,px)),gi),b=pp*gi*(1.-smoothstep(.022,.060,px));
  // Every strength below is a function of (octave - level), so nothing jumps as the level moves
  if(max(a,b)>.001){float u=vC.z*7.5e-5,lv=max(log2(fy*6./u),0.),k=floor(lv),f=lv-k,s0=u*exp2(k),W=.17*u*exp2(lv);vec3 sp=s0*vec3(1.,2.,4.),q=y/sp,id=floor(q),wa=fy/sp,
    e=vec3(1.-band(q.x,W/sp.x,1.,wa.x),1.-band(q.y,W/sp.y,1.,wa.y),1.-band(q.z,W/sp.z,1.,wa.z)),g=vec3(.6*(1.-f),1.-.4*f,1.),hs=vec3(h1(vec2(id.x,3.)),h1(vec2(id.y,3.)),h1(vec2(id.z,3.)))-.5,wt=vec3(1.-f,2.-abs(f-.5),f)*.62;
   e*=g;ln=max(max(e.x,e.y),e.z);tn=dot(hs,wt);
-  x+=b*clamp(w*5.,0.,.035)*tn;
+  x+=b*clamp(w*5.,0.,.035)*tn*smoothstep(.92,.98,vS.w);
   n=normalize(n+vU*b*(mix(fract(q.x),fract(q.y),smoothstep(0.,1.,f))-.45)*.5);}
- float s=strp(x,w),nv=max(0.,dot(n,v)),rd=smoothstep(.40,1.,ao);vec3 c=vC.x<.5?mix(CU,OX,s):vC.x<1.5?mix(CU,TE,s):mix(mix(vec3(.17,.012,.026),vec3(.41,.086,.084),rd),mix(BK,vec3(.036,.013,.019),rd),s);
- c*=1.+(b*mix(.35,.16,smoothstep(.008,.022,px))+a*.10)*tn;ao*=1.-a*ln*.65;
+ float s=strp(x,w),nv=max(0.,dot(n,v)),rd=smoothstep(.40,1.,ao);vec3 c=vC.x<.5?mix(CU,OX,s):vC.x<1.5?mix(CU,TE,s):mix(mix(vec3(.19,.018,.030),vec3(.46,.100,.096),rd),mix(BK,vec3(.042,.015,.021),rd),s);
+ c*=1.+(b*mix(.35,.11,smoothstep(.0045,.0125,px))+a*.10)*tn;ao*=1.-a*ln*.65;
  vec3 l=lit(c,n,vP,ao);
  // black and crimson is satin: a sheen on the ridges that the black stripes catch too
  if(vC.x>1.5){float k=max(0.,dot(n,normalize(key.xyz+v)));k*=k;k*=k;l+=(vec3(.34,.050,.060)*(k*k*key.w*.55)+rim.rgb*(rim.w*.30*(1.-nv)*(1.-nv)))*mix(.35,1.,rd)*mix(1.,.62,s);}
  // glow: more of the light that is there, and some from the viewer's side, so the form stays
- l=l*(1.+vC.y*.9)+(c*(.10+.55*nv*nv)+rim.rgb*(.30*pow(1.-nv,3.)))*vC.y*ao*ao;
+ l+=vC.y*ao*(l*.45+c*(.05+.32*nv*nv)*ao+rim.rgb*(.30*pow(1.-nv,3.)))*(1.-.6*min(l,1.));
+ if(vC.x>1.5)l*=1.-.45*smoothstep(.35,1.1,l.r); // crimson never burns out to signal red
  o=vec4(fogged(l,vP),1.);}`;
 // ---- the meshes, built once
 const figTh=(g,G,tf)=>g<FIG_GF?g/FIG_GF*tf:tf+(g-FIG_GF)/(G-FIG_GF)*(Math.PI-tf);  // distance from the front in periods -> angle
@@ -113,8 +114,8 @@ const figBuild=q=>{const P=[],N=[],S=[],I=[];
  const fold=(a,G)=>{let g=Math.abs(a),s=a<0?-1:1;if(g>G){g=2*G-g;s=-s}return[g,s]};
  // robe
  const G=7.86,tf=.17,pl=q.pleat,cols=figCols(G,q.n,q.front,q.near);
- const robe=(a,y)=>{const[g,s]=fold(a,G),t=s*figTh(g,G,tf),T=figTab(FIG_ROBE,Math.max(y,0)),k=1+T[3]*(pl?figPleat(g)-.62:0)+.035*Math.sin(3*t+.6)*ss(.30,0,y)+.02*Math.sin(5*t+2)*ss(.2,0,y);return[Math.sin(t)*T[1]*k,y,Math.cos(t)*T[2]*k]};
- surf(0,cols,q.robe,robe,(a,y)=>{const[g]=fold(a,G);return[FIG_C0+g,y,0,1,(pl?mix(.42,1,ss(0,.75,figPleat(g))):.86)*mix(.62,1,ss(0,.10,y))*mix(1,.45,ss(.665,.705,y))]});
+ const robe=(a,y)=>{const[g,s]=fold(a,G),t=s*figTh(g,G,tf),T=figTab(FIG_ROBE,Math.max(y,0)),k=1+T[3]*(pl?figPleat(g)-.62:.12)+.035*Math.sin(3*t+.6)*ss(.30,0,y)+.02*Math.sin(5*t+2)*ss(.2,0,y);return[Math.sin(t)*T[1]*k,y,Math.cos(t)*T[2]*k]};
+ surf(0,cols,q.robe,robe,(a,y)=>{const[g]=fold(a,G);return[FIG_C0+g,y,0,1,(pl?mix(.42,1,ss(0,.75,figPleat(g))):.96)*mix(.62,1,ss(0,.10,y))*mix(1,.45,ss(.665,.705,y))]});
  surf(0,cols,[0,.5,1],(a,b)=>{const p=robe(a,0);return[p[0]*(1-b*.9),b*.012,p[2]*(1-b*.9)]},a=>[FIG_C0+fold(a,G)[0],0,0,0,.12],-1);
  // mantle: its edge dips front and back and lifts with the arms (extra = lift weight)
  const mant=(a,b)=>{const[g,s]=fold(a,G),t=s*figTh(g,G,tf),T=figTab(FIG_MANT,b),e=ss(.25,.86,b),k=1+(pl?.085*e*(figPleat(g)-.62):0),sw=mix(1,1.06,e),c=Math.cos(t);return[Math.sin(t)*T[1]*sw*k,T[2]-.022*e*c*c,c*T[1]*mix(1,.80,e)*k+.004*e]};
@@ -141,7 +142,7 @@ const figBuild=q=>{const P=[],N=[],S=[],I=[];
   sf(q.slv,fr((a,t)=>slv(a,t)),(a,t)=>[FIG_C0+fold(a,Gs)[0],t*.33,q.crump||0,1,(pl?mix(.55,1,ss(0,.7,figPleat(fold(a,Gs)[0]))):.9)*mix(.35,1,ss(.0,.22,t))*mix(1,.6,ss(.84,.88,t))],1);
   // the turned-back cuff, its lip, and the dark inside
   const cu=b=>b<1?[.868+b*.132,1,.0055*Math.sqrt(cl(b*9))-(b<.02?.004:0)]:b<2?[1+.006*Math.sin((b-1)*Math.PI),1,.0055-.0085*(b-1)]:[1-.16*(b-2),1-.62*Math.pow(b-2,.45)-.38*ss(.6,1,b-2),-.003*Math.max(0,1-(b-2)*1.2)];
-  sf(q.cuff,fr((a,b)=>{const c=cu(b),p=slv(a,Math.min(c[0],1),c[1],c[2]);return[p[0],p[1],c[0]+.006*Math.max(0,Math.cos(sth(fold(a,Gs)[0])))*ss(0,1,b)*(b>2?3-b:1)]}),(a,b)=>[b<1?.50+.37*b:b<1.6?.87:.225,(.868+.132*Math.min(b,1))*.33+.012*cl(b-1),0,b<1.8?1:0,b<1.2?1:b<2?.6:mix(.35,.03,b-2)],1);
+  sf(q.cuff,fr((a,b)=>{const c=cu(b),p=slv(a,Math.min(c[0],1),c[1],c[2]);return[p[0],p[1],c[0]+.006*Math.max(0,Math.cos(sth(fold(a,Gs)[0])))*ss(0,1,b)*(b>2?3-b:1)]}),(a,b)=>[b<1?.50+.37*b:b<1.6?.87:.225,(.868+.132*Math.min(b,1))*.33+.012*cl(b-1),0,b<1.8?.9:0,b<1.2?1:b<2?.6:mix(.35,.03,b-2)],1);
   // hand: palm, four fingers, thumb. x to the thumb, y out of the palm, z along
   const tube=(p,n,rows,at,ao)=>{const o=P.length/4;for(const b of rows)for(let i=0;i<n;i++){const h=i/n*TAU,F=(h,b)=>{const c=at(b);return[(c[0]+Math.cos(h)*c[3])*sd,c[1]+Math.sin(h)*c[4],c[2]]},x=F(h,b),e=.02,bb=cl(b,.03,.97),m=nrm(cross(sub(F(h+.05,bb),F(h-.05,bb)),sub(F(h,bb+e),F(h,bb-e))));P.push(...x,p);N.push(m[0]*sd,m[1]*sd,m[2]*sd,ao(b,h));S.push(FIG_C0,x[2]+.2,0,.8)}
    for(let j=0;j<rows.length-1;j++)for(let i=0;i<n;i++){const u=o+j*n+i,v=o+j*n+(i+1)%n;sd>0?I.push(u,v,v+n,u,v+n,u+n):I.push(u,v+n,v,u,u+n,v+n)}};
@@ -153,9 +154,9 @@ const figBuild=q=>{const P=[],N=[],S=[],I=[];
   else tube(part+2,5,[0,.45,.8,1],b=>[0,0,mix(-.02,.080,b),mix(.009,.014,ss(0,.5,b))*cap(b,.75),.006*cap(b,.75)],b=>.9)}
  const nv=P.length/4;figs.tris.push(I.length/3);return mesh({attrs:[{data:new Float32Array(P),size:4},{data:new Float32Array(N),size:4},{data:new Float32Array(S),size:4}],idx:nv>65535?new Uint32Array(I):new Uint16Array(I),inst:{vecs:FIG_VECS,max:q.max}})};
 const figLods=()=>[
- {max:FIG_CAP[0],pleat:1,crump:1,n:12,near:22,front:[0,.0275,.055,.0825,.11,.1375,.165,.197,.23,.262,.295,.327],robe:figRows([0,.03,3],[.03,.76,30],[.76,.806,3]),mant:figRows([0,.8,16],[.8,1,8]),ruff:figRows([0,.18,4],[.18,.32,6],[.32,.59,6],[.59,.81,7],[.81,1,3]),hn:14,neck:figRows([.80,.885,10]),head:figRows([0,Math.PI,40]),sn:14,sfront:[0,.12,.24],slv:figRows([-.09,0,5,.6],[0,.28,8],[.28,.72,32],[.72,.9,6]),cuff:[0,.03,.12,.33,.66,1,1.2,1.4,1.6,1.8,2,2.08,2.3,2.65,3],fing:1,fs:10,fr:[0,.08,.2,.35,.5,.65,.78,.88,.93,.965,.99,1],pr:[0,.06,.16,.3,.45,.6,.72,.82,.90,.94,.97,.99,1]},
+ {max:FIG_CAP[0],pleat:1,crump:1,n:12,near:22,front:[0,.0275,.055,.0825,.11,.1375,.165,.197,.23,.262,.295,.327],robe:figRows([0,.03,3],[.03,.76,30],[.76,.806,3]),mant:figRows([0,.8,16],[.8,1,8]),ruff:figRows([0,.18,3],[.18,.32,5],[.32,.59,4],[.59,.81,5],[.81,1,2]),hn:12,neck:figRows([.80,.885,6]),head:figRows([0,Math.PI,34]),sn:11,sfront:[0,.12,.24],slv:figRows([-.09,0,4,.6],[0,.28,6],[.28,.72,28],[.72,.9,5]),cuff:[0,.03,.12,.33,.66,1,1.2,1.4,1.6,1.8,2,2.08,2.3,2.65,3],fing:1,fs:10,fr:[0,.08,.2,.35,.5,.65,.78,.88,.93,.965,.99,1],pr:[0,.06,.16,.3,.45,.6,.72,.82,.90,.94,.97,.99,1]},
  {max:FIG_CAP[1],pleat:1,n:4,front:[0,.165],robe:[0,.08,.18,.30,.42,.52,.59,.645,.70,.76,.806],mant:[0,.2,.5,.8,.9,1],ruff:[0,.18,.29,.51,.67,.78,1],hn:4,neck:[.81,.84,.88],head:figRows([0,Math.PI,11]),sn:4,sfront:[0,.18],slv:figRows([-.09,0,2,.6],[0,.28,2],[.28,.72,8],[.72,.9,2]),cuff:[0,.1,1,1.5,2,2.15,3],fing:1,fs:4,fr:[0,.4,.75,.93,1],pr:[0,.12,.45,.75,.93,1]},
- {max:FIG_CAP[2],pleat:0,n:1,front:[0,.165],robe:[0,.07,.2,.42,.55,.645,.70,.76,.806],mant:[0,.5,.86,1],ruff:[0,.25,.51,.74,1],hn:1,neck:[.81,.88],head:figRows([0,Math.PI,7]),sn:1,sfront:[0],slv:[-.09,0,.33,.5,.67,.9],cuff:[0,.1,1,3],fing:0}];
+ {max:FIG_CAP[2],pleat:0,n:1,front:[0,.165],robe:[0,.07,.2,.42,.55,.645,.70,.76,.806],mant:[0,.5,.86,1],ruff:[0,.25,.74,1],hn:1,neck:[.81,.88],head:figRows([0,Math.PI,6]),sn:1,sfront:[0],slv:[-.09,0,.33,.5,.67,.9],cuff:[0,.1,1,3],fing:0}];
 // ---- posing. push() solves the bones into a staging buffer; draw() culls, picks LODs and uploads. Nothing is allocated after init
 const figs={P:null,m:null,st:null,lod:null,n:0,drawn:[0,0,0],tris:[],
  init(){this.P=prog('figures',figVS,figFS);this.m=figLods().map(figBuild);this.st=new Float32Array(FIG_MAX*FIG_N);this.lod=new Int8Array(FIG_MAX);this.cr=new Float32Array(FIG_MAX*3);this.n=0},
@@ -189,7 +190,7 @@ const figs={P:null,m:null,st:null,lod:null,n:0,drawn:[0,0,0],tris:[],
  pt(x,s,z,o){const F=this.F,h=F[3],A=FIG_SA,sc=cl(s,A,FIG_SB)-A,k=Math.max(F[16],1e-3)/(FIG_SB-A),r=s-A-sc,f=sc*k,sf=Math.sin(f),cf=Math.cos(f),of=(1-cf)/k+r*sf,y=A+sf/k+r*cf,tw=F[17]*ss(.12,.78,s),c=Math.cos(tw),sn=Math.sin(tw),X=x*c+z*sn,Z=z*c-x*sn;
   const vx=F[10]*X+F[7]*Z,vy=F[11]*X+F[8]*Z,vz=F[12]*X+F[9]*Z,d=vx*F[13]+vy*F[14]+vz*F[15],p=d*(cf-1)+of,q=y-d*sf;o[0]=F[0]+(vx+F[13]*p+F[4]*q)*h;o[1]=F[1]+(vy+F[14]*p+F[5]*q)*h;o[2]=F[2]+(vz+F[15]*p+F[6]*q)*h;return o},
  // unused arms fold in front, one cuff inside the other; a lone unused hand lies on the robe
- arm(o,i,sd,t,w,wo,grip,roll){const h=this.F[3],S=this.v0,R=this.v1,un=ss(.05,.6,Math.max(w,wo));roll*=w;this.pt(sd*.056,.742,.002,S);wo=ss(0,.7,wo);const rest=(1-w)*wo;this.pt(mix(sd>0?-.066:.030,sd*.012,wo),mix(.588,.560,wo),mix(sd>0?.186:.150,.112,wo),R);
+ arm(o,i,sd,t,w,wo,grip,roll){const h=this.F[3],S=this.v0,R=this.v1,un=ss(.05,.6,Math.max(w,wo));roll*=w;this.pt(sd*.056,.742,.002,S);wo=ss(0,.7,wo);const rest=(1-w)*wo;this.pt(mix(sd>0?-.050:.030,sd*.012,wo),mix(.588,.560,wo),mix(sd>0?.170:.150,.112,wo),R);
   let gx=R[0],gy=R[1],gz=R[2];if(t){gx+=(t[0]-gx)*w;gy+=(t[1]-gy)*w;gz+=(t[2]-gz)*w}
   // body axes at the chest
   this.pt(sd*.056,.70,.002,R);let ux=S[0]-R[0],uy=S[1]-R[1],uz=S[2]-R[2],d=1/Math.hypot(ux,uy,uz);ux*=d;uy*=d;uz*=d;this.pt(-sd*.03,.742,.002,R);let ox=S[0]-R[0],oy=S[1]-R[1],oz=S[2]-R[2];d=1/Math.hypot(ox,oy,oz);ox*=d;oy*=d;oz*=d; // up, outward
@@ -200,7 +201,7 @@ const figs={P:null,m:null,st:null,lod:null,n:0,drawn:[0,0,0],tris:[],
   ax=gx-S[0];ay=gy-S[1];az=gz-S[2];D=Math.hypot(ax,ay,az)||1e-6;ax/=D;ay/=D;az/=D;const cr=-Math.cos(roll)*(1-rest),sr=Math.sin(roll)*(1-rest);let ix=ox*cr+ux*sr-bx*rest,iy=oy*cr+uy*sr-by*rest,iz=oz*cr+uz*sr-bz*rest;d=ix*ax+iy*ay+iz*az;ix-=ax*d;iy-=ay*d;iz-=az*d;d=1/(Math.hypot(ix,iy,iz)||1);ix*=d;iy*=d;iz*=d;
   const wh=Math.max(w,wo),Gy=mix(.004,.013,grip)*h*wh,Gz=mix(.052,.047,grip)*h*wh;gx-=ix*Gy;gy-=iy*Gy;gz-=iz*Gy;ax=gx-S[0];ay=gy-S[1];az=gz-S[2];D=Math.hypot(ax,ay,az)||1e-6;ax/=D;ay/=D;az/=D;
   // two bones; near full reach they stretch up to 12 percent so the elbow never snaps straight, beyond that the hand stops short
-  let l1=mix(.142,FIG_L1,un)*h,l2=mix(sd>0?.231:.180,FIG_L2,un)*h+Gz,L=l1+l2,k=cl(D/(L*.975),1,1.12);l1*=k;l2*=k;L*=k;if(D>L*.975)D=L*.975;D=Math.max(D,Math.abs(l1-l2)*1.02+.02*h);
+  let l1=mix(.142,FIG_L1,un)*h,l2=mix(sd>0?.2076:.180,FIG_L2,un)*h+Gz,L=l1+l2,k=cl(D/(L*.975),1,1.12);l1*=k;l2*=k;L*=k;if(D>L*.975)D=L*.975;D=Math.max(D,Math.abs(l1-l2)*1.02+.02*h);
   // the elbow: at the side of the robe when folded, down and out when working
   const po=mix(.70,mix(.62,.22,rest),un),pu=mix(-.65,mix(-.74,-.70,rest),un),qf=mix(-.28,mix(-.16,-.45,rest),un);let qx=ox*po+ux*pu+bx*qf,qy=oy*po+uy*pu+by*qf,qz=oz*po+uz*pu+bz*qf;d=qx*ax+qy*ay+qz*az;qx-=ax*d;qy-=ay*d;qz-=az*d;d=1/(Math.hypot(qx,qy,qz)||1);qx*=d;qy*=d;qz*=d;
   const e=(l1*l1-l2*l2+D*D)/(2*D),v=Math.sqrt(Math.max(l1*l1-e*e,1e-6*h*h)),ex=S[0]+ax*e+qx*v,ey=S[1]+ay*e+qy*v,ez=S[2]+az*e+qz*v;
@@ -212,7 +213,7 @@ const figs={P:null,m:null,st:null,lod:null,n:0,drawn:[0,0,0],tris:[],
  draw(){if(!this.n)return;const o=this.st,V=frame.PV,m=this.m,fl=Math.hypot(V[1],V[5],V[9]),fx=Math.hypot(V[0],V[4],V[8]),sx=Math.hypot(1,fx),sy=Math.hypot(1,fl);m[0].n=m[1].n=m[2].n=0;
   for(let j=0;j<this.n;j++){const i=j*FIG_N,h=o[i+3],cx=o[i]+o[i+4]*h*.45,cy=o[i+1]+o[i+5]*h*.45,cz=o[i+2]+o[i+6]*h*.45,X=V[0]*cx+V[4]*cy+V[8]*cz,Y=V[1]*cx+V[5]*cy+V[9]*cz,W=V[3]*cx+V[7]*cy+V[11]*cz,r=h*.80;
    if(W<-r||Math.abs(X)-W>r*sx||Math.abs(Y)-W>r*sy)continue;
-   let L=this.lod[j];if(L<0){const c=this.cr,q=j*3,ex=c[q]-o[i],ey=c[q+1]-o[i+1],ez=c[q+2]-o[i+2],s=cl(-(o[i]*ex+o[i+1]*ey+o[i+2]*ez)/(ex*ex+ey*ey+ez*ez)),d=Math.hypot(o[i]+ex*s,o[i+1]+ey*s,o[i+2]+ez*s),z=h/Math.max(d-h*.1,1e-3)*fl*frame.res[1]*.5;L=z>340?0:z>95+9*Math.sin(h*9.7+o[i+15]*2.1)?1:2}
+   let L=this.lod[j];if(L<0){const c=this.cr,q=j*3,ex=c[q]-o[i],ey=c[q+1]-o[i+1],ez=c[q+2]-o[i+2],s=cl(-(o[i]*ex+o[i+1]*ey+o[i+2]*ez)/(ex*ex+ey*ey+ez*ez)),d=Math.hypot(o[i]+ex*s,o[i+1]+ey*s,o[i+2]+ez*s),z=h/Math.max(d-h*.1,1e-3)*fl*frame.res[1]*.5;L=z>340?0:z>86+8*Math.sin(h*9.7+o[i+15]*2.1)?1:2}
    while(L<2&&m[L].n>=m[L].max)L++;const M=m[L];if(M.n>=M.max)continue;const D=M.data,b=M.n++*FIG_N;for(let k=0;k<FIG_N;k++)D[b+k]=o[i+k]}
   this.P.use();for(let L=0;L<3;L++)if(m[L].n)m[L].draw()
   this.drawn[0]=m[0].n;this.drawn[1]=m[1].n;this.drawn[2]=m[2].n}};

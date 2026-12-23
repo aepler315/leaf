@@ -11,7 +11,8 @@ vec3 faceH(vec2 p){vec2 q=vec2(p.x/uHD.z+uHD.x,(p.y-uHD.y)/uHD.z);q=clamp(q,vec2
 float fvn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+vec2(1.,1.)),f.x),f.y)-.5;}
 // sheets are stacked along a tilted axis that bends back over the forehead, so their edges sweep across the forms instead of ringing them
 const vec2 SAX=vec2(.70,.714); // y, z
-float faceX(vec2 p){float b=max(p.y-11.,0.);return .024*b*b+(1.05*smoothstep(.2,4.8,p.y)+.65*smoothstep(-6.8,-2.6,p.y))*(1.-smoothstep(4.5,19.,p.y))*(1.-smoothstep(2.5,8.,abs(abs(p.x)-8.4)));}
+float lipP(float x){float t=abs(x)/7.1,g=(t-.36)/.19;return -21.2+.80*t*t+.30*exp(-g*g);}
+float faceX(vec2 p){float b=max(p.y-11.,0.),u=p.y-lipP(p.x);return .024*b*b+(1.05*smoothstep(.2,4.8,p.y)+.65*smoothstep(-6.8,-2.6,p.y))*(1.-smoothstep(4.5,19.,p.y))*(1.-smoothstep(2.5,8.,abs(abs(p.x)-8.4)))+1.5*smoothstep(-1.15,.0,u)*(1.-smoothstep(.2,7.,u))*(1.-smoothstep(4.6,8.6,abs(p.x)));}
 float faceS(vec2 p,float z){return 1000.*(SAX.y*z+SAX.x*p.y+faceX(p))+150.*fvn(p*.45)+34.*fvn(p*1.9+7.);}
 // direction in which the level rises: x and y of the stacking axis at p (its z is SAX.y)
 vec2 faceA(vec2 p){float c=faceX(p);return vec2(faceX(p+vec2(.1,0.))-c,faceX(p+vec2(0.,.1))-c)*10.+vec2(0.,SAX.x);}
@@ -32,7 +33,6 @@ const FACE_LID=`
 float lidS(float x){float t=clamp((x+5.2)/10.6,0.,1.);return mix(-.55,.5,t)-7.2*t*(1.-t)*(1.-.12*(t-.5));}
 float lidU(float x,float o){float t=clamp((x+5.2)/10.6,0.,1.),s=lidS(x);return mix(s,mix(-.55,.5,t)+1.2*pow(4.*t*(1.-t),.72)*(1.+.22*(.5-t)),o);}
 float lidL(float x,float o){float t=clamp((x+5.2)/10.6,0.,1.);return lidS(x)-.5*t*(1.-t)*o;}
-float lipP(float x){float t=abs(x)/6.8,g=(t-.36)/.17;return -21.15+.55*t*t+.33*exp(-g*g);}
 `;
 const FACE_VS=`layout(location=0) in vec2 aG;uniform mat4 uM;uniform vec4 uF,uA,uE,uO;out vec3 vf;out vec3 p;
 // rings round the camera's foot point, radius a*sinh(b*s); denser in angle toward where the camera looks
@@ -100,7 +100,7 @@ void main(){vec2 f=vf.xy;
  col=mix(col,BK,cut*(1.-smoothstep(.25,.75,up))*step(0.,up)*.9);col=mix(col,CU*.55*(.3+k),cut*step(0.,up)*(1.-smoothstep(.08,.16+px*.0007,up)));
  col=mix(col,CU*.5*(.25+k),cut*step(0.,dn)*(1.-smoothstep(.1,.2+px*.0007,dn))*.8);
  // parted lips
- float lx=abs(f.x)/6.6,lw=uO.z*.5*sqrt(max(0.,1.-lx*lx));col=mix(col,BK*.4,smoothstep(lw+.06,lw,abs(f.y-lipP(f.x)))*step(.002,uO.z)*step(lx,1.));
+ float lx=abs(f.x)/6.9,lw=uO.z*.5*sqrt(max(0.,1.-lx*lx));col=mix(col,BK*.4,smoothstep(lw+.06,lw,abs(f.y-lipP(f.x)))*step(.002,uO.z)*step(lx,1.));
  col=mix(uK,col,mask);o=vec4(fogged(col,p),1.);}`;
 const face=(()=>{const NA=512,NR=560;let P,m,tH,tQ,Z,nx,ny,D,Y0,ze=-3.1;
  const seam=x=>{const t=cl((x+5.2)/10.6);return mix(-.55,.5,t)-7.2*t*(1-t)*(1-.12*(t-.5))},E={ix:0,iy:0,wx:new Float64Array(4),wy:new Float64Array(4),dx:new Float64Array(4),dy:new Float64Array(4)};
@@ -114,7 +114,7 @@ const face=(()=>{const NA=512,NR=560;let P,m,tH,tQ,Z,nx,ny,D,Y0,ze=-3.1;
  lidUpper(x,o){const t=cl((x+5.2)/10.6);return mix(seam(x),mix(-.55,.5,t)+1.2*Math.pow(4*t*(1-t),.72)*(1+.22*(.5-t)),o)},
  lidLower(x,o){const t=cl((x+5.2)/10.6);return seam(x)-.5*t*(1-t)*o},
  // the line where the lips meet, y at x
- lipLine(x){const t=Math.abs(x)/6.8;return -21.15+.55*t*t+.33*Math.exp(-(((t-.36)/.17)**2))},
+ lipLine(x){const t=Math.abs(x)/7.1;return -21.2+.80*t*t+.30*Math.exp(-(((t-.36)/.19)**2))},
  init(){const B=ASSET.face,dv=new DataView(B),hx=dv.getUint32(0,true),hy=dv.getUint32(4,true),mx=dv.getUint32(8,true),my=dv.getUint32(12,true),f=i=>dv.getFloat32(16+i*4,true),Z0=f(2),ZS=f(3);D=f(0);Y0=f(1);nx=hx*2-1;ny=hy;Z=new Float32Array(nx*ny);
   const n=hx*hy,lo=new Uint8Array(B,32,n),hi=new Uint8Array(B,32+n,n),U=new Uint16Array(n);
   for(let j=0;j<hy;j++)for(let i=0;i<hx;i++){const o=j*hx+i,a=i?U[o-1]:0,b=j?U[o-hx]:0,c=i&&j?U[o-hx-1]:0,d=lo[o]|hi[o]<<8;U[o]=(i&&j?a+b-c:a||b)+((d>>>1)^-(d&1));const z=Z0+U[o]/65535*ZS;Z[j*nx+hx-1+i]=z;Z[j*nx+hx-1-i]=z}

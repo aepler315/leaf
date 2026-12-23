@@ -51,4 +51,11 @@ async function lab(shoot){hand.init();const W=frame.res[0],Hh=frame.res[1],M=m4(
  key(-.7,.35,.6);for(let i=0;i<4;i++){cls();orb(p.rest,-.6+.004*i,.05,230+.6*i,{tn:.3});await shoot('drift_'+i)}
  // ---------- 80 px at tint 0 and .5, the film's light
  cls();for(let j=0;j<4;j++)['rest','pinch','rest','pinch','reach','turnpage'].forEach((n,i)=>{const s=160,vp=[60+i*190,540-j*175,s,s];gl.enable(gl.SCISSOR_TEST);gl.scissor(...vp);key(...(j%2?[.7,.5,.45]:[-.7,.45,.5]));orb(p[n],[.6,-.75,2.4,2.4,1.9,2.4][i],.08,300,{vp,tn:.165*1.02,tint:j<2?0:.5,c:[2,18,4],mirror:j==3})});await shoot('thumb80');
+ // ---------- second look: is the tear at the thumb root there before any joint bends?
+ key(-.7,.35,.6);for(const n of['flat','rest','pinch','hold']){cls();cam([9,15,12],[6.6,13.2,1],[0,1,0],.42);hand.draw({M,pose:p[n],tint:.4});await shoot('root_'+n)}
+ cls();cam([1,13,13],[.5,13,0],[0,1,0],.6);hand.draw({M,pose:p.flat,tint:.2});await shoot('palm_flat');
+ // a mirrored hand in mirrored light must be the mirror image
+ {const A=new Uint8Array(W*Hh*4),B=new Uint8Array(W*Hh*4);film();key(-.7,.35,.6);cls();orb(p.pinch,.5,.1,120,{c:[0,19,5]});gl.readPixels(0,0,W,Hh,gl.RGBA,gl.UNSIGNED_BYTE,A);key(.7,.35,.6);cls();orb(p.pinch,-.5,.1,120,{c:[0,19,5],mirror:true});gl.readPixels(0,0,W,Hh,gl.RGBA,gl.UNSIGNED_BYTE,B);let s=0,n=0,m=0;for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,j=(y*W+W-1-x)*4,d=Math.abs(A[i]-B[j]);if(A[i]>8){n++;s+=d;m+=d>40}}console.log('mirror difference mean',(s/n).toFixed(2),'share over 40:',(m/n*100).toFixed(2)+'%')}
+ // stray bright pixels: brighter by 40 than all eight neighbours
+ {const A=new Uint8Array(W*Hh*4),out=[];for(const[n,yaw,D]of[['rest',.6,120],['rest',.6,300],['pinch',-.75,300],['pinch',2.4,300],['hold',1.2,300],['towers',.4,500]]){let c=0,at='';for(let k=0;k<12;k++){cls();orb(p[n],yaw+.003*k,.08,D,{tint:.5});gl.readPixels(0,0,W,Hh,gl.RGBA,gl.UNSIGNED_BYTE,A);for(let y=1;y<Hh-1;y++)for(let x=1;x<W-1;x++){const i=(y*W+x)*4,v=A[i];if(v<50)continue;let ok=1;for(let a=-1;a<=1&&ok;a++)for(let b=-1;b<=1;b++)if((a||b)&&A[i+a*4+b*W*4]>v-40){ok=0;break}if(ok){c++;at=(x+','+(Hh-1-y))}}}out.push(n+' D'+D+': '+(c/12).toFixed(1)+' per frame'+(at?' e.g. '+at:''))}console.log('stray pixels',out.join(' | '))}
 }

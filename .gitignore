@@ -2,3 +2,5 @@ node_modules/
 shots/
 tools/.lab_*.html
 tools/hlsl/
+tools/.standin.wav
+tools/.lab_*
