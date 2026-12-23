@@ -21,7 +21,7 @@ const CH=[
  {name:'thumb', o:[4.6,3.4,1.6],  d:nrm([.60,.75,.28]),pad:[-.86,0,.50],L:[12.0,9.3,7.4],k:1.0}];
 // cross-section profiles over joint coordinate v: 0 first joint, 1, 2 the other joints, 3 the tip.  [v, half width, dorsal half depth, palmar half depth]
 // bones are waisted between swollen joints, backs are flat, pads are full, the last bone tapers to a fine tip
-const PF=[[-.3,2.2,2.0,2.1],[0,2.34,2.18,2.2],[.25,2.12,1.86,2.34],[.55,1.83,1.54,2.18],[.80,1.85,1.65,1.84],[1,1.97,1.84,1.68],[1.16,1.87,1.68,1.72],[1.50,1.61,1.36,1.86],[1.82,1.60,1.37,1.56],[2,1.67,1.42,1.47],[2.15,1.60,1.31,1.56],[2.40,1.50,1.14,1.80],[2.60,1.36,1.0,1.62],[3,1.1,.8,1.2]];
+const PF=[[-.3,2.2,2.0,2.1],[0,2.34,2.18,2.2],[.25,2.12,1.86,2.34],[.55,1.83,1.54,2.18],[.80,1.85,1.65,1.84],[1,1.97,1.84,1.68],[1.16,1.85,1.67,1.70],[1.50,1.56,1.33,1.82],[1.82,1.54,1.33,1.52],[2,1.60,1.37,1.42],[2.15,1.53,1.26,1.50],[2.40,1.42,1.09,1.72],[2.60,1.28,.96,1.55],[3,1.0,.75,1.1]];
 const PT=[[-.3,2.3,2.0,2.5],[0,2.6,2.1,2.9],[.5,2.5,2.05,3.1],[.85,2.28,1.98,2.45],[1,2.32,2.10,2.12],[1.15,2.14,1.90,2.05],[1.5,1.78,1.50,2.06],[1.84,1.90,1.60,1.66],[2,2.03,1.68,1.60],[2.18,2.0,1.54,1.78],[2.45,1.86,1.34,2.05],[2.65,1.62,1.14,1.80],[3,1.25,.9,1.3]];
 const CAP=3.25,NP=512,UPT=.34; // UPT: how far the last bone bends back toward the nail
 const crom=(P,x,c)=>{let i=1;while(i<P.length-1&&P[i][0]<x)i++;const a=P[Math.max(i-2,0)],b=P[i-1],q=P[i],d=P[Math.min(i+1,P.length-1)],h=q[0]-b[0],t=cl((x-b[0])/h),m0=(q[c]-a[c])/((q[0]-a[0])||1)*h,m1=(d[c]-b[c])/((d[0]-b[0])||1)*h,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*b[c]+(t3-2*t2+t)*m0+(-2*t3+3*t2)*q[c]+(t3-t2)*m1};
@@ -29,7 +29,7 @@ for(const c of CH){c.th=c.name=='thumb';c.Y=nrm(c.d);const z=c.pad;c.Z=nrm(add(z
  const P=c.th?PT:PF,v2u=v=>v<1?v*c.L[0]:v<2?c.J[1]+(v-1)*c.L[1]:c.J[2]+(v-2)*c.L[2],u2v=u=>u<c.J[1]?u/c.L[0]:u<c.J[2]?1+(u-c.J[1])/c.L[1]:2+(u-c.J[2])/c.L[2];c.v2u=v2u;
  c.u0=-.3*c.L[0];c.tab=[1,2,3].map(k=>{const t=new Float64Array(NP+1);for(let i=0;i<=NP;i++)t[i]=crom(P,u2v(mix(c.u0,c.T,i/NP)),k)*c.k;return t});
  // the nail: a curved sheet. u from uR (root) to uF (free tip); height above the axis h(u); radius across rc; half width w0
- const n=c.nail={uR:c.J[2]+c.L[2]*(c.th?.27:.25),w0:(c.th?1.42:1.18)*c.k,rc:(c.th?1.92:1.50)*c.k};n.uF=c.T+(c.th?.50:.56)*c.k;const hd=c.prof=(k,u)=>{const x=cl((u-c.u0)/(c.T-c.u0))*NP,i=Math.min(x|0,NP-1);return mix(c.tab[k][i],c.tab[k][i+1],x-i)};
+ const n=c.nail={uR:c.J[2]+c.L[2]*(c.th?.27:.25),w0:(c.th?1.42:1.13)*c.k,rc:(c.th?1.92:1.50)*c.k};n.uF=c.T+(c.th?.50:.56)*c.k;const hd=c.prof=(k,u)=>{const x=cl((u-c.u0)/(c.T-c.u0))*NP,i=Math.min(x|0,NP-1);return mix(c.tab[k][i],c.tab[k][i+1],x-i)};
  n.h0=hd(1,n.uR)-.10*c.k;n.h1=.96*c.k*(c.th?1.10:1);n.h2=.80*c.k*(c.th?1.10:1);} // heights at the root, at the fingertip and at the free edge
 const nailH=(n,T,u)=>{const L=n.uF-n.uR,b=(u-n.uR)/L,m=(T-n.uR)/L;return n.h0*(b-m)*(b-1)/m+n.h1*b*(b-1)/(m*(m-1))+n.h2*b*(b-m)/(1-m)};
 const nailW=(n,u)=>{const b=(u-n.uR)/(n.uF-n.uR);if(b<=0||b>=1)return 0;const r=1-Math.min(b/.27,1),e=Math.max(0,(b-.50)/.50);return n.w0*Math.sqrt(1-Math.pow(r,2.3))*(1+.04*ss(.1,.5,b))*Math.pow(Math.max(0,1-Math.pow(e,2.3)),.53)};
@@ -47,14 +47,14 @@ const groove=(x,w)=>{x/=w;return x*x>9?0:Math.exp(-x*x)};
 // The stack in a finger's own frame: sheets are shallow cups, open toward the tip. Creases follow the same cups, so sheets run along a fold and never across it.
 const cup=(c,z)=>.30*(Math.sqrt(z*z+.5)-.7),bendU=(c,u)=>{const a=cl((u-c.J[2]-.8)/(c.T-c.J[2]-.8),0,1.3);return UPT*c.k*a*a};
 // folds on the pad side: [centre along the finger, depth, half width]
-for(const c of CH){const k=c.k;c.folds=(c.th?[[c.J[2]+.12,.17,.50],[c.J[2]-.92,.09,.42],[c.J[1]+.1,.13,.60]]:[[c.J[1]+.42,.17,.46],[c.J[1]-.48,.15,.46],[c.J[2]+.02,.18,.48],[c.L[0]*.47,.13,.52]]).map(([u,d,w])=>[u+cup(c,c.prof(2,u)),d*k,w*Math.sqrt(k)])}
+for(const c of CH){const k=c.k;c.folds=(c.th?[[c.J[2]+.12,.17,.50],[c.J[2]-.92,.09,.42],[c.J[1]+.1,.13,.60]]:[[c.J[1]+.42,.19,.44],[c.J[1]-.50,.12,.42],[c.J[2]+.02,.20,.46],[c.L[0]*.47,.13,.52]]).map(([u,d,w])=>[u+cup(c,c.prof(2,u)),d*k,w*Math.sqrt(k)])}
 function finger(c,p0,p1,p2){const x0=p0-c.o[0],y0=p1-c.o[1],z0=p2-c.o[2],u=x0*c.Y[0]+y0*c.Y[1]+z0*c.Y[2],x=x0*c.X[0]+y0*c.X[1]+z0*c.X[2],z=x0*c.Z[0]+y0*c.Z[1]+z0*c.Z[2];
  const w=u<0?u:u>c.T?u-c.T:0,far=Math.sqrt(x*x+z*z+w*w)-3.6;if(far>2.5)return far; // well outside: a safe bound
  let d=tube(c,x,u,z+bendU(c,u));const pal=ss(-.9,.9,z);
  if(pal>0){const q=u+cup(c,z);let g=0;for(const[u1,dp,wd]of c.folds)g+=dp*groove(q-u1,wd);d+=g*pal}
  // the nail is seated in the finger: the skin swells into a lip round its outline, then drops to the plate. Toward the free edge the lip dies away and the plate stands clear
  const n=c.nail;if(z<.9&&u>n.uR-1.6&&u<n.uF+.6){const k=c.k,sd=n.sd(x,u),b=(u-n.uR)/(n.uF-n.uR),on=ss(.80,.42,b)*ss(.9,-.1,z),e=(sd-.24*k)/(.34*k);d-=.15*k*Math.exp(-e*e)*on;
-  if(sd<.4&&u<n.uF){const up=nailZ(n,c.T,cl(x,-n.rc*.97,n.rc*.97),u)+.03*k-z;d=smax(d,Math.min(up,-sd*.95),.13*k)}}
+  if(sd<.4&&u<n.uF){const up=nailZ(n,c.T,cl(x,-n.rc*.97,n.rc*.97),u)+.045*k-z;d=smax(d,Math.min(up,(.06*k-sd)*.95),.10*k)}}
  return d}
 // flattened round cone between two points: ra, rb radii in the wide direction, f = thickness ratio along axis n
 function cone(p,a,b,ra,rb,n,f){const pa=sub(p,a),ba=sub(b,a),h=cl(dot(pa,ba)/dot(ba,ba)),q=add(pa,ba,-h),r=mix(ra,rb,h),z=dot(q,n);const k=Math.sqrt(Math.max(1e-9,dot(q,q)-z*z+z*z/(f*f))),g=Math.sqrt(Math.max(1e-9,dot(q,q)-z*z+z*z/(f*f*f*f)));return k*(k-r)/g}
@@ -95,7 +95,7 @@ function sdf(x,y,z){tmp[0]=x;tmp[1]=y;tmp[2]=z;const p=tmp;
   for(const w of WEBS){d=smin(d,cone(p,w[0],w[1],1.15,1.15,Zv,1),1.5);d=smin(d,cone(p,w[2],w[3],1.35,1.9,Zv,1),1.4)}
   if(z>-1&&y<23&&y>-3){const g=creaseAt(x,y);if(g>0)d+=g*ss(-.2,1.4,z)}
   // tendon furrows on the back of the hand, very slight
-  if(z<.5&&y>5){let g=0;for(let i=0;i<4;i++){const T=TEN[i],t=cl((y-T.a[1])/(T.b[1]-T.a[1]),0,1.25),dx=x-mix(T.a[0],T.b[0],t);g+=-.30*Math.exp(-dx*dx/.62)*ss(5,12,y)*ss(23.5,19.5,y)-T.k*Math.exp(-(dx*dx/3.0+(y-T.b[1]+.4)**2/5.0))}
+  if(z<.5&&y>5){let g=0;for(let i=0;i<4;i++){const T=TEN[i],t=cl((y-T.a[1])/(T.b[1]-T.a[1]),0,1.25),dx=x-mix(T.a[0],T.b[0],t);g+=-.24*Math.exp(-dx*dx/.95)*ss(5,12,y)*ss(23.5,19.5,y)-T.k*Math.exp(-(dx*dx/3.0+(y-T.b[1]+.4)**2/5.0))}
    for(let i=0;i<3;i++){const T=TEN[i],R=TEN[i+1],t=cl((y-4)/(T.b[1]-4),0,1.2),m=mix((T.a[0]+R.a[0])/2,(T.b[0]+R.b[0])/2,t),dx=x-m;g+=.42*Math.exp(-dx*dx/1.3)*ss(9,17.5,y)*ss(25,20.5,y)}
    d+=g*ss(.3,-1.6,z)}
   // the hollow of the palm
@@ -207,6 +207,8 @@ const S=new Float64Array(V);{const D=new Array(V);
  let a=1e9,B=-1e9;for(const x of S){a=Math.min(a,x);B=Math.max(B,x)}log('strata cg',it,'range',a.toFixed(1),B.toFixed(1))}
 // folds: where the terraces get deeper (the creases of joints, palm and web), from the cavity of the field
 const FO=new Float64Array(V);for(let i=0;i<V;i++){const p=P[i];let g=0;if(p[2]>0&&p[1]<23&&own[i]!=4)g=creaseAt(p[0],p[1])*2.2*ss(0,1.5,p[2]);for(let f=0;f<5;f++)if(own[i]==f){const c=CH[f],[x,u,z]=LOC[f][i],s=u+cup(c,z);for(const[u1,d,w]of c.folds)g=Math.max(g,Math.min(1,d/c.k*5.6)*Math.exp(-(((s-u1)/(w*1.45))**2))*ss(-1.0,.5,z));if(z<0)for(const j of[c.J[1],c.J[2]])g=Math.max(g,.45*Math.exp(-(((u-j)/1.0)**2))*ss(-.5,-1.4,z))}FO[i]=cl(g)}
+// distance from the outline of the nail, for the sheets that frame it: 0 at the groove, 1 from .8 k outward
+const ND=new Float64Array(V).fill(1);for(let i=0;i<V;i++)for(let f=0;f<5;f++){if(own[i]!=f)continue;const c=CH[f],n=c.nail,[x,u,z]=LOC[f][i];if(z<.9&&u>n.uR-1.2&&u<n.uF+.6){const b=(u-n.uR)/(n.uF-n.uR);const dz=Math.max(0,z-nailZ(n,c.T,cl(x,-n.rc*.97,n.rc*.97),u)-.30*c.k);ND[i]=Math.min(1,Math.hypot(Math.max(0,n.sd(x,u)),dz)/(.8*c.k)/Math.max(.02,1-ss(.30,.74,b)))}}
 // the pad of each finger, for attaching things: rest height of the skin above the bone and how it is skinned, in 65 steps from the first joint to the tip
 const near1=p=>{let b=0,m=1e9;for(let i=0;i<V;i++){const q=P[i],d=(q[0]-p[0])**2+(q[1]-p[1])**2+(q[2]-p[2])**2;if(d<m){m=d;b=i}}let s=0,o=[0,0,0,0,0,0];for(const j of[b,...NBA[b]]){const w=1/(.004+(P[j][0]-p[0])**2+(P[j][1]-p[1])**2+(P[j][2]-p[2])**2);s+=w;for(let f=0;f<5;f++)o[f]+=w*WF[f][j];o[5]+=w*AR[j]}return o.map(x=>x/s)};
 for(const c of CH){c.skin=[];for(let i=0;i<=64;i++){const u=c.T*Math.min(i/64,.9995),a=add(c.o,c.Y,u),f=z=>{const p=add(a,c.Z,z);return sdf(p[0],p[1],p[2])};let z=0,l=0,h=0;const st=.05;if(f(-bendU(c,u))<0){z=-bendU(c,u);while(f(z)<0&&z<9)z+=st;l=z-st;h=z;for(let k=0;k<18;k++){const m=(l+h)/2;f(m)<0?l=m:h=m}z=(l+h)/2}else z=-bendU(c,u);
@@ -229,7 +231,7 @@ const NV=inv.length,bmin=[1e9,1e9,1e9],bmax=[-1e9,-1e9,-1e9];for(const p of P)fo
 let smin0=1e9,smax0=-1e9;for(const x of S){smin0=Math.min(smin0,x);smax0=Math.max(smax0,x)}
 // smooth 16-bit streams are predicted from the previous vertex that shares the triangle (here simply the last), zigzagged and split into byte planes
 const st16=f=>{const a=new Uint8Array(NV*2);let p=0;for(let i=0;i<NV;i++){const q=Math.round(cl(f(inv[i]))*65535),d=(q-p)<<16>>16,z=(d<<1^d>>31)&65535;a[i]=z&255;a[NV+i]=z>>8;p=q}return a},st8=f=>{const a=new Uint8Array(NV);let p=0;for(let i=0;i<NV;i++){const q=Math.round(cl(f(inv[i]))*255);a[i]=(q-p)&255;p=q}return a},raw=f=>{const a=new Uint8Array(NV);for(let i=0;i<NV;i++)a[i]=f(inv[i]);return a};
-const streams=[['px',st16(i=>(P[i][0]-bmin[0])/ext)],['py',st16(i=>(P[i][1]-bmin[1])/ext)],['pz',st16(i=>(P[i][2]-bmin[2])/ext)],['s',st16(i=>(S[i]-smin0)/(smax0-smin0))],['w',st16(i=>W1[i])],['be',st16(i=>BE[i])],['ar',st8(i=>AR[i])],['ao',st8(i=>AO[i])],['fo',st8(i=>FO[i])],['ba',raw(i=>BA[i])],['bb',raw(i=>BB[i])],['code',Uint8Array.from(code)],['extra',Uint8Array.from(extra)]];
+const streams=[['px',st16(i=>(P[i][0]-bmin[0])/ext)],['py',st16(i=>(P[i][1]-bmin[1])/ext)],['pz',st16(i=>(P[i][2]-bmin[2])/ext)],['s',st16(i=>(S[i]-smin0)/(smax0-smin0))],['w',st16(i=>W1[i])],['be',st16(i=>BE[i])],['ar',st8(i=>AR[i])],['ao',st8(i=>AO[i])],['fo',st8(i=>FO[i])],['nd',st16(i=>ND[i])],['ba',raw(i=>BA[i])],['bb',raw(i=>BB[i])],['code',Uint8Array.from(code)],['extra',Uint8Array.from(extra)]];
 const r4=x=>Array.isArray(x)?x.map(r4):typeof x=='number'?+x.toFixed(4):x;
 const head={V:NV,F,bmin:r4(bmin),ext,s:[smin0,smax0],streams:streams.map(([n,a])=>[n,a.length]),
  chains:CH.map(c=>({name:c.name,o:r4(c.o),X:r4(c.X),Y:r4(c.Y),Z:r4(c.Z),J:r4(c.J),T:r4(c.T),k:c.k,nail:Object.fromEntries(Object.entries(c.nail).map(([k,v])=>[k,r4(v)])),folds:c.folds.map(r4),skin:c.skin.map(r4)}))};

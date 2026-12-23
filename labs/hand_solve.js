@@ -1,0 +1,6 @@
+// uses: 13_hand.js
+// Finds the pinch: thumb and index pads .06 units apart with opposite normals, staying close to the pose as drawn. Prints the angles in degrees.
+async function lab(shoot){hand.init();const p0=hand.POSES.pinch.slice(),V=[2,3,4,5,6,7,8,9,10],D=180/Math.PI,W=[2,2,20,2,2,3,3,2,2];
+ const cost=p=>{const a=hand.frame(p,'index',hand.PINCH[0]),b=hand.frame(p,'thumb',hand.PINCH[1]),d=sub(b.p,a.p),g=dot(d,a.n),s=add(d,a.n,-g);let c=40*((g-.06)**2+dot(s,s))+8*(1+dot(a.n,b.n));V.forEach((v,i)=>c+=W[i]*(p[v]-p0[v])**2);return c};
+ let p=p0.slice(),c=cost(p),st=.2;console.log('start',c.toFixed(3));for(let k=0;k<4000&&st>1e-5;k++){let best=null;for(const v of V)for(const s of[-1,1]){const q=p.slice();q[v]+=s*st;const e=cost(q);if(e<c){c=e;best=q}}for(let r=0;r<30;r++){const q=p.slice();for(const v of V)q[v]+=(Math.random()-.5)*st*1.4;const e=cost(q);if(e<c){c=e;best=q}}if(best)p=best;else st*=.7}
+ const a=hand.frame(p,'index',hand.PINCH[0]),b=hand.frame(p,'thumb',hand.PINCH[1]);console.log('end',c.toFixed(4),'gap',dot(sub(b.p,a.p),a.n).toFixed(3),'slip',len(sub(b.p,a.p)).toFixed(3),'normals',dot(a.n,b.n).toFixed(3),'tips',dot(a.t,b.t).toFixed(3));console.log('deg',p.map(x=>(x*D).toFixed(1)).join(', '))}
