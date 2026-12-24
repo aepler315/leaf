@@ -7,9 +7,10 @@
 // Everything returned by point / pinchPoint / frame is in hand units for the RIGHT hand; for a mirrored (left) hand negate x, then apply M.
 // draw: M = hand units -> camera-relative world units (uniform scale, normally 1000; the hand is mirrored inside, before M).
 //  tint 0 = black and oxblood stone with hairline edges, 1 = as pale as she gets. reveal 0 = not drawn, 0..0.5 the finger shafts come out of the dark, 0.4..1 the palm, nails and arm.
-//  sleeve 'none' (default): the bare forearm runs to y=-14 and comes apart into loose sheets by y=-19, ready to go into a sleeve drawn by someone else.
+//  sleeve 'none' (default): the bare forearm runs to y=-13 and comes apart into loose sheets by y=-20, ready to go into a sleeve drawn by someone else.
 //         'cuff': a short pleated cuff, y -6..-14. 'full': a long bell of pleats that thin out into ribbons by y=-34.
 // Mesh and skin weights come from tools/bake_hand.mjs; the nails, the loose sheets and the sleeves are built here. Needs CULL_FACE off.
+// Two copies of the mesh: seen whole (tris) and close (trisNear, with the ledges of the folds cut into it); draw picks one by distance.
 // The folds of the joints are quarried: the groove of the bake is cut into four ledges a side that run with the sheets. r: place across a fold in half widths, A: its depth in hand units.
 const HAND_FOLD=`
 const vec4 fB=vec4(.24,.54,.84,1.14),fM=vec4(.16,.25,.27,.32);const float fE=.035; // where the steps are, their share of the depth, half their width
@@ -31,7 +32,7 @@ void main(){int a=int(aB.x+.5),b=int(aB.y+.5);vec3 p,n,g;chain(a,aB.z,p,n,g);
  if(aU.w>0.){vec4 q=qp(uW,aU.w);p+=qr(q,aP)-aP;n=qr(q,n);g=qr(q,g);}
  n=normalize(n);if(aS.w<.5&&aU.z>0.)p+=n*uTer*aU.z*fOut(aU.y);
  // fingers shade and shadow each other: every bone is a capsule, tested once per vertex
- float sh=1.,oc=1.;if(aS.w<1.5){vec3 o=p+n*.12;for(int i=0;i<21;i++){vec3 A=uC[i*2].xyz,B=uC[i*2+1].xyz-A;float r=uC[i*2].w,bb=dot(B,B);vec3 w=o-A;float h=clamp(dot(w,B)/bb,0.,1.);vec3 d=B*h-w;float l=length(d),cl=l-r,near=smoothstep(.25,1.6,cl);
+ float sh=1.,oc=1.;if(aS.w<2.5){vec3 o=p+n*.12;for(int i=0;i<21;i++){vec3 A=uC[i*2].xyz,B=uC[i*2+1].xyz-A;float r=uC[i*2].w,bb=dot(B,B);vec3 w=o-A;float h=clamp(dot(w,B)/bb,0.,1.);vec3 d=B*h-w;float l=length(d),cl=l-r,near=smoothstep(.25,1.6,cl);
    oc*=1.-.62*near*max(0.,dot(n,d)/l+.15)*r*r/(l*l);
    // closest approach of the light ray to the bone
    float e=dot(uL,B),f=dot(uL,w),k=dot(B,w),dn=bb-e*e,s=dn>1e-4?clamp((k-e*f)/dn,0.,1.):0.;float t=max(0.,e*s-f);s=clamp((k+t*e)/bb,0.,1.);t=max(0.,e*s-f);
@@ -65,7 +66,7 @@ void main(){float D=length(vP),part=vS.w;vec3 v=-vP/D,n=normalize(vN),c;float ao
   float s=-vS.x,U=uSc/(D*uPix),R=max(res.y/720.,.7),lu=log2(U/R),slv=step(2.5,part),near=smoothstep(4.5,8.5,lu),en=smoothstep(6.4,4.6,lu)*(1.-slv),fo=vS.z*(1.-slv); // U: pixels per hand unit
   vec3 g=-vG/(uSc*uSc);g-=n*dot(n,g);float gl=max(length(g),2e-4/uSc);vec3 t=g/gl;
   // seen whole, a deep fold would ring the finger like a doll's joint: half of it is lit away
-  if(slv<.5&&vU.z>0.){float e=exp(-vU.y*vU.y)*en*step(abs(vU.y),2.5);n=normalize(n-t*(vU.y*e*vU.z*2.6));ao=mix(ao,1.,.5*e*smoothstep(0.,.15,vU.z));ln=dot(n,key.xyz);k0=clamp((ln+keyC.w)/(1.+keyC.w),0.,1.)*sh;}
+  if(slv<.5&&vU.z>0.){float e=exp(-vU.y*vU.y)*en*step(abs(vU.y),2.5);n=normalize(n-t*(vU.y*e*vU.z*2.0));ao=mix(ao,1.,.5*e*smoothstep(0.,.15,vU.z));ln=dot(n,key.xyz);k0=clamp((ln+keyC.w)/(1.+keyC.w),0.,1.)*sh;}
   float nv=dot(n,v),tv=dot(t,v)/max(nv,.03),fw=gl*D*uPix*sqrt(1.+tv*tv),fa=length(vec2(dFdx(s),dFdy(s)));fw=clamp(fw,fa*.75,fa*1.5+1e-9);float sn=tv/sqrt(1.+tv*tv),lt=dot(t,key.xyz);
   // round a nail the last few sheets lie parallel to it and frame it: there the stack is counted outward from the groove
   float fd=vU.x,fw2=length(vec2(dFdx(fd),dFdy(fd)))+1e-5,fr=slv>.5?0.:1.-smoothstep(.36-fw2,.36+fw2,fd);if(fd<.36&&slv<.5){s=-fd*1.1;fw=fw2*1.1;sn=0.;lt=0.;gl=1./uSc;}
@@ -87,7 +88,7 @@ void main(){float D=length(vP),part=vS.w;vec3 v=-vP/D,n=normalize(vN),c;float ao
   if(slv<.5)q=mix(vec3(C*.5,1.,0.),q,smoothstep(.06,.30,gl*uSc));
   if(slv<.5){float gr=smoothstep(.15,.19,fd),ed=(1.-smoothstep(.006+fw2*.1,.006+fw2*.9,abs(fd-.36)))*smoothstep(5.,2.5,fw2*U*.8);q=mix(vec3(0.,mix(.35,.7,en),-.4),q,gr);q.x=max(q.x,ed*.9);tone*=1.-fr;ao*=mix(mix(.22,.55,en),1.,smoothstep(.02,.20,fd));}
   vec3 tr=mix(OX*mix(1.1,1.5,uTint),BK*1.4,clamp(tone*1.2,0.,1.)*mix(1.,.6,uTint))*(1.+.42*q.z);
-  vec3 te=mix(BK*1.7,OX*1.25,smoothstep(.02,.50,k));te=mix(te,vec3(.50,.145,.095),k*k*mix(.22,1.,uTint))*(1.+.10*q.z)*mix(.45,1.,side);tr=mix(tr,te,en)*(1.-.30*fo*(1.-.8*en));
+  vec3 te=mix(BK*1.7,OX*1.25,smoothstep(.02,.50,k));te=mix(te,vec3(.50,.145,.095),k*k*mix(.22,1.,uTint))*(1.+.10*q.z)*mix(.45,1.,side)*mix(.84,1.,uTint);tr=mix(tr,te,en)*(1.-.30*fo*(1.-.8*en));
   if(slv>.5){tr=mix(CR*1.1,BK,clamp(tone*1.3,0.,1.));ao*=mix(.25,1.,vU.z);if(part>3.5)ao*=.3;}
   vec3 nt=normalize(mix(n-t*de*.8*be,nst,st)),ne=normalize(t*.8+n*.6);
   c=lits(tr,nt,vP,ao,sh)*q.y+CR*mix(.25,.42,en)*ao*mix(1.,smoothstep(-.1,.5,nv),en)+OX*.55*st*ao;
@@ -206,7 +207,7 @@ const hand=(()=>{const deg=(...a)=>a.map(x=>x*Math.PI/180);
  const api={
   init(){const d=decode(ASSET[typeof HAND_DEV=='string'?HAND_DEV:'hand']);for(let f=0;f<5;f++){const c=ch[f];for(let k=0;k<3;k++){jr[1+f*3+k]=add(c.o,c.Y,c.J[k]);JR.set([...jr[1+f*3+k],c.J[k]],(f*3+k)*4)}jp[1+f*3]=jr[1+f*3].slice();AY.set([...c.Y,c.k],f*4);AZ.set([...c.Z,0],f*4)}
    m=build(folds(d));api.tris=d.idx.length/3;
-   const w=(part,y,fo)=>part>1.5||y<-13?9:part>.5?.2:y>9?(fo>.25?.125:.30):.50,e=terrace(folds(refine(refine(d,w),w)));m2=build(e);api.trisNear=e.idx.length/3;slv={cuff:build(addSheets(null,bell(-14.2,8.6,0))),full:build(addSheets(null,bell(-34,17,-15)))};P=prog('hand',HAND_VS,HAND_FS)},
+   const w=(part,y,fo)=>part>1.5||y<-13?9:part>.5?.2:y>9?(fo>.25?.135:.32):.52,e=terrace(folds(refine(refine(d,w),w)));m2=build(e);api.trisNear=e.idx.length/3;slv={cuff:build(addSheets(null,bell(-14.2,8.6,0))),full:build(addSheets(null,bell(-34,17,-15)))};P=prog('hand',HAND_VS,HAND_FS)},
   POSES:{
    //      wrist    thumb: flex spread roll mid tip   index: flex spread 2nd 3rd   middle          ring            little
    flat:   deg(0,0,     0,0,0,0,0,           0,0,0,0,      0,0,0,0,       0,0,0,0,       0,0,0,0),
