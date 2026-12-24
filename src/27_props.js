@@ -94,11 +94,11 @@ const LCV=`layout(location=0) in vec3 g;layout(location=1) in vec3 n;layout(loca
 out vec3 P;out vec3 N;out vec3 q;flat out vec3 l;out vec3 X;flat out vec4 f;void main(){vec3 G=g,M=n;float sp=i3.w-1.;if(i3.w>1.&&i3.w<1.9&&i0.w<3.5){float a=turn*sp*(i2.w<.5?-1.:1.),c=cos(a),s=sin(a);G.xy=mat2(c,s,-s,c)*G.xy;M.xy=mat2(c,s,-s,c)*M.xy;}
  X=i0.xyz+i1.xyz*G.x+i2.xyz*G.y+i3.xyz*G.z;P=X+up-eye;vec3 s=vec3(length(i1.xyz),length(i2.xyz),length(i3.xyz));N=i1.xyz*M.x/(s.x*s.x)+i2.xyz*M.y/(s.y*s.y)+i3.xyz*M.z/(s.z*s.z);q=g*s;l=n;f=vec4(i0.w,i1.w,i2.w,i3.w);gl_Position=PV*vec4(P,1.);}`;
 // f: kind (0 oxblood, 1 cream, 2 black, 3 lamplit, 4 5 tower with windows), stripe width, seed, extra
-const LCF=`in vec3 P;in vec3 N;in vec3 q;flat in vec3 l;in vec3 X;flat in vec4 f;out vec4 o;uniform sampler2D tone,shade;uniform mat4 LPV;uniform vec3 LE;uniform vec4 st; // st: the lightning now; how light the hall is before it; how whole the two places are
+const LCF=`in vec3 P;in vec3 N;in vec3 q;flat in vec3 l;in vec3 X;flat in vec4 f;out vec4 o;uniform sampler2D tone,shade;uniform mat4 LPV;uniform vec3 LE;uniform vec4 st; // st: the lightning now; how light the hall is before it; how near V we are; how whole the two places are where something does stand in them
 float hole=0.,edge=0.;
 float tn(vec3 w){vec2 u=w.xy/max(1.,-w.z);return textureLod(tone,u/vec2(3.,1.8)+.5,0.).r;}
 // is this point of the far end, seen from V, in one of the two places that take no light
-void holes(vec3 w){if(-w.z<250.)return;vec2 u=w.xy/-w.z;if(abs(u.x)>1.5||abs(u.y)>.9)return;float g=(textureLod(tone,u/vec2(3.,1.8)+.5,0.).g-.5)*.4;hole=smoothstep(-.002,.002,g)*st.z;edge=smoothstep(-.10,-.01,g)*st.z;}
+void holes(vec3 w){if(-w.z<250.)return;vec2 u=w.xy/-w.z;if(abs(u.x)>1.5||abs(u.y)>.9)return;float g=(textureLod(tone,u/vec2(3.,1.8)+.5,0.).g-.5)*.4;hole=smoothstep(-.002,.002,g)*st.w;edge=smoothstep(-.10,-.01,g)*st.z;}
 const vec3 SL=vec3(-.5503,.5503,.6289);
 float open(vec3 w,vec3 n){vec4 s=LPV*vec4(w+n*.5-LE,1.);vec3 q=s.xyz/s.w*.5+.5;if(s.w<=0.||any(greaterThan(abs(q.xy-.5),vec2(.499))))return 1.;float k=0.;for(int i=0;i<4;i++)k+=step(q.z-.0002,textureLod(shade,q.xy+(vec2(float(i&1),float(i>>1))-.5)*.0004,0.).r);return k*.25;}
 void main(){vec3 a=abs(l),nn=normalize(N);vec3 k,al=vec3(0.);holes(X);
@@ -157,5 +157,5 @@ const draw=(m,e,beats)=>{use(e,beats);for(const x of m)x.draw()};
 // the shutter: 0 up .. 1 down
 const leaf=(e,k)=>{if(k<=0)return;use(e,0).v3('up',[0,(1-k)*15.4,0]);G.leaf.draw();G.P.v3('up',[0,0,0])};
 // z: the lightning; dim: how light the place is without it
-const hall=(e,q,z=0,dim=1)=>{ST[0]=z;ST[1]=dim;ST[2]=1-ss(12,42,len(e));draw(G.hall,e,q);G.side.draw();ST[0]=0;ST[1]=1;ST[2]=0};
+const hall=(e,q,z=0,dim=1)=>{ST[0]=z;ST[1]=dim;ST[2]=ST[3]=1-ss(12,42,len(e));draw(G.hall,e,q);G.side.draw();ST[0]=0;ST[1]=1;ST[2]=ST[3]=0};
 return{init,light,skin,reach,GATE,DOOR,hall,gate:(e,q)=>draw(G.gate,e,q),door:(e,k)=>{draw(G.door,e,0);leaf(e,k)}}})();

@@ -17,10 +17,11 @@ const sight=({T,holes,low,up,vault})=>{
  const bot=u=>in_(u,()=>{const r=cell(u),h=(r[1]-r[0])/2,x=(u-r[0])/h-1;return Math.min(top(u),crown(r)-(vault?h*.9*(1-Math.sqrt(Math.max(0,1-x*x))):0))},T(u));
  const dark=(u,v)=>{let d=9;const i=v<top(u)&&v>bot(u);for(const du of[-.05,-.03,-.015,-.006,0,.006,.015,.03,.05]){const U=u+du,t=top(U),b=bot(U);if(i)d=Math.min(d,Math.hypot(du,Math.max(0,Math.min(t-v,v-b))));else if(t-b>.004)d=Math.min(d,Math.hypot(du,Math.max(0,v-t,b-v)))}return i?d:-d};
  const tone=(u,v)=>{const d=Math.max(0,-dark(u,v)),L=cl(.22+.78*Math.exp(-Math.pow(d/.24,1.4))),e=v>=(top(u)+botS(u))/2?T(u):botS(u),b=.5+.5*Math.cos((v-e*Math.exp(-Math.abs(v-e)/.3))*TAU/.07);return cl(L*(.35+.65*ss(.25,.75,b)))};
- return{T,hem,up,top,bot,botS,dark,tone,low,crown}};
+ const clear=(u,w)=>{let m=9;for(let k=-1;k<=1.01;k+=.125){const x=u+k*w;if(top(x)-bot(x)>.002)m=Math.min(m,bot(x)-.008)}return m};   // how high a thing w wide may stand there
+ return{T,hem,clear,up,top,bot,botS,dark,tone,low,crown}};
 const C1=-.15,C2=.17;                                         // where the two places come nearest to each other: never the middle of the picture
 const S1=sight({T:u=>-.100+(u<C1?.46:.40)*sq(u-C1,.035),holes:[{a:C1-.075,b:-.86,h:.165,k:.74},{a:C1+.080,b:.80,h:.200,k:.70}],low:cuts(-2.4,1.5,.045,.075,.034,.7),vault:true});
-const S2=sight({T:u=>-.085+(u<C2?.40:.50)*sq(u-C2,.02),holes:[{a:C2-.085,b:-.74,h:.205,k:.70},{a:C2+.075,b:.86,h:.165,k:.76}],low:cuts(-1.5,2.3,.026,.060,.055,1.9),up:cuts(-1.5,2.3,.020,.030,.014,4.1)});
+const S2=sight({T:u=>-.085+(u<C2?.40:.50)*sq(u-C2,.02),holes:[{a:C2-.085,b:-.74,h:.205,k:.70},{a:C2+.075,b:.86,h:.165,k:.76}],low:cuts(-1.5,2.3,.018,.036,.034,1.9),up:cuts(-1.5,2.3,.010,.011,.007,4.1)});
 // ---- building. L: lists of instances (cubes, wheels, bays, vaults, shafts), each piece marked with the structure it belongs to
 let L=null,gid=0,hue=-1;                                    // hue: one number for all pieces of one long thing, so its stripes run through
 const SW=1.6,put=(k,p,x,y,z,kind,sw,ex=0)=>{const r=[...p,kind,...x,sw,...y,hue<0?R():hue,...z,ex];r.g=gid;L[k].push(r)};
@@ -43,7 +44,7 @@ const level=(A,B,d)=>{let q=A[1]/(B[1]||1e-6);if(!(q>.6&&q<1.7))q=Math.exp(rr(-.
 // a wheel on an axle between two posts, turned by the beat
 const gear_=(u,v,d,r,yaw,k,way)=>{gid++;const p=at(u,v,d),[X,Z]=yawed(yaw),R_=r*d,Y=[0,1,0];put('w',p,mul(X,R_),mul(Y,R_),mul(Z,R_),k,R_*.10,way);beam(add(p,Z,-R_*.24),add(p,Z,R_*.24),R_*.06,R_*.06,1,R_*.1);for(const e of[-1,1]){const q=add(p,Z,R_*.2*e);post(q[0],q[2],GROUND,q[1]+R_*.1,R_*.055,e>0?0:2)}};
 // far towers: the end of the street. Their windows know how light it should be there
-const farTowers=(u0,u1,y)=>{for(let z=560;z<1150;z*=1.24){const W=z*.034;for(let u=u0;u<u1;){const w=W*rr(.7,1.3),x=u*z,t=y(u)*z,h=(t-GROUND)/2;gid++;if(h>0){box([x,GROUND+h,-z-R()*z*.1],[w,0,0],[0,h,0],[0,0,w],R()<.3?5:4,W*.24,2);box([x,t+W*.06,-z-z*.05],[w*1.08,0,0],[0,W*.07,0],[0,0,w+z*.055],1,W*.12)}u+=2*w/z*rr(1.0,1.5)}}};
+const farTowers=(u0,u1,y)=>{for(let z=560;z<1150;z*=1.24){const W=z*.034;for(let u=u0;u<u1;){const w=W*rr(.7,1.3),x=u*z,t=y(u,w*1.1/z)*z,h=(t-GROUND)/2;gid++;if(h>0){box([x,GROUND+h,-z-R()*z*.1],[w,0,0],[0,h,0],[0,0,w],R()<.3?5:4,W*.24,2);box([x,t+W*.06,-z-z*.05],[w*1.08,0,0],[0,W*.07,0],[0,0,w+z*.055],1,W*.12)}u+=2*w/z*rr(1.0,1.5)}}};
 // ---- V1: what is slung
 const SAG=(u,t)=>-.100+t+(u<C1?.46:.40)*(1+.35*t)*sq(u-C1,.035+.95*t);
 function slung(){let t=.004;for(let i=0;t<1.25;i++){const near=t<.09,kind=near?[0,2,1,0][i%4]:pick([0,0,1,1,2]),hw=kind==1?.0045:near?.0085:rr(.006,.012),dm=near?rr(270,430):90*Math.pow(6.5,R());t+=hw;
@@ -63,17 +64,18 @@ function stands(){const door=(u,v,w)=>Math.abs(u+.01)<.25+w&&v<-.20;
  [[.105,330,.0075,.020,1],[.185,235,.009,.026,2],[.29,165,.011,.034,1],[.41,112,.013,.044,2],[.56,78,.014,.055,1]].forEach(([s,d,hw,r,n],k)=>{let u=-1.75+R()*.3;while(u<1.35){const l=rr(.42,.85),a=u,b=Math.min(1.45,u+l),D=d*rr(.82,1.2),y=rr(-.02,.02);u=b+rr(-.10,.09);const A=[a,under(a,s+y)],B=[b,under(b,s+y)];if(D<200&&(door(a,A[1],0)||door(b,B[1],0)||a<-.2&&b>.2))continue;const[p,q]=level(A,B,D);aqueduct(p,q,hw*D,r*D,n,R()<.45?1:0)}});
  for(const[u,v,d,w,c]of[[-.735,.190,200,.018,.0060],[.640,.225,232,.018,.0062],[-.43,-.150,150,.026,.0070],[.92,.02,128,.026,.0068],[.095,-.23,190,.024,.0060],[-.93,.20,120,.030,.0075],[1.06,.24,150,.030,.0075]]){gid++;tower(u*d,-d,GROUND,v*d,w*d,rr(-.7,.7),c*d*1.2,1+(d&1))}
  for(const[u,v,d,r,y,k,w]of[[-.83,-.30,72,.105,.5,1,1.25],[-.44,-.36,104,.060,.2,0,1.5],[.62,-.33,92,.085,-.5,1,1.5],[.90,-.20,120,.060,-.3,0,1.25],[-1.12,.02,150,.07,.6,1,1.5],[.30,-.33,140,.045,-.2,0,1.25]])gear_(u,v,d,r,y,k,w);
- farTowers(-1.9,1.3,u=>Math.abs(u)<1.25?Math.min(S1.T(u)+.02,.4):rr(.1,.6))}
+ farTowers(-1.9,1.3,(u,w)=>Math.min(S1.clear(u,w),Math.abs(u)<1.25?Math.min(S1.T(u)+.02,.4):rr(.1,.6)))}
 // ---- V2: what is let down. A shaft ends at height v and hangs from the roof, which great arches and piers carry
 const ROOF=560;
 function shaft(u,v,d,w,y1,k){gid++;const x=u*d,y=v*d,n=k==8?'c':'s',h=(y1-y)/2,c=w*.42;if(k==8)box([x,y+h,-d],[w,0,0],[0,h,0],[0,0,w],8,c,h);else put('s',[x,y+h,-d],[w,0,0],[0,h,0],[0,0,w],k,w*.5);
- const lv=(q,g,t,kk)=>box([x,y+q*w,-d],[w*g,0,0],[0,w*t,0],[0,0,w*g],kk,w*.4);lv(.07,1.14,.07,1);lv(.62,1.10,.09,0);lv(1.05,1.12,.05,1);for(let j=1;j<5;j++)lv(1+j*5.5,1.10,.10,j%2?1:0)}
-const step2=(u,s)=>S2.T(u)*(1+.25*s)+s;
+ // its collars are level like any others, but their heights are chosen so that from V2 the collars of all the shafts, near and far, run together in long lines
+ LINES.forEach(([s,t,kk])=>{const q=step2(u,s)*d;if(q>y+t*d)box([x,q,-d],[w*1.06,0,0],[0,t*d,0],[0,0,w*1.06],kk,w*.4)});box([x,y+.0035*d,-d],[w*1.05,0,0],[0,.0035*d,0],[0,0,w*1.05],1,w*.4)}
+const step2=(u,s)=>S2.T(u)*(1+.25*s)+s,LINES=[[.022,.0025,1],[.040,.0055,1],[.068,.003,1],[.098,.0065,1],[.135,.003,1],[.175,.008,1],[.225,.0035,1],[.28,.009,1],[.35,.004,1],[.43,.010,1],[.53,.005,1],[.65,.011,1]];
 function letDown(){
  // the edge: far shafts shoulder to shoulder
- for(const r of S2.up){const m=(r[0]+r[1])/2,w=(r[1]-r[0])/2,d=rr(275,520);shaft(m,S2.hem(m)+.001,d,w*d*.985,ROOF,pick([1,0,1,8,5,8]))}
+ for(const r of S2.up){const m=(r[0]+r[1])/2,w=(r[1]-r[0])/2,d=rr(275,520);shaft(m,S2.hem(m)+.001,d,w*d*.985,ROOF,pick([0,0,2,8,0,2]))}
  // nearer ones, each row ending higher: the steps
- [[.085,300,.017],[.17,230,.020],[.27,165,.024],[.39,115,.028],[.53,80,.032]].forEach(([s,d,w0],k)=>{for(let u=-1.6;u<2.2;){const w=w0*rr(.7,1.25),m=u+w,D=d*rr(.8,1.25);if(R()<.62)shaft(m,step2(m,s+rr(-.03,.03)),D,w*D,ROOF,pick([1,0,8,8,2,5]));u+=2*w*rr(1.15,1.9)}});
+ [[.085,300,.017],[.17,230,.020],[.27,165,.024],[.39,115,.028],[.53,80,.032]].forEach(([s,d,w0],k)=>{for(let u=-1.6;u<2.2;){const w=w0*rr(.7,1.25),m=u+w,D=d*rr(.8,1.25);if(R()<.62)shaft(m,step2(m,s+rr(-.03,.03)),D,w*D,ROOF,pick([0,0,8,2,0,2]));u+=2*w*rr(1.15,1.9)}});
  // the arches that carry them
  for(const[d,v,k]of[[430,.66,1],[260,.60,0],[150,.62,1]]){gid++;hue=R();const N=40,X=1.7,p=(a,o)=>at(Math.cos(a)*X*(1+o*.4)+.15,-.55+(v+.55+o)*Math.sin(a),d);for(let i=0;i<N;i++){const a=i/N*Math.PI,b=(i+1.05)/N*Math.PI;beam(p(a,0),p(b,0),d*.035,d*.016,k,d*.012);beam(p(a,-.03),p(b,-.03),d*.028,d*.006,k?0:1,d*.01)}hue=-1}
  for(let i=0;i<9;i++){gid=-1;put('r',[150,ROOF+6,-70-i*62],[900,0,0],[0,6,0],[0,0,5],i%2?0:1,5)}for(let i=0;i<22;i++)put('r',[-640+i*76,ROOF+15,-300],[5,0,0],[0,4,0],[0,0,260],i%2?1:0,5);put('r',[150,ROOF+22,-300],[900,0,0],[0,3,0],[0,0,260],2,8);gid=1e5;
@@ -85,7 +87,7 @@ function rises(){S2.low.forEach((r,i)=>{gid++;const m=(r[0]+r[1])/2,h=(r[1]-r[0]
  for(const[s,d,r,n]of[[.20,210,.030,1],[.33,150,.036,2]])for(let u=-1.5;u<1.7;u+=.8){const A=[u,lo(u,s)],B=[u+.7,lo(u+.7,s)],[p,q]=level(A,B,d*rr(.9,1.1));aqueduct(p,q,.009*d,r*d,n,1)}
  for(const[u,v,d,w]of[[-.66,.23,140,.020],[.760,.20,190,.016],[-.17,-.17,205,.020]]){gid++;tower(u*d,-d,GROUND,v*d,w*d,rr(-.6,.6),w*d*.28,2)}
  for(const[u,v,d,r,y,k,w]of[[.80,-.17,118,.080,-.6,1,1.25],[-.82,-.26,95,.095,.5,1,1.5],[.05,-.40,88,.060,.1,0,1.25],[-.40,-.30,120,.05,.4,0,1.5]])gear_(u,v,d,r,y,k,w);
- farTowers(-1.3,2.1,u=>u<1.0?S2.T(u)+.02:rr(.1,.7))}
+ farTowers(-1.3,2.1,(u,w)=>Math.min(S2.clear(u,w),u<1.0?S2.T(u)+.02:rr(.1,.7)))}
 // ---- where V2 is in the coordinates of V1, which are the city's own; and the way through: [bar, x, y, z]
 const YAW=1.66,V2=[190,30,60],HB2=place(V2,[Math.cos(YAW),0,Math.sin(YAW)],[0,1,0],[-Math.sin(YAW),0,Math.cos(YAW)]);
 const WHEEL=[1250,350,-1124],WR=1600,PASS=[86.5,857,-1127];             // the great wheel, and where we go between two of its spokes
@@ -108,7 +110,7 @@ function init(){if(!D)D=[build(222,[slung,stands],null,S1,()=>{gid=-1;const c=Ma
  G=D.map(d=>({T:tex2D(TW,TH,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,d.t),m:Object.keys(m).filter(k=>d[k].length).map(k=>crowdOf(m[k],d[k])),r:d.r.length?crowdOf(m.c,d.r):null,W:d.W.length?crowdOf(m.w,d.W):null}));for(const g of G)HALL.reach(g,g.m,[-620,620,709],[0,0,-370],.66,400,2900);
  HZ=prog('arch haze',`uniform vec4 ray0,rayx,rayy;out vec3 d;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.;d=ray0.xyz+rayx.xyz*p.x+rayy.xyz*p.y;gl_Position=vec4(p,1.,1.);}`,
 `in vec3 d;out vec4 o;uniform sampler2D tone;uniform vec2 amt;void main(){vec3 v=normalize(d);float x=atan(v.x,-v.z)*5.5,w=fwidth(x),k=1.;if(v.z<0.){vec2 p=v.xy/-v.z;if(abs(p.x)<1.5&&abs(p.y)<.9)k=1.-amt.y*smoothstep(-.004,.0,(textureLod(tone,p/vec2(3.,1.8)+.5,0.).g-.5)*.4);}
- o=vec4(vec3(.40,.29,.20)*amt.x*(1.-.42*strp(x,w))*mix(1.,.45,smoothstep(.0,.9,v.y)),k);}`)}
+ o=vec4(vec3(.40,.29,.20)*amt.x*(1.-.42*strp(x,w))*mix(1.,.45,smoothstep(.0,.9,v.y))*k,k);}`)}
 // ---- one frame. EV: the eye in the city's coordinates; z: the lightning; dim: how light the place is without it; which: bit 1 the first half, 2 the second
 const ST=[0,1,0,0],near=e=>1-ss(12,42,len(e));
 function draw(k,e,q,z,dim,far){ST[0]=z;ST[1]=dim;ST[2]=near(e);HALL.skin(e,q,ST,G[k]);for(const m of G[k].m)m.draw();if(G[k].r)G[k].r.draw();if(far&&G[k].W)G[k].W.draw()}
