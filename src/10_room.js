@@ -7,33 +7,42 @@
 //  variant {body, chairCol:[r,g,b], hide:['chair','table','lamp','plant','picture','clock','rug','window','door','book'], tableRight}
 const ROOM_EYE=[0,1.36,-.35],ROOM_PITCH=.15,ROOM_D=1.4493;
 const ROOM_COM=`
-uniform mat4 M;uniform vec3 uEy;uniform float uF,uCrop,uSt,uPa,uBo,uSw,uLa,uDa,uCh,uTR;uniform vec4 uMX;uniform vec3 uLp;
+uniform mat4 M;uniform vec3 uEy;uniform float uF,uCrop,uSt,uPa,uBo,uSw,uLa,uDa,uCh,uTR,uW;uniform vec4 uMX;uniform vec3 uLp;
 const vec3 RE=vec3(0.,1.36,-.35),RF=vec3(0.,-.1494381,-.9887711),RU=vec3(0.,.9887711,-.1494381);
 const float RD=1.4493,RP=.45,PP=.1172; // page distance; stripe period on the wall and on the page
 `;
 // THE KEY EFFECT: every vertex slides along its own line of sight from the sitter's eye toward the page plane, so from that eye the picture never moves.
+// At flat=1 every point lies exactly on the page, and what covers what is written straight into clip space as 1/distance from the sitter's eye. On the page
+// that is linear, so it interpolates exactly, and times the page's own w it separates the layers equally well from any distance and with any near plane.
 // "near" (metres) only settles which of two touching things is printed on top. Varyings are carried times k and divided per pixel, which keeps patterns exact.
 const ROOM_V=ROOM_COM+`
-float slideK(vec3 p,float near){float d=max(dot(p-RE,RF),.12);return mix(d,RD+(d-near-RD)*.004,uF)/d;}
-vec4 place(vec3 p,float near,out float k){k=slideK(p,near);return PV*M*vec4(RE+(p-RE)*k,1.);}
+vec4 place(vec3 p,float near,out float k){float d=max(dot(p-RE,RF),.12);k=mix(d,RD,uF)/d;vec4 c=PV*M*vec4(RE+(p-RE)*k,1.);c.z-=uF*uF*uF*uW*.006/max(d-near,.1);return c;}
 `;
 const ROOM_F=ROOM_COM+`
 uniform sampler2DArray tx;
-const vec3 LC=vec3(1.62,1.21,.72),LB=vec3(1.72,1.12,.68),MO=vec3(.30,.50,.56),DY=vec3(.74,.80,.78),NS=vec3(.10,.16,.20),AM=vec3(.050,.026,.040);
+const vec3 LC=vec3(1.62,1.21,.72),LB=vec3(1.72,1.12,.68),MO=vec3(.30,.50,.56),DY=vec3(.695,.775,.835),NS=vec3(.10,.16,.20),AM=vec3(.050,.026,.040),DA=vec3(.124,.166,.188);
 // where this point falls on the page (tangents from the sitter's eye); also trims the room to the page as it flattens
 vec2 page(vec3 P){vec3 v=P-RE;float d=dot(v,RF);vec2 g=vec2(v.x,dot(v,RU))/max(d,.02);if(uCrop<30.&&(d<.02||abs(g.x)>1.104*uCrop||abs(g.y)>.69*uCrop))discard;return g;}
 // things turn to wallpaper one after another; the stripes run down them at slightly different speeds
 float papered(float ord,float pa,vec2 g,float s){float e=ord*.76+.13*(.5-.5*clamp(g.y/.69,-1.,1.))+.09*h1(vec2(floor(s*2.+.4),7.));return smoothstep(e,e+.008,pa);}
-vec3 light(vec4 q,float ao){q=q*q*uMX;vec3 L=uLa*(LC*q.x+LB*q.y)+MO*q.z*(1.-uDa)*1.15+mix(NS,DY*3.5,uDa)*q.w+AM*(.35+.65*ao)*(1.+1.6*uDa);float l=max(dot(L,vec3(.45,.40,.15)),1e-4);L/=1.+.30*l;l/=1.+.30*l;float k=sqrt(l),i=ink(k);return L*i*i/l;}
+// ink() with a chosen softness: shallow gradients and skin get wide steps, so no edge shows the grid the light was baked on
+float inkw(float l,float w){float k=l*5.,f=floor(k),q=k-f;w=max(w,max(fwidth(k),.04));return mix(l,mix(l,(f+smoothstep(.5-w,.5+w,q))/5.,.72),amb.w);}
+vec3 light(vec4 q,float ao,float soft){q=q*q*uMX;vec3 L=uLa*(LC*q.x+LB*q.y)+mix(MO*1.15,vec3(1.15,1.12,.98),uDa)*q.z+mix(NS,DY*14.5,uDa)*q.w+mix(AM*(.35+.65*ao),DA*(.25+.75*ao),uDa);
+ float l=max(dot(L,vec3(.45,.40,.15)),1e-4);L/=1.+.30*l;l/=1.+.30*l;float k=sqrt(l),i=inkw(k,max(soft,.34*uDa));return L*i*i/l;}
+// very bright things ease toward cream instead of clipping channel by channel to yellow
+vec3 tone(vec3 c){float m=max(c.r,max(c.g,c.b)),t=m>.74?.74+.26*(1.-exp((.74-m)/.26)):m;return mix(c*t/max(m,1e-4),vec3(1.,.90,.70)*t,.80*smoothstep(.80,2.1,m));}
 float glow(vec3 P,vec3 N,float g,vec3 at){vec3 V=normalize(uEy-P),H=normalize(V+normalize(at-P));return pow(max(dot(N,H),0.),mix(9.,120.,g*g));}
-vec4 done(vec3 c,vec3 P){vec3 v=P-RE;float d=max(dot(v,RF),.35);return vec4(fogged(c,(M*vec4(RE+v*RD/d,1.)).xyz),1.);}
+// by day the low sun comes in between the curtains and lays the window on the back wall, slanting, its bars going soft with distance
+float sun(vec3 P){float t=(P.x+3.)/1.1,y=P.y+.36*t,k=pow(smoothstep(1.12,2.45,y),.8),e=.012+.014*t;vec2 w=vec2(P.z+t+4.1,y-1.56),b=smoothstep(vec2(.020-e*.3),vec2(.020+e),abs(w));
+ return .50*uDa*smoothstep(-e,e,w.x-max(-.63,mix(-.845,-.315,k)))*smoothstep(-e,e,min(.63,mix(1.1,.585,k))-w.x)*smoothstep(e,-e,abs(w.y)-.63)*b.x*b.y;}
+vec4 done(vec3 c,vec3 P){vec3 v=P-RE;float d=max(dot(v,RF),.35);return vec4(fogged(tone(c),(M*vec4(RE+v*RD/d,1.)).xyz),1.);}
 `;
 const ROOM_SHELL_V=ROOM_V+`
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aT;layout(location=3) in vec4 aI;layout(location=4) in vec4 aC;
 uniform vec4 uRc[6];uniform vec2 uAt;uniform vec4 uHd; // atlas rectangles; atlas size; rug, window, door hidden
 out vec4 vP,vL;out vec3 vC;flat out ivec3 vI;out float vS;
 vec2 atl(int s,vec2 t){vec4 r=uRc[s];return(r.xy+.5+clamp(t,0.,1.)*(r.zw-1.))/uAt;}
-void main(){int id=int(aI.x+.5),s=id>5?(id==12?1:id==13?2:4):id;vec3 p=aP;float near=id==10?.06:id==11?.05:0.;
+void main(){int id=int(aI.x+.5),s=id>5?(id==12?1:id==13?2:4):id;vec3 p=aP;float near=id==10?.014:id==11?.010:0.;
  if((id==10||id==11)&&uHd.x>.5)p=vec3(0.,-3.,3.);if(id==12&&uHd.y<.5||id==13&&uHd.z<.5)p=vec3(0.,-3.,3.);
  // wallpaper coordinate, in periods, running round the corners without a seam
  float w=s==0?aP.x:s==1?-aP.z-9.:s==2?aP.z+9.:-13.5-aP.x;vS=w/RP;
@@ -43,6 +52,8 @@ void main(){int id=int(aI.x+.5),s=id>5?(id==12?1:id==13?2:4):id;vec3 p=aP;float 
 `.replace('out float vS;','out float vS;flat out float gOrd,gGl;');
 const ROOM_SHELL_F=ROOM_F+`
 in vec4 vP,vL;in vec3 vC;flat in ivec3 vI;in float vS;flat in float gOrd,gGl;uniform sampler2DArray lm;uniform vec4 uHd,uHb;out vec4 o;
+// contact shadow of a moulding: strongest at its edge, gone in 5 cm, thrown a little up and away from the lamp
+float shd(vec2 p,vec2 h){vec2 d=abs(p)-h;return .75*exp(-max(length(max(d,0.))+min(max(d.x,d.y),0.),0.)*55.);}
 float bx(vec2 p,vec2 a,vec2 b){vec2 e=smoothstep(vec2(0.),vec2(.12),min(p-a,b-p));return e.x*e.y;}
 void main(){float ik=1./vP.w;vec3 P=vP.xyz*ik;vec4 u=vL*ik;vec2 g=page(P);
  vec4 q=mix(texture(lm,vec3(u.xy,0.)),texture(lm,vec3(u.xy,1.)),uCh);q.xy=mix(texture(lm,vec3(u.zw,0.)).xy,texture(lm,vec3(u.zw,1.)).xy,uCh);vec2 a=texture(lm,vec3(u.xy,2.)).xy;float ao=mix(a.x,a.y,uCh);
@@ -52,6 +63,8 @@ void main(){float ik=1./vP.w;vec3 P=vP.xyz*ik;vec4 u=vL*ik;vec2 g=page(P);
   if(vI.z==0)e=max(uHb.x*f*smoothstep(1.5,1.3,P.y),max(uHb.y*(1.-f)*smoothstep(1.2,1.,P.y),max(uHb.z*bx(P.xy,vec2(-.75,1.25),vec2(.75,2.5)),max(uHb.w,uTR)*bx(vec2(X,P.y),vec2(1.2,1.7),vec2(2.3,2.6)))));
   else if(vI.z==4)e=mix(uHb.y,uHb.x,f);else if(vI.z==(uTR>.5?1:2))e=uHb.x*smoothstep(1.7,1.5,P.y);else if(vI.z==(uTR>.5?2:1))e=uHb.y*smoothstep(1.1,.9,P.y);
   vec4 b=texture(lm,vec3(u.xy,3.));b.xy=texture(lm,vec3(u.zw,3.)).xy;q=mix(q,b,e);ao=mix(ao,texture(lm,vec3(u.xy,2.)).z,e);}
+ // the wall that held the window, papered over: lit as if there had never been a curtain. The mirrored room's door wall borrows it, and gets its own thin shadows
+ if(vI.z==1&&uHd.y>.5||vI.z==2&&uTR>.5){vec3 w=texture(lm,vec3(vI.z==1?u.xy:u.zw,4.)).xyz;q.xy=w.xy;ao=vI.z==1?w.z:min(ao,w.z);if(vI.z==2){vec2 c=vec2(P.z+4.16,P.y);if(uHd.z<.5)ao*=1.-shd(c-vec2(-.013,1.04),vec2(.56,1.137));ao*=1.-shd(c-vec2(.747,1.183),vec2(.043,.066));q.xy*=sqrt(.35+.65*clamp(ao/max(w.z,.05),0.,1.));}}
  float sp=g.x*RD/PP+uSt,sw=vS*ik+uSt;vec3 c;vec3 N=vec3(0.,1.,0.);float sh=0.;int id=vI.x,s=vI.z;
  if(s<4){sw=mix(sw,sp,smoothstep(.0,.9,uPa));float w=fwidth(sw);c=wallp(sw,w);
   // a tone-on-tone sprig in the broad stripe and hairlines in the cream, only seen close to
@@ -59,21 +72,29 @@ void main(){float ik=1./vP.w;vec3 P=vP.xyz*ik;vec4 u=vL*ik;vec2 g=page(P);
  else{vec2 tc=id==10?vec2(abs(P.x)/1.32,abs(P.z+3.05)/1.43):vI.y==1?vec2(P.x/1.4,P.z/2.8):P.xz*.8;vec3 tq=texture(tx,vec3(tc,float(vI.y))).rgb;c=vC*ik*tq;
   if(id==4){sh=gGl*(.5+tq.r);}
   float pa=papered(gOrd,uPa,g,sp);c=mix(c,wallp(sp,fwidth(sp)),pa);sh*=1.-pa;}
- vec3 L=light(q,ao);
+ if(s==0&&uDa>0.)q.z=sqrt(q.z*q.z+sun(P)*ao);
+ vec3 L=light(q,ao,0.);
  // lamplight leaking under the door
  if(id==4){vec2 e=vec2(3.02-P.x,max(abs(P.z+4.16)-.44,0.));L+=vec3(1.,.55,.22)*.5*exp(-e.x*7.)*exp(-e.y*9.)*(1.-uHd.z);}// another room's light: it does not care about this lamp
  c*=L;
  if(sh>0.){vec3 V=normalize(uEy-P);float f=.04+.55*pow(1.-max(V.y,0.),4.);float A=q.x*q.x*uMX.x;c+=LC*uLa*(glow(P,N,.38,vec3(uLp.x,uLp.y-.09,uLp.z))*.55*smoothstep(.0,.25,A)+f*q.y*q.y*uMX.y*.8)*sh;
-  vec3 R=reflect(-V,N);float tz=(-3.-P.x)/min(R.x,-1e-3);vec3 h=P+R*tz;c+=mix(MO*.35,DY*.55,uDa)*f*sh*smoothstep(.12,.0,abs(h.z+4.1)-.62)*smoothstep(.12,.0,abs(h.y-1.56)-.60)*step(R.x,-1e-3);}
+  vec3 R=reflect(-V,N);float tz=(-3.-P.x)/min(R.x,-1e-3);vec3 h=P+R*tz;c+=mix(MO*.35,DY*1.6,uDa)*(1.-uHd.y)*f*sh*smoothstep(.12,.0,abs(h.z+4.1)-.62)*smoothstep(.12,.0,abs(h.y-1.56)-.60)*step(R.x,-1e-3);}
  o=done(c,P);}
 `;
 const ROOM_OBJ_V=ROOM_V+`
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aH;layout(location=3) in vec2 aT;layout(location=4) in vec4 aI;layout(location=5) in vec4 aC;layout(location=6) in vec4 aL;layout(location=7) in float aO;
-uniform float uV[32],uHu,uTu,uShu,uBl;uniform vec3 uHa,uBO,uCC;uniform mat3 uBB;uniform ivec3 uC0;uniform highp sampler2D cl,ca;
+uniform float uV[32],uHu,uTu,uShu,uBl;uniform vec4 uTip;uniform vec3 uHa,uBO,uCC;uniform mat3 uBB;uniform ivec3 uC0;uniform highp sampler2D cl,ca;
 out vec4 vP,vN,vT,vC,vL;flat out ivec3 vI;
 const vec4 BK_=vec4(.165,.235,.016,.0045); // book half width, length, thickness, board
 float btop(float x){return BK_.z*(1.-exp(-x*85.))+.0095*exp(-pow((x-.040)/.036,2.));}
+float bslope(float x){float e=(x-.040)/.036;return 1.36*exp(-x*85.)-.5278*e*exp(-e*e);}
+float bh(float x){return mix(btop(x),BK_.z,uShu);}// the paper block's profile; it flattens as the book shuts
 vec2 over(vec2 q,float a){q.y-=BK_.z;float c=cos(a),s=sin(a);return vec2(q.x*c-q.y*s,q.x*s+q.y*c+BK_.z);}
+// the loose page, spine to fore-edge: its slope at every point goes from the right block's own slope round to the left block's, the fore-edge leading. It lies
+// down exactly on the paper at both ends, and a shutting cover pushes it along in front of itself
+vec2 leaf(float s,float v,out float th){float tt=clamp(uTu+.13*v*sin(uTu*PI),0.,1.),A=PI*uShu,g0=PI*smoothstep(.16,1.,tt),g1=PI*smoothstep(0.,.80,tt);vec2 o=vec2(0.,BK_.z*uShu),p=mix(over(o,A),o,tt);th=A;
+ for(int i=0;i<=12;i++){float x=min(float(i)+.5,12.)/12.*s,a=mix(g0,g1,x/.161);th=A+a*(1.-uShu)+atan(bslope(x)*(1.-uShu))*cos(a);if(i<12)p+=s/12.*vec2(cos(th),sin(th));}
+ if(p.x<0.)p.y=max(p.y,bh(-p.x)+.0008);vec2 r=over(p,-A);if(r.x>0.){r.y=max(r.y,bh(r.x)+.0008);p=over(r,A);}return p;}
 const vec3 PC=vec3(-.02,1.86,-5.985);const vec2 PW=vec2(.43,.345);
 // the two lids that wait behind the picture's mount
 vec3 lid(vec2 t,float s){float x=t.x,e=1.-x*x,b=smoothstep(0.,1.,uBl*(1.+.75*x*x));float yc=-.045*e+.012,ye=mix(s*(PW.y+.012),yc-s*.004,b);ye=clamp(ye,-PW.y-.012,PW.y+.012);
@@ -81,45 +102,57 @@ vec3 lid(vec2 t,float s){float x=t.x,e=1.-x*x,b=smoothstep(0.,1.,uBl*(1.+.75*x*x
 void main(){int id=int(aI.x+.5);vec3 p=aP,n=aN,h=aH;vec4 l=aL,col=vec4(aC.rgb*aC.rgb*4.,aC.a);float ao=aO,near=.0;
  if(uV[id]<.5){gl_Position=vec4(0.,0.,-2.,1.);vP=vec4(0.,0.,0.,1.);vN=vT=vC=vL=vP;vI=ivec3(0);return;}
  if(id==20){float a=-uCh*2.8415927,c=cos(a),s=sin(a);vec3 o=vec3(1.42,0.,-4.22);p-=o;p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c)+o;n=vec3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);h=vec3(h.x*c+h.z*s,h.y,-h.x*s+h.z*c);
-  int i=gl_VertexID-uC0.x;float f=clamp(uCh,0.,1.)*4.;int k=min(int(f),3);f-=float(k);ivec2 a0=ivec2(i%256,i/256+k*uC0.y),a1=a0+ivec2(0,uC0.y);l=mix(texelFetch(cl,a0,0),texelFetch(cl,a1,0),f);ao=mix(texelFetch(ca,a0,0).r,texelFetch(ca,a1,0).r,f);col.rgb*=uCC;}
+  int i=gl_VertexID-uC0.x;float f=clamp(uCh,0.,1.)*4.;int k=min(int(f),3);f-=float(k);ivec2 a0=ivec2(i%256,i/256+k*uC0.y),a1=a0+ivec2(0,uC0.y);l=mix(texelFetch(cl,a0,0),texelFetch(cl,a1,0),f);ao=mix(texelFetch(ca,a0,0).r,texelFetch(ca,a1,0).r,f);if(aI.w<3.5)col.rgb*=uCC;
+  // the rug's glow, low from the lamp's side: enough to read the seam, cord and nails on the back once it has turned
+  float kd=max(0.,dot(n,vec3(-.62,-.10,.78))*.62+.38);l.y=sqrt(l.y*l.y+mix(.115,.170,clamp(uCh,0.,1.))*kd*kd*mix(.35,1.,ao));}
  else if(id==9){float d=(p.y-.72);p.x+=uSw*.05*d;}
- else if(id==8){p.x+=uSw*(p.y-.86)/.25;}
+ else if(id==8||id==7&&p.y>.862){float a=uSw/.25,c=cos(a),s=sin(a);vec2 o=vec2(-abs(uLp.x),.862),q=p.xy-o;p.xy=o+vec2(q.x*c+q.y*s,-q.x*s+q.y*c);n.xy=vec2(n.x*c+n.y*s,-n.x*s+n.y*c);h.xy=vec2(h.x*c+h.y*s,-h.x*s+h.y*c);}
  else if(id>=14&&id<=16){float a=id==14?uHa.x:id==15?uHa.y:uHa.z,c=cos(a),s=sin(a);vec2 o=vec2(1.62,2.10),q=p.xy-o;p.xy=o+vec2(q.x*c+q.y*s,-q.x*s+q.y*c);}
  else if(id==11||id==12){float s=id==11?1.:-1.;vec2 t=aT;p=lid(t,s);vec3 px=lid(t+vec2(.02,0.),s)-lid(t-vec2(.02,0.),s),py=(lid(t+vec2(0.,.02),s)-lid(t-vec2(0.,.02),s))*-s;n=cross(px,py);n=length(n)>1e-9?normalize(n):vec3(0.,0.,1.);if(n.z<0.)n=-n;h=n;
   float k=max(0.,dot(n,normalize(vec3(-1.6,.0,2.1))))*1.25;l.xy*=sqrt(.25+k*.75);ao*=.6+.4*t.y;}
- else if(id>=17&&id<=21){vec3 q=(p-uBO)*uBB;vec2 t=aT;float sr=0.;
-  if(id==19){float W=BK_.x-.008,v=t.y-.5,tt=clamp(uTu+.13*v*sin(uTu*PI),0.,1.),x=t.x*W,a0=PI*smoothstep(.16,1.,tt),a1=PI*smoothstep(0.,.80,tt),K=(a1-a0)/W;K+=abs(K)<.02?.02:0.;float a=a0+K*x;
-   vec2 c=vec2((sin(a)-sin(a0))/K,(cos(a0)-cos(a))/K+BK_.z*.6),r=vec2((tt<.5?1.:-1.)*x,btop(x)+.0007);float w=smoothstep(0.,.16,tt)*(1.-smoothstep(.84,1.,tt));q=vec3(mix(r,c,w),q.z);
-   vec3 nl=uBB*vec3(-sin(a),cos(a),0.),wp=uBO+uBB*q,d=vec3(-abs(uLp.x),uLp.yz)-wp;float r2=dot(d,d),kk=dot(nl,d)/sqrt(r2);float E=1.5*(kk>0.?kk:-kk*.55)/r2+.18;l.x=mix(l.x,sqrt(clamp(E/uMX.x,0.,1.)),w);l.y=mix(l.y,l.y*.8,w);if(kk<0.)nl=-nl;n=normalize(mix(n,nl,w));h=n;if(uTu<.5)sr=1.;near=.006;col.rgb*=mix(1.,.97,w);}
-  if(q.y>0.)q.y*=mix(1.,BK_.z/max(btop(abs(q.x)),.004),uShu);
-  if(id==18||sr>.5){q.xy=over(q.xy,PI*uShu);vec3 nl=n*uBB;vec2 e=over(nl.xy+vec2(0.,BK_.z),PI*uShu)-vec2(0.,BK_.z);n=uBB*vec3(e,nl.z);l=mix(l,vec4(.62,.42,.1,.12),uShu);ao=mix(ao,.8,uShu);}
+ else if(id>=17&&id<=21){vec3 q=(p-uBO)*uBB;vec2 t=aT;
+  if(id==19){float th,x=t.x*.161;vec3 r=vec3(x,btop(x),q.z),l0=(vec3(-abs(uLp.x),uLp.yz)-uBO)*uBB;q.xy=leaf(x,t.y-.5,th);vec3 nl=vec3(-sin(th),cos(th),0.),d=l0-q,e=l0-r,ey=(uEy*vec3(uTR>.5?-1.:1.,1.,1.)-uBO)*uBB-q;
+   // the side that is seen: lit by the lamp, or by lamplight coming through the paper; everything relative to the light baked at rest
+   float w=smoothstep(0.,.12,uTu)*(1.-smoothstep(.9,1.,uTu))+uShu,f=dot(nl,ey)<0.?-1.:1.;f=mix(uTu<.5?1.:-1.,f,smoothstep(0.,.1,w));nl*=f;float a=dot(nl,d)/length(d),b=dot(normalize(vec3(-bslope(x),1.,0.)),e)/length(e);
+   l.x*=sqrt(clamp((max(a,-a*.6)+.10)/dot(d,d)/((max(b,0.)+.10)/dot(e,e)),.15,2.2));near=.004;n=normalize(uBB*nl);h=n;}
+  else if(q.y>0.)q.y*=mix(1.,BK_.z/max(btop(abs(q.x)),.004),uShu);
+  // the page standing up throws its shadow on the paper under it
+  if((id==17||id==18)&&n.y>.5){vec3 L=(vec3(-abs(uLp.x),uLp.yz)-uBO)*uBB-q;vec2 S=vec2(0.,.012),T=uTip.xy-S,r=S-q.xy;float D=L.x*T.y-L.y*T.x,la=(r.x*T.y-r.y*T.x)/D,mu=(r.x*L.y-r.y*L.x)/D,z=abs(q.z+la*L.z);l.x*=1.-uTip.z*step(0.,la)*smoothstep(-.02,.05,mu)*smoothstep(1.06,.90,mu)*smoothstep(.135,.10,z);}
+  if(id==18){q.xy=over(q.xy,PI*uShu);vec3 nl=n*uBB;vec2 e=over(nl.xy+vec2(0.,BK_.z),PI*uShu)-vec2(0.,BK_.z);n=uBB*vec3(e,nl.z);l=mix(l,vec4(.62,.42,.1,.12),uShu);ao=mix(ao,.8,uShu);}
   if(id==21){float a=(t.x-.5)*PI;vec2 c=vec2(.013*cos(a),BK_.z+(BK_.z+BK_.w)*sin(a));q.xy=mix(q.xy,c,uShu);l=mix(l,vec4(.55,.42,.1,.12),uShu);ao=mix(ao,.8,uShu);}
   p=uBO+uBB*q;}
- vec3 lp=vec3(-abs(uLp.x),uLp.yz),r=p-lp;l.x*=sqrt(clamp(1.+2.*uSw*r.x/max(dot(r,r),.12),.3,1.8));
- float fl=1.;if(uTR>.5&&(id>=6&&id<=9||id>=17&&id<=21||id==24)){p.x=-p.x;n.x=-n.x;h.x=-h.x;fl=-1.;}
- near+=(id==1||id==2||id==4||id==10||id==13)?.03:id>=14&&id<=16?.045:(id==11||id==12)?.033:id==3?.04:id==25?-.08:id==26?0.:.075;
- if(uHu>.5){vec3 v=p-RE;float d=dot(v,RF);vec3 e=normalize(v),t=h-e*dot(h,e);t/=max(length(t),.08);p+=t*uHu*.001*d+v*.004;if(id==6||id==20||id==24)p.y=max(p.y,.014);near-=.010+.002*d;}
+ vec3 lp=vec3(-abs(uLp.x),uLp.yz),r=p-lp;
+ // the little shut book that props the open one: lamplight reaches it once the cover over it has lifted, or when the open book is taken away
+ if(aI.w>4.5){float u=max(smoothstep(.12,.5,uShu)*smoothstep(-.06,.09,p.x-uBO.x),1.-uV[17]),q=dot(r,r);l=mix(l,vec4(sqrt(clamp(max(-dot(n,r),0.)/(sqrt(q)*(q+.05))/uMX.x*.9,0.,1.)),max(l.y,.42),l.z,max(l.w,.12)),u);ao=mix(ao,.85,u);}
+l.x*=sqrt(clamp(1.+2.*uSw*r.x/max(dot(r,r),.12),.3,1.8));
+ float fl=1.;if(uTR>.5&&(id<=4||id>=10&&id<=16||id==22||id==23)){vec3 d=uLp-p;float r2=dot(d,d),r=sqrt(r2),c=dot(n,d)/r,e=-d.y/length(d.xz),v=smoothstep(.48,.62,e)+smoothstep(-.58,-.74,e),E=max(c*.94+.06,0.)/r2*(2.1*v+1.15)*mix(.3,1.,ao);l.x=sqrt(clamp(E/(1.+E/2.6)/uMX.x,0.,1.));l.y=min(l.y,.42);}
+ if(uTR>.5&&(id>=6&&id<=9||id>=17&&id<=21||id==24||id==27)){p.x=-p.x;n.x=-n.x;h.x=-h.x;fl=-1.;}
+ near+=id==10||id==13?.012:id>=14&&id<=16?.024+.004*float(id-14):(id==11||id==12)?.020:id==25?-.03:(id==22||id==23||id==26)?0.:.006;
+ if(uHu>.5){vec3 v=p-RE;float d=dot(v,RF);vec3 e=normalize(v),t=h-e*dot(h,e);t/=max(length(t),.08);p+=t*uHu*.001*d+v*.004;if(id==6||id==20||id==24)p.y=max(p.y,.014);near-=.004+.0015*d;}
  float k;gl_Position=place(p,near,k);vP=vec4(p*k,k);vN=vec4(n*k,ao*k);vT=vec4(aT*k,aI.z/255.,fl);vC=col*k;vL=l*k;vI=ivec3(id,int(aI.y+.5),int(aI.w+.5));}
 `;
 const ROOM_OBJ_F=ROOM_F+`
-in vec4 vP,vN,vT,vC,vL;flat in ivec3 vI;uniform float uHu,uFs;out vec4 o;
+in vec4 vP,vN,vT,vC,vL;flat in ivec3 vI;uniform float uHu,uFs,uWn;out vec4 o;
 void main(){float ik=1./vP.w;vec3 P=vP.xyz*ik;vec2 g=page(P);int id=vI.x,ly=vI.y,em=vI.z;
  if(uHu>.5){if((gl_FrontFacing?1.:-1.)*uFs*vT.w>0.)discard;o=done(vec3(.016,.007,.011),P);return;}
- vec3 N=normalize(vN.xyz);float ao=vN.w*ik;vec2 uv=vT.xy*ik;vec4 q=vL*ik,cg=vC*ik;vec3 c=cg.rgb;float gl=cg.a;bool body=id==22||id==23;
+ vec3 N=normalize(vN.xyz);float ao=vN.w*ik;vec2 uv=vT.xy*ik;if(id==19){bool a=(gl_FrontFacing?1.:-1.)*uFs*vT.w>0.;uv=vec2(a?.5+.5*uv.x:.5-.5*uv.x,.5-.5*uv.y);}vec4 q=vL*ik,cg=vC*ik;vec3 c=cg.rgb;float gl=cg.a;bool body=id==22||id==23;
  float sp=g.x*RD/PP+uSt,pa=papered(body?.12:vT.z,body?uBo:uPa,g,sp);
  if(ly==10){// the night beyond the glass, infinitely far away
   vec3 d=normalize(P-uEy);vec2 e=vec2(d.z/max(-d.x,.05)*.55+1.05,d.y*1.5+.42);vec3 t=texture(tx,vec3(e,10.)).rgb;vec3 nt=mix(vec3(.030,.062,.080)+vec3(.05,.095,.105)*t.g+vec3(.74,.70,.56)*t.b,vec3(.010,.013,.017),t.r),dy=mix(vec3(.60,.66,.64)+.18*t.g,vec3(.16,.19,.18),t.r);
   c=mix(nt,dy,uDa);float f=pow(1.-abs(d.x),3.);c+=LB*uLa*f*.05;o=done(mix(c,wallp(sp,fwidth(sp))*(.24+.5*uDa),pa),P);return;}
  vec3 t=texture(tx,vec3(uv,float(ly))).rgb;c*=t;
  vec3 W=wallp(sp,fwidth(sp));if(pa>.5)gl=0.;c=mix(c,W,pa);
- if(body){float w=max(0.,dot(N,normalize(uLp+vec3(0.,.5,0.)-P))*.75+.25);q.y=sqrt(q.y*q.y+.17*w*w*ao/uMX.y);}
- vec3 L=light(q,ao);
+ if(id==23&&ly==0){// skin: light from the pool on the ceiling models the backs of the hands, the lamp itself runs along the near side of every finger
+  float s=sign(uLp.x),a=dot(N,normalize(vec3(.7*s,2.9,-2.6)-P)),b=dot(N,normalize(uLp-P));q.y=sqrt(q.y*q.y+ao*.24*smoothstep(.30,1.,a));q.x=sqrt(q.x*q.x+mix(.4,1.,ao)*.085*smoothstep(.12,.70,b));}
+ else if(body){float w=max(0.,dot(N,normalize(uLp+vec3(0.,.5,0.)-P))*.75+.25);q.y=sqrt(q.y*q.y+.17*w*w*ao/uMX.y);}
+ if(uDa>0.&&P.z<-5.9)q.z=sqrt(q.z*q.z+sun(P)*ao*max(N.z,.3));
+ vec3 L=light(q,ao,id==23?.30:0.);if(em>3)em=0;
  if(em==1){float v=clamp((P.y-.965)/.24,0.,1.);L+=vec3(1.12,1.04,.94)*uLa*mix(1.,.86,pa)*(.78+.4*exp(-pow((v-.6)/.36,2.)))*(.90+.10*max(dot(N,normalize(uEy-P)),0.));}
  else if(em==2)L+=vec3(1.25,1.2,1.1)*uLa;else if(em==3)L+=vec3(1.3,1.1,.8)*uLa;
  if(id==26)L=vec3(1.05-.5*uDa)*(1.-.75*pa);
  c*=L;
  vec3 V=normalize(uEy-P);float fr=pow(1.-max(dot(N,V),0.),3.),A=smoothstep(0.,.10,q.x*q.x*uMX.x);
- if(em==0){vec3 lp=uLp;c+=LC*uLa*A*glow(P,N,gl,lp)*gl*gl*.8;c+=mix(MO*.5,DY,uDa)*glow(P,N,gl,vec3(-3.,1.6,-4.1))*gl*gl*(.10+q.w)*(id==2?.15:1.);
+ if(em==0){vec3 lp=uLp;c+=LC*uLa*A*glow(P,N,gl,lp)*gl*gl*.8;c+=mix(MO*.5,DY*2.,uDa)*uWn*glow(P,N,gl,vec3(-3.,1.6,-4.1))*gl*gl*(.10+q.w)*(id==2?.15:1.);
   float cloth=(ly==7||ly==8||ly==9)?1.:.25;c+=(LC*uLa*(q.x*q.x*uMX.x*.55+q.y*q.y*uMX.y)+MO*q.w*.3)*fr*cloth*(1.-pa)*.20*(.3+c/(max(c.r,max(c.g,c.b))+.02));}
  o=done(c,P);}
 `;
@@ -146,8 +179,16 @@ const roomArt=()=>{const S=1024,cv=document.createElement('canvas');cv.width=cv.
   g.fillStyle=col(.86,.78,.60,.95);g.beginPath();g.ellipse(c-27,cy-30,12,8.5,-.7,0,TAU);g.fill();grain(.045);grain(.03,4,4)}put();                                       // 3 the print
  {fill(col(.80,.71,.53));const v=g.createRadialGradient(S/2,S/2,S*.25,S/2,S/2,S*.5);v.addColorStop(0,'rgba(255,245,215,.14)');v.addColorStop(1,'rgba(70,30,10,.45)');fill(v);g.strokeStyle=col(.10,.04,.04);g.lineWidth=5;g.beginPath();g.arc(S/2,S/2,S*.455,0,TAU);g.stroke();g.lineWidth=3;g.beginPath();g.arc(S/2,S/2,S*.425,0,TAU);g.stroke();
   for(let i=0;i<60;i++){const a=i/60*TAU,b=i%5==0,r0=S*(b?.335:.425),r1=S*(b?.42:.455);line(col(.10,.04,.04),b?(i%15?20:30):5,[[S/2+Math.cos(a)*r0,S/2+Math.sin(a)*r0],[S/2+Math.cos(a)*r1,S/2+Math.sin(a)*r1]])}g.strokeStyle='rgba(90,30,20,.6)';g.lineWidth=3;g.beginPath();g.arc(S/2,S/2,S*.16,0,TAU);g.stroke();grain(.04)}put(); // 4 clock
- {fill(col(.86,.78,.60));for(const p of[0,1]){const x0=p*S/2;for(let i=0;i<27;i++){const y=110+i*30.5,ind=(i*7+p*3)%9==0?40:0,end=(i*7+p*3+1)%9==0?.62:1;if(!p&&i>7&&i<19)continue;let x=x0+62+ind;const xe=x0+62+(S/2-124)*end;while(x<xe-20){const w=Math.min(rr(16,62),xe-x);fill('rgba(38,18,16,.80)',x,y,w,11);x+=w+11}}const v=g.createLinearGradient(x0,0,x0+S/2,0);v.addColorStop(p?0:1,'rgba(60,25,10,.55)');v.addColorStop(p?.2:.8,'rgba(60,25,10,0)');fill(v,x0,0,S/2,S)}
-  fill('rgba(34,10,14,.88)',110,372,292,300);for(let i=0;i<15;i++)fill('rgba(210,184,132,.85)',118+i*19,380,8,284);g.fillStyle='rgba(26,8,10,1)';g.beginPath();g.ellipse(256,540,46,110,0,0,TAU);g.fill();g.beginPath();g.arc(256,420,24,0,TAU);g.fill();fill('rgba(140,20,26,.9)',S/2+S/2-90,0,10,S);grain(.05)}put(); // 5 book
+ {const Q=S/2;fill(col(.86,.78,.60));// four pages: the left block, the right block, and below them the back and the front of the loose page
+  const text=(x0,y0,r,skip,sd)=>{const n=21;for(let i=0;i<n;i++){const y=y0+52+i*20;if(skip&&i>=skip[0]&&i<skip[1])continue;const ind=H(sd+i*7.3)<.16?30:0,end=H(sd+i*7.3+7.3)<.16?.35+.4*H(sd+i):1;let x=x0+44+ind;const xe=x0+44+(Q-88)*end;while(x<xe-14){const w=Math.min(10+38*H(sd+x*.37+i),xe-x);fill('rgba(38,18,16,.80)',x,y,w,8);x+=w+8}}fill(`rgba(38,18,16,.7)`,x0+Q/2-12,y0+Q-34,24,6)};
+  text(0,0,0,[4,14],3);text(Q,0,1,null,11);text(0,Q,0,[0,7],23);text(Q,Q,1,[11,18],31);
+  // plates: a tall striped somebody at a window; a row of leaves; a small wheel
+  fill('rgba(34,10,14,.90)',96,130,320,200);for(let i=0;i<17;i++)fill('rgba(214,188,136,.88)',102+i*18.6,136,8.5,188);g.fillStyle='rgba(24,7,10,1)';g.beginPath();g.moveTo(222,330);g.quadraticCurveTo(226,214,250,204);g.lineTo(262,204);g.quadraticCurveTo(286,214,290,330);g.fill();g.beginPath();g.ellipse(256,184,13,22,0,0,TAU);g.fill();
+  for(let i=0;i<5;i++){g.fillStyle='rgba(44,14,14,.85)';g.beginPath();g.ellipse(100+i*78,Q+116,18,56,.35*(i-2),0,TAU);g.fill();line('rgba(214,188,136,.8)',3,[[100+i*78-Math.sin(.35*(i-2))*-46,Q+116-46],[100+i*78+Math.sin(.35*(i-2))*-46,Q+116+46]])}
+  for(let i=0;i<18;i++){const a=i/18*TAU;line('rgba(44,14,14,.9)',6,[[Q+Q/2+Math.cos(a)*18,Q+342+Math.sin(a)*13],[Q+Q/2+Math.cos(a)*72,Q+342+Math.sin(a)*52]])}
+  for(const y of[0,Q])fill('rgba(140,20,26,.85)',S-30,y,5,Q);
+  // the paper darkens into the gutter and yellows at its edges
+  for(const[x,y,p]of[[0,0,0],[Q,0,1],[0,Q,0],[Q,Q,1]]){const v=g.createLinearGradient(x,0,x+Q,0);v.addColorStop(p?0:1,'rgba(60,25,10,.55)');v.addColorStop(p?.2:.8,'rgba(60,25,10,0)');v.addColorStop(p?1:0,'rgba(96,48,14,.16)');fill(v,x,y,Q,Q)}grain(.05)}put(); // 5 book
  fill('#d8d4d0');wood(0,S,0,S,'40,14,8',170);wood(0,S,0,S,'20,6,4',60);grain(.05,1,5);put();       // 6 furniture wood, light/dark only
  fill('#dcdcdc');for(let i=0;i<S;i+=8){fill('rgba(0,0,0,.10)',0,i,S,3);fill('rgba(0,0,0,.07)',i,0,3,S)}grain(.16,2,2);grain(.12,8,8);grain(.10,32,32);put();   // 7 cloth
  {fill('#6b6b74');for(let i=-S;i<S;i+=8)line('rgba(0,0,10,.26)',2.2,[[i,0],[i+S,S]]);const px=S/26;for(let i=0;i<26;i++)for(let y=0;y<S;y+=8)fill('rgba(255,240,205,.92)',(i+.5)*px-1.3,y,2.7,5.4);
@@ -171,7 +212,9 @@ const roomUnpack=buf=>{const n=new DataView(buf).getUint32(0,true),B=new Uint8Ar
  for(const{name,n:c,comp,kind}of h.sec){if(kind=='u16'){const a=new Uint16Array(c),m=c/comp;for(let i=0;i<c;i++){const r=(i/comp|0)+(i%comp)*m,z=B[o+r]|B[o+c+r]<<8,d=z&1?-((z+1)>>1):z>>1;a[i]=(i>=comp?a[i-comp]:0)+d}S[name]=a;o+=c*2}
   else if(kind=='img'){const[w,ch]=comp,a=new Uint8Array(c),row=w*ch,px=c/ch;for(let i=0;i<c;i++){const x=(i/ch|0)%w,y=i/row|0,l=x?a[i-ch]:0,u=y?a[i-row]:0,ul=x&&y?a[i-row-ch]:0,p=x?(y?cl(l+u-ul,Math.min(l,u),Math.max(l,u)):l):u;a[i]=p+B[o+(i/ch|0)+(i%ch)*px]}S[name]=a;o+=c}
   else{const a=new Uint8Array(c),m=c/comp;for(let i=0;i<c;i++)a[i]=(i>=comp?a[i-comp]:0)+B[o+(i/comp|0)+(i%comp)*m];S[name]=a;o+=c}}return{h,S}};
-const room=(()=>{let P,Q,shell,obj,hull,art,lm,cl_,ca_,hd,rows,sorted=false;const V=new Float32Array(32),RC=new Float32Array(24),BB=new Float32Array(9),ey=[0,0,0],CC=[.085,.43,.41],hide4=[0,0,0],hb=[0,0,0,0],LP=[0,0,0];
+// where the turning page's free edge is, in the book's own frame (the same sum as leaf() in ROOM_OBJ_V), and how strong its shadow is
+const roomTip=(o,tt,sh)=>{const g0=Math.PI*ss(.16,1,tt),g1=Math.PI*ss(0,.8,tt);let x=0,y=.004;for(let i=0;i<12;i++){const a=mix(g0,g1,(i+.5)/12),t=Math.PI*sh+a*(1-sh);x+=.161/12*Math.cos(t);y+=.161/12*Math.sin(t)}o[0]=x;o[1]=y;o[2]=.42*ss(.04,.2,tt)*(1-ss(.8,.97,tt))*(1-ss(0,.3,sh));o[3]=0};
+const room=(()=>{let P,Q,shell,obj,hull,art,lm,cl_,ca_,hd,rows,sorted=false;let wn=1;const V=new Float32Array(32),TIP=[0,0,0,0],RC=new Float32Array(24),BB=new Float32Array(9),ey=[0,0,0],CC=[.085,.43,.41],hide4=[0,0,0],hb=[0,0,0,0],LP=[0,0,0];
  const SETS={chair:[20],table:[6,24],lamp:[7,8],plant:[9],picture:[10,11,12],clock:[13,14,15,16],window:[2,3,25],door:[4,26],book:[17,18,19,21],rug:[]};
  const api={count:0,calls:3,
   init(){const{h,S}=roomUnpack(ASSET.room);hd=h;
@@ -184,10 +227,11 @@ const room=(()=>{let P,Q,shell,obj,hull,art,lm,cl_,ca_,hd,rows,sorted=false;cons
    for(const a of by.values()){let x=0,y=0,z=0;for(let q=0;q<a.length;q++){const i=a[q]*3;let dup=false;for(let e=0;e<q;e++){const j=a[e]*3;if(oN[i]*oN[j]+oN[i+1]*oN[j+1]+oN[i+2]*oN[j+2]>.97){dup=true;break}}if(!dup){x+=oN[i];y+=oN[i+1];z+=oN[i+2]}}const l=Math.hypot(x,y,z)||1;for(const i of a){oH[i*3]=x/l;oH[i*3+1]=y/l;oH[i*3+2]=z/l}}
    const at=[{data:oP,size:3},{data:oN,size:3},{data:oH,size:3},{data:uv(S.oT),size:2},{data:S.oI,size:4,type:UB},{data:S.oC,size:4,type:UB,norm:true},{data:S.oL,size:4,type:UB,norm:true},{data:S.oA,size:1,type:UB,norm:true}];
    obj=mesh({attrs:at,idx:S.oX});hull=mesh({attrs:at,idx:S.oY});api.count=(S.sX.length+S.oX.length+S.oY.length)/3;
-   // light atlas: chair facing the viewer, chair facing the wall, ambient occlusion of all, room with its movable things gone
+   // light atlas: chair facing the viewer, chair facing the wall, ambient occlusion of all, room with its movable things gone, window wall without its window
    const{AW,AH}=h,n=AW*AH,m1=new Uint8Array(n*4),ao=new Uint8Array(n*4);for(let i=0;i<n*4;i++)m1[i]=S.m0[i]+S.m1[i];for(let i=0;i<n;i++){ao[i*4]=S.a0[i];ao[i*4+1]=S.a0[i]+S.a1[i]}
    const m2=new Uint8Array(n*4),hw=AW/2;for(const[X0,Y0,w,hh]of h.rect){const W=w+1>>1,Q=hh+1>>1,X=X0+1>>1,Y=Y0+1>>1;for(let y=0;y<hh;y++)for(let x=0;x<w;x++){const fx=x/(w-1)*(W-1),fy=y/(hh-1)*(Q-1),x0=Math.min(W-2,fx|0),y0=Math.min(Q-2,fy|0),a=fx-x0,b=fy-y0,i=(Y+y0)*hw+X+x0,j=((Y0+y)*AW+X0+x)*4;for(let c=0;c<5;c++){const g=k=>c<4?S.m2[k*4+c]:S.a2[k],v=mix(mix(g(i),g(i+1),a),mix(g(i+hw),g(i+hw+1),a),b);if(c<4)m2[j+c]=v+.5;else ao[j+2]=v+.5}}}
-   lm=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D_ARRAY,lm);gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,AW,AH,4,0,gl.RGBA,UB,null);[S.m0,m1,ao,m2].forEach((a,i)=>gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,AW,AH,1,gl.RGBA,UB,a));for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D_ARRAY,k,v);
+   lm=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D_ARRAY,lm);const m3=new Uint8Array(n*4);{const[X,Y,w,hh]=h.rect[1];for(let y=0;y<hh;y++)for(let x=0;x<w;x++)for(let c=0;c<3;c++)m3[((Y+y)*AW+X+x)*4+c]=S.m3[(y*w+x)*3+c]}
+   gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,AW,AH,5,0,gl.RGBA,UB,null);[S.m0,m1,ao,m2,m3].forEach((a,i)=>gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,AW,AH,1,gl.RGBA,UB,a));for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D_ARRAY,k,v);
    // the chair's light at five angles, fetched by vertex number
    const nc=h.nC;rows=Math.ceil(nc/256);const L=new Uint8Array(256*rows*5*4),A=new Uint8Array(256*rows*5);for(let k=0;k<5;k++)for(let i=0;i<nc;i++){const o=k*rows*256+i;for(let c=0;c<4;c++)L[o*4+c]=k?S.cL[((k-1)*nc+i)*4+c]:S.oL[(h.c0+i)*4+c];A[o]=k?S.cA[(k-1)*nc+i]:S.oA[h.c0+i]}
    cl_=tex2D(256,rows*5,gl.RGBA8,gl.RGBA,UB,L,{filter:gl.NEAREST});ca_=tex2D(256,rows*5,gl.R8,gl.RED,UB,A,{filter:gl.NEAREST});
@@ -197,10 +241,13 @@ const room=(()=>{let P,Q,shell,obj,hull,art,lm,cl_,ca_,hd,rows,sorted=false;cons
    // the viewer's eye in room space: inverse of M applied to the origin; its determinant says whether the room is mirrored
    const a=M[0],b=M[4],c=M[8],d=M[1],e=M[5],g=M[9],h=M[2],i=M[6],j=M[10],x=-M[12],y=-M[13],z=-M[14],A=e*j-g*i,B=c*i-b*j,C=b*g-c*e,D=a*A+d*B+h*C,k=ss(0,.3,f);
    const E0=(A*x+B*y+C*z)/D,E1=((g*h-d*j)*x+(a*j-c*h)*y+(c*d-a*g)*z)/D,E2=((d*i-e*h)*x+(b*h-a*i)*y+(a*e-b*d)*z)/D;ey[0]=mix(E0,0,k);ey[1]=mix(E1,1.36,k);ey[2]=mix(E2,-.35,k);
-   V.fill(1);if(hid)for(const n of hid)if(SETS[n])for(const p of SETS[n])V[p]=0;if(v.body===false)V[22]=V[23]=0;hide4[0]=hid&&hid.includes('rug')?1:0;hide4[1]=hid&&hid.includes('window')?1:0;hide4[2]=hid&&hid.includes('door')?1:0;hb[0]=hid&&hid.includes('chair')?1:0;hb[1]=hid&&hid.includes('table')?1:0;hb[2]=hid&&hid.includes('picture')?1:0;hb[3]=hid&&hid.includes('clock')?1:0;
+   V.fill(1);if(hid)for(const n of hid)if(SETS[n])for(const p of SETS[n])V[p]=0;if(v.body===false)V[22]=V[23]=0;wn=hid&&hid.includes('window')?0:1;hide4[0]=hid&&hid.includes('rug')?1:0;hide4[1]=hid&&hid.includes('window')?1:0;hide4[2]=hid&&hid.includes('door')?1:0;hb[0]=hid&&hid.includes('chair')?1:0;hb[1]=hid&&hid.includes('table')?1:0;hb[2]=hid&&hid.includes('picture')?1:0;hb[3]=hid&&hid.includes('clock')?1:0;
    LP[0]=hd.G.lamp[0]*(v.tableRight?-1:1);LP[1]=hd.G.lamp[1];LP[2]=hd.G.lamp[2];const crop=o.crop===undefined?Math.exp(mix(3.7,0,ss(0,.35,f))):o.crop?1:40,sec=o.clock||0,cc=v.chairCol||CC;
-   for(const p of[P,Q]){p.use().m4('M',M).v3('uEy',ey).f('uF',f).f('uCrop',crop).f('uSt',o.stripe||0).f('uPa',o.paper||0).f('uBo',o.body||0).f('uSw',sw).f('uLa',o.lamp===undefined?1:o.lamp).f('uDa',o.day||0).f('uCh',cl(o.chair||0)).f('uTR',v.tableRight?1:0).v3('uLp',LP).v4('uMX',hd.MX[0],hd.MX[1],hd.MX[2],hd.MX[3]).tex('tx',art);
+   // how far the page's middle is from the camera, along its view: the scale of the printed order (see place())
+  const F=frame.PV,q0=ROOM_EYE[0],q1=ROOM_EYE[1]-ROOM_D*Math.sin(ROOM_PITCH),q2=ROOM_EYE[2]-ROOM_D*Math.cos(ROOM_PITCH),W=Math.max(.3,F[3]*(M[0]*q0+M[4]*q1+M[8]*q2+M[12])+F[7]*(M[1]*q0+M[5]*q1+M[9]*q2+M[13])+F[11]*(M[2]*q0+M[6]*q1+M[10]*q2+M[14]));
+  roomTip(TIP,cl(o.turn||0),cl(o.bookShut||0));
+  for(const p of[P,Q]){p.use().m4('M',M).v3('uEy',ey).f('uF',f).f('uCrop',crop).f('uSt',o.stripe||0).f('uPa',o.paper||0).f('uBo',o.body||0).f('uSw',sw).f('uLa',o.lamp===undefined?1:o.lamp).f('uDa',o.day||0).f('uCh',cl(o.chair||0)).f('uTR',v.tableRight?1:0).v3('uLp',LP).f('uW',W).v4('uMX',hd.MX[0],hd.MX[1],hd.MX[2]*wn,(p===P?hd.MXS:hd.MX[3])*wn).tex('tx',art);
     if(p===P){p.v4a('uRc',RC).v2('uAt',hd.AW,hd.AH).v4('uHd',hide4[0],hide4[1],hide4[2],0).v4('uHb',hb[0],hb[1],hb[2],hb[3]).tex('lm',lm);shell.draw()}
-    else{gl.uniform1fv(p.u.uV,V);gl.uniformMatrix3fv(p.u.uBB,false,BB);gl.uniform3i(p.u.uC0,hd.c0,rows,0);p.v3('uBO',hd.bookF.o).v3('uCC',cc).f('uTu',cl(o.turn||0)).f('uShu',cl(o.bookShut||0)).f('uBl',cl(o.blink||0)).f('uFs',D<0?-1:1).tex('cl',cl_).tex('ca',ca_);
+    else{gl.uniform1fv(p.u.uV,V);gl.uniformMatrix3fv(p.u.uBB,false,BB);gl.uniform3i(p.u.uC0,hd.c0,rows,0);p.v3('uBO',hd.bookF.o).v3('uCC',cc).f('uTu',cl(o.turn||0)).f('uShu',cl(o.bookShut||0)).f('uBl',cl(o.blink||0)).f('uWn',wn).v4a('uTip',TIP).f('uFs',D<0?-1:1).tex('cl',cl_).tex('ca',ca_);
      gl.uniform3f(p.u.uHa,(10+10/60)/12*TAU,10/60*TAU,sec/60*TAU);p.f('uHu',0);obj.draw();p.f('uHu',1.0+.7*Math.max(o.paper||0,o.body||0));hull.draw()}}}};
  return api})();

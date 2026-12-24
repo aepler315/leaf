@@ -29,10 +29,10 @@ for(const c of CH){c.th=c.name=='thumb';c.Y=nrm(c.d);const z=c.pad;c.Z=nrm(add(z
  const P=c.th?PT:PF,v2u=v=>v<1?v*c.L[0]:v<2?c.J[1]+(v-1)*c.L[1]:c.J[2]+(v-2)*c.L[2],u2v=u=>u<c.J[1]?u/c.L[0]:u<c.J[2]?1+(u-c.J[1])/c.L[1]:2+(u-c.J[2])/c.L[2];c.v2u=v2u;
  c.u0=-.3*c.L[0];c.tab=[1,2,3].map(k=>{const t=new Float64Array(NP+1);for(let i=0;i<=NP;i++)t[i]=crom(P,u2v(mix(c.u0,c.T,i/NP)),k)*c.k;return t});
  // the nail: a curved sheet. u from uR (root) to uF (free tip); height above the axis h(u); radius across rc; half width w0
- const n=c.nail={uR:c.J[2]+c.L[2]*(c.th?.27:.25),w0:(c.th?1.42:1.13)*c.k,rc:(c.th?1.92:1.50)*c.k};n.uF=c.T+(c.th?.50:.56)*c.k;const hd=c.prof=(k,u)=>{const x=cl((u-c.u0)/(c.T-c.u0))*NP,i=Math.min(x|0,NP-1);return mix(c.tab[k][i],c.tab[k][i+1],x-i)};
+ const n=c.nail={uR:c.J[2]+c.L[2]*(c.th?.27:.25),w0:(c.th?1.30:1.07)*c.k,rc:(c.th?1.92:1.50)*c.k};n.uF=c.T+(c.th?.50:.56)*c.k;const hd=c.prof=(k,u)=>{const x=cl((u-c.u0)/(c.T-c.u0))*NP,i=Math.min(x|0,NP-1);return mix(c.tab[k][i],c.tab[k][i+1],x-i)};
  n.h0=hd(1,n.uR)-.10*c.k;n.h1=.96*c.k*(c.th?1.10:1);n.h2=.80*c.k*(c.th?1.10:1);} // heights at the root, at the fingertip and at the free edge
 const nailH=(n,T,u)=>{const L=n.uF-n.uR,b=(u-n.uR)/L,m=(T-n.uR)/L;return n.h0*(b-m)*(b-1)/m+n.h1*b*(b-1)/(m*(m-1))+n.h2*b*(b-m)/(1-m)};
-const nailW=(n,u)=>{const b=(u-n.uR)/(n.uF-n.uR);if(b<=0||b>=1)return 0;const r=1-Math.min(b/.27,1),e=Math.max(0,(b-.50)/.50);return n.w0*Math.sqrt(1-Math.pow(r,2.3))*(1+.04*ss(.1,.5,b))*Math.pow(Math.max(0,1-Math.pow(e,2.3)),.53)};
+const nailW=(n,u)=>{const b=(u-n.uR)/(n.uF-n.uR);if(b<=0||b>=1)return 0;const r=1-Math.min(b/.27,1),e=Math.max(0,(b-.40)/.60);return n.w0*Math.sqrt(1-Math.pow(r,2.3))*(1+.04*ss(.1,.5,b))*Math.pow(Math.max(0,1-Math.pow(e,2.3)),.53)};
 const nailZ=(n,T,x,u)=>-nailH(n,T,u)+n.rc-Math.sqrt(Math.max(.02,n.rc*n.rc-x*x));
 // signed distance to the outline of each nail, in its own flat (x,u) plane; negative inside. Baked to a small table
 for(const c of CH){const n=c.nail,P=[];for(let i=0;i<=160;i++){const b=.5-.5*Math.cos(Math.PI*i/160),u=mix(n.uR,n.uF,b);P.push([nailW(n,u),u])}const g=.05,W=Math.ceil(3.4/g)+1,u0=n.uR-2.6,H=Math.ceil((n.uF-u0+1.2)/g)+1,t=new Float32Array(W*H);
@@ -47,7 +47,7 @@ const groove=(x,w)=>{x/=w;return x*x>9?0:Math.exp(-x*x)};
 // The stack in a finger's own frame: sheets are shallow cups, open toward the tip. Creases follow the same cups, so sheets run along a fold and never across it.
 const cup=(c,z)=>.30*(Math.sqrt(z*z+.5)-.7),bendU=(c,u)=>{const a=cl((u-c.J[2]-.8)/(c.T-c.J[2]-.8),0,1.3);return UPT*c.k*a*a};
 // folds on the pad side: [centre along the finger, depth, half width]
-for(const c of CH){const k=c.k;c.folds=(c.th?[[c.J[2]+.12,.22,.48],[c.J[2]-.96,.12,.36],[c.J[1]+.1,.15,.60]]:[[c.J[1]+.46,.24,.44],[c.J[1]-.62,.14,.35],[c.J[2]+.02,.24,.48],[c.L[0]*.47,.14,.50]]).map(([u,d,w])=>[u+cup(c,c.prof(2,u)),d*k,w*Math.sqrt(k)])}
+for(const c of CH){const k=c.k;c.folds=(c.th?[[c.J[2]+.12,.22,.48],[c.J[2]-1.16,.12,.36],[c.J[1]+.1,.15,.60]]:[[c.J[1]+.46,.24,.44],[c.J[1]-.78,.14,.35],[c.J[2]+.02,.24,.48],[c.L[0]*.47,.14,.50]]).map(([u,d,w])=>[u+cup(c,c.prof(2,u)),d*k,w*Math.sqrt(k)])}
 function finger(c,p0,p1,p2){const x0=p0-c.o[0],y0=p1-c.o[1],z0=p2-c.o[2],u=x0*c.Y[0]+y0*c.Y[1]+z0*c.Y[2],x=x0*c.X[0]+y0*c.X[1]+z0*c.X[2],z=x0*c.Z[0]+y0*c.Z[1]+z0*c.Z[2];
  const w=u<0?u:u>c.T?u-c.T:0,far=Math.sqrt(x*x+z*z+w*w)-3.6;if(far>2.5)return far; // well outside: a safe bound
  let d=tube(c,x,u,z+bendU(c,u));const pal=ss(-.9,.9,z);
