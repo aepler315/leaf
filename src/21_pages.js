@@ -1,5 +1,6 @@
 // ---------- pages: single bendable sheets, whole books, and the prints on them
-const NL=13;let prints,pageP,bookP,pageM,book0,book1;
+const NL=13;let prints,pageP,bookP,pageM,rollM,book0,book1;
+const ROLLW=.40;                                              // how much of a sheet's width is in the roll
 const PAGE_FS=`in vec3 P;in vec3 N;in vec3 q;flat in vec4 f3;flat in vec4 f4;out vec4 o;uniform sampler2DArray prints;uniform float gut;
 void main(){if(f4.w>0.&&h1(gl_FragCoord.xy*.71)<f4.w)discard;
  vec3 n=normalize(N),v=normalize(-P);float s=dot(n,v);bool fr=s>0.;if(!fr)n=-n;float L=fr?f3.x:f3.y;vec2 uv=fr?q.xy:vec2(1.-q.x,q.y);
@@ -8,14 +9,18 @@ void main(){if(f4.w>0.&&h1(gl_FragCoord.xy*.71)<f4.w)discard;
  float ed=1.-min(smoothstep(.006+w.x*.4,.012+w.x*1.2,e.x),smoothstep(.006+w.y*.4,.012+w.y*1.2,e.y));ed*=clamp(.030/max(w.x,w.y),.22,1.);
  float nr=smoothstep(.0045,.0016,max(w.x,w.y));if(nr>0.&&L>-.5){vec2 h=mat2(.8,.6,-.6,.8)*q.xy*vec2(3.2,2.)/.0095;float lm=dot(c,vec3(.4,.4,.2)),r=.18+.52*sqrt(clamp(lm*1.3,0.,1.)),d=length(fract(h)-.5);c=mix(c,mix(c*.62,c*1.28+.012,smoothstep(r+.09,r-.09,d)),nr*.42);c*=1.+nr*(h1(floor(q.xy*vec2(1100.,700.)))-.5)*.10;}
  float ao=f3.w*mix(1.,mix(.22,1.,smoothstep(0.,.32,q.x)),gut);
+ if(f4.w<0.)ao*=1.-.72*smoothstep(-.34,.02,q.x+f4.w)*smoothstep(.62,.10,q.x+f4.w); // the shadow a turning page throws on the one it uncovers
  vec3 k=lit(c,n,P,ao)+c*f3.z*mix(.35,1.,ao);k=mix(k,(CU*.46*key.w+rim.rgb*.2+.03)*mix(.35,1.,f3.w)+CU*f3.z*.25,ed*f4.z);
  o=vec4(fogged(k,P),1.);}`;
 function pagesInit(){
- // one sheet: i0 spine-edge midpoint, bend | i1 X axis, width | i2 Y axis, height | i3 front print, back print, glow, shade | i4 curl at the free edge, flutter seed, edge light, dissolve
+ // one sheet: i0 spine-edge midpoint, bend | i1 X axis, width | i2 Y axis, height | i3 front print, back print, glow, shade | i4 curl at the free edge, flutter seed, edge light, dissolve (or minus the shadow's edge)
+ // curl over 5: the sheet rolls back over itself instead. bend is the whole angle, curl-10 where the roll begins
  pageP=prog('page',`layout(location=0) in vec2 g;layout(location=1) in vec4 i0;layout(location=2) in vec4 i1;layout(location=3) in vec4 i2;layout(location=4) in vec4 i3;layout(location=5) in vec4 i4;
  out vec3 P;out vec3 N;out vec3 q;flat out vec4 f3;flat out vec4 f4;uniform float mir;
+ vec2 rollAt(float s,float s0,float F){float w=${ROLLW},r=w/F,u=clamp(s-s0,0.,w),t=u/r;return vec2(min(s,s0),0.)+r*vec2(sin(t),1.-cos(t))+max(s-s0-w,0.)*vec2(cos(F),sin(F));}
  void main(){vec3 X=i1.xyz,Y=i2.xyz,Z=cross(X,Y)*mir;float th=0.;vec2 a=vec2(0.);float ds=g.x/8.;for(int j=0;j<8;j++){float s=(float(j)+.5)*ds;th=i0.w*s+i4.x*s*s*s*(1.+(g.y-.5)*.5);a+=vec2(cos(th),sin(th))*ds;}
   th=i0.w*g.x+i4.x*g.x*g.x*g.x;float fl=sin(g.x*7.+i4.y*6.+res.w*5.)*.012*fract(i4.y)*g.x;
+  if(i4.x>5.){float s0=i4.x-10.+(g.y-.5)*.10;a=rollAt(g.x,s0,i0.w)-rollAt(0.,s0,i0.w);th=i0.w*clamp((g.x-s0)/${ROLLW},0.,1.);fl=0.;}
   P=i0.xyz+(X*a.x+Z*(a.y+fl))*i1.w+Y*(g.y-.5)*i2.w;N=Z*cos(th)-X*sin(th);q=vec3(g,0.);f3=i3;f4=i4;gl_Position=PV*vec4(P,1.);}`,PAGE_FS);
  // a whole book in one instance: vertex (s, t, page). i0 centre in home-relative iris space, scale | i1 row angle, phase, turn direction, seed | i2 opening at the top, glow, dissolve, -
  bookP=prog('book',`layout(location=0) in vec3 g;layout(location=1) in vec4 i0;layout(location=2) in vec4 i1;layout(location=3) in vec4 i2;uniform mat4 M;uniform vec4 turn;
@@ -29,11 +34,11 @@ function pagesInit(){
   float bend=-i1.z*turn.z+.25*sin(g.z*2.4+i1.w*40.)*.4,th=bend*g.x;vec3 er=Nw*cos(A)+Bw*sin(A),et=-Nw*sin(A)+Bw*cos(A);
   float s=g.x*3.2,bb=abs(bend)<1e-3?1e-3:bend;P=C+sc*(er*(1.1+3.2*sin(th)/bb)+et*3.2*(1.-cos(th))/bb+Aw*(g.y-.5)*2.);
   N=et*cos(th)-er*sin(th);q=g;q.z=0.;float h=h1(vec2(g.z,i1.w*91.));float pl=floor(h*11.99),pb=floor(fract(h*37.)*11.99);pl=pl==6.?9.:pl;pb=pb==6.?1.:pb;f3=vec4(pl,pb,i2.y*(.35+.65*fract(h*17.)),.9);f4=vec4(0.,0.,1.,i2.z);gl_Position=PV*vec4(P,1.);}`,PAGE_FS);
- const G=grid(14,1);pageM=mesh({attrs:[{data:G.uv,size:2}],idx:G.idx,inst:{vecs:5,max:2600}});
+ const G=grid(14,1);pageM=mesh({attrs:[{data:G.uv,size:2}],idx:G.idx,inst:{vecs:5,max:2600}});const Q=grid(56,2);rollM=mesh({attrs:[{data:Q.uv,size:2}],idx:Q.idx,inst:{vecs:5,max:2}});
  const bk=seg=>{const g=grid(seg,1),nv=g.uv.length/2,v=new Float32Array(nv*NP*3),ix=new Uint32Array(g.idx.length*NP);for(let k=0;k<NP;k++){for(let i=0;i<nv;i++){v[(k*nv+i)*3]=g.uv[i*2];v[(k*nv+i)*3+1]=g.uv[i*2+1];v[(k*nv+i)*3+2]=k}for(let i=0;i<g.idx.length;i++)ix[k*g.idx.length+i]=g.idx[i]+k*nv}return mesh({attrs:[{data:v,size:3}],idx:ix,inst:{vecs:3,max:2600}})};
  book0=bk(10);book1=bk(2)}
 // push one sheet. All positions camera-relative
-const PG=(o,X,w,Y,h,bend,front,back,glow=0,shade=1,curl=0,seed=0,edge=1,dis=0)=>{const m=pageM;if(m.n>=m.max)return;const d=m.data,k=m.n++*20;
+const PG=(o,X,w,Y,h,bend,front,back,glow=0,shade=1,curl=0,seed=0,edge=1,dis=0,m=pageM)=>{if(m.n>=m.max)return;const d=m.data,k=m.n++*20;
  d[k]=o[0];d[k+1]=o[1];d[k+2]=o[2];d[k+3]=bend;d[k+4]=X[0];d[k+5]=X[1];d[k+6]=X[2];d[k+7]=w;d[k+8]=Y[0];d[k+9]=Y[1];d[k+10]=Y[2];d[k+11]=h;d[k+12]=front;d[k+13]=back;d[k+14]=glow;d[k+15]=shade;d[k+16]=curl;d[k+17]=seed;d[k+18]=edge;d[k+19]=dis};
 // ---------- prints: the rooms, drawn once from the viewer's seat into a texture array
 const P0F=[0,-Math.sin(ROOM_PITCH),-Math.cos(ROOM_PITCH)],P0U=[0,Math.cos(ROOM_PITCH),-Math.sin(ROOM_PITCH)];

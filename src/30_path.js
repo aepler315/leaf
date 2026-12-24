@@ -8,9 +8,11 @@ const toDir=(p,q)=>nrm(sub(q,p));
 const HN_=48,HD_=TAU/HN_;
 const TURNS=[[8,.72],[9,.5],[9.5,.45],[10,.24],[10.25,.24],[10.5,.24],[10.75,.24],[11,.24],[11.25,.24],[11.5,.24],[11.75,.3]];
 const homeTurn=b=>{let n=0;for(const[a,d]of TURNS)n+=sss(a,a+d,b);return n+Math.max(0,b>=12?steps(b)-16:0)};
+// by hand, a page is turned from its free edge: it lifts, rolls back over itself and wipes the next one into view. turn progress 0..1 of page k, or -1
+const rollU=(k,b)=>{if(k>9||b<8)return -1;const[a,d]=TURNS[k],u=(b-a)/d;return u>0&&u<1?.5*u+.5*sss(0,1,u):-1};
 const homeExp=curve([[8,.25],[12,.27],[16,.36],[24,.55]]);
 const homeA=(x,p)=>{const m=v=>Math.PI*Math.pow(Math.min(1,Math.abs(v)*2/HN_),p);if(Math.abs(x)<.5)return m(.5)*Math.sin(x*Math.PI);x-=HN_*Math.floor(x/HN_+.5);return Math.sign(x)*m(x)}; // x: pages past the top
-const pageA=(k,b)=>homeA(homeTurn(b)-k-.5,homeExp(b));
+const pageA=(k,b)=>{const x=homeTurn(b)-k-.5;return TAU*Math.floor(x/HN_+.5)+homeA(x,homeExp(b))};   // unwrapped: keeps counting past the bottom
 const A0=homeA(-.5,.25);                                       // the room's page lies here, on the right
 // ----- the viewer's seat in front of that page
 const SEAT=()=>{const e=HD(0,Math.sin(A0),Math.cos(A0)),N=HD(0,Math.cos(A0),-Math.sin(A0));return{e,N,c:add(homeC(),e,RS+PW/2),p:add(add(homeC(),e,RS+PW/2),N,ROOM_D)}};
@@ -51,12 +53,12 @@ const HAND0=()=>beltW(41600);
 const REG=[
  [-99,b=>{const s=SEAT(),h=HEAD(b),br=Math.sin(b*BAR*1.35)*.006;const yaw=h[3],pt=h[4];const f=add(add(mul(s.N,-Math.cos(yaw)*Math.cos(pt)),s.e,Math.sin(yaw)*Math.cos(pt)),HA,Math.sin(pt));
    const pull=ss(10.2,12,b);return{p:add(add(add(s.p,s.e,h[0]-pull*.55),HA,h[1]+br),s.N,h[2]-pull*.42),f:nrm(add(f,s.e,-pull*.35)),u:HA,tn:.62}}],
- [11.8,b=>{ // caught in the wedge between two pages, carried round, then out along the axle into the gap between books
-   const c=ss(11.7,12.3,b),ka=(pageA(10,b)+pageA(9,b))/2+.0,x=curveAX(b),rho=curveRho(b),orb=ss(15.6,21.4,b);const A=mix(mix(-.70,ka,c),TAU,sss(15.4,21.2,b));const p=POL(A,rho,x);
+ [11.7,b=>{ // caught in the wedge between two pages, carried round, then out along the axle into the gap between books
+   const c=ss(11.55,11.88,b),ka=(pageA(10,b)+pageA(9,b))/2+.0,x=curveAX(b),rho=curveRho(b),orb=ss(15.6,21.4,b);const A=mix(mix(-.70,ka,c),TAU,sss(15.4,21.2,b));const p=POL(A,rho,x);
    const inn=mul(HD(0,Math.sin(A),Math.cos(A)),-1),tan=HD(0,Math.cos(A),-Math.sin(A));const w1=ss(13.6,15.6,b),w2=ss(16,17.4,b),w3=ss(20.2,22.4,b);
    let f=nrm(add(inn,HA,.12)),u=HA;f=mixv(f,nrm(add(add(HA,inn,.55),tan,.1)),w1);u=mixv(u,mul(inn,-1),w1);f=mixv(f,nrm(add(add(mul(tan,1),inn,.62),HA,.18)),w2);u=mixv(u,HA,w2);
-   f=mixv(f,nrm(add(add(mul(HN,.10),HA,.8),HB,-.8)),w3);return{p,f:nrm(f),u:nrm(u),tn:mix(.62,.74,ss(12,13,b))}}],
- [23.2,b=>{const p=FIELDP(b),t=FIELDL(b);const w=ss(23.6,25.4,b);return{p,f:toDir(p,t),u:nrm(mixv(HA,HN,w)),tn:.70}}],
+   f=mixv(f,nrm(add(add(mul(HN,mix(.10,-.42,ss(21.4,22.8,b))),HA,.8),HB,-.8)),w3);u=mixv(u,HN,ss(21.1,22.7,b));return{p,f:nrm(f),u:nrm(u),tn:mix(.62,.74,ss(12,13,b))}}],
+ [23.2,b=>{const p=FIELDP(b),t=FIELDL(b);return{p,f:toDir(p,t),u:HN,tn:.70}}],
  [31.2,b=>{ // held
    const c=carrier(b),r=ss(36.2,37.6,b),insp=Math.sin(ss(30.8,32.2,b)*Math.PI*2)*.16;const head=add(c.base,HN,6.35);const d=mix(1.95,3.1,r),h=mix(4.55,6.9,r);
    const bob=Math.sin(b*TAU)*.05*ss(32.6,33.2,b)*(1-ss(35.8,36.2,b));const p=add(add(c.base,c.fwd,d-.35*ss(30.6,31.4,b)*(1-ss(31.6,32.2,b))),HN,h+bob);

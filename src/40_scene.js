@@ -25,11 +25,13 @@ const headSet=b=>{const[y,p,r]=HD_K(b),f=[Math.sin(y)*Math.cos(p),-Math.sin(p),M
 const HV=d=>add(add(mul(HX,d[0]),HY,d[1]),HZr,d[2]),HP=p=>add(HPIV,HV(sub(p,HPIV)));
 const headM=(o,k,org,sx=1)=>mBasis(o,mul(HX,k*sx),mul(HY,k),mul(HZr,k),sub(HP(org),E));
 // ----- the home book
-const LAY=[0,1,2,3,4,5,9,10,8,1,11,7,2,5,3,9,4,1,10,8,2,9,11,5,3,7,1,4,10,9,2,5,8,1,3,11,4,9,10,2,7,5,1,9,3,8,4,10];
+const LAY=[0,1,2,3,4,5,9,2,4,10,11,7,2,5,3,9,4,1,10,8,2,9,11,5,3,7,1,4,10,9,2,5,8,1,3,11,4,9,10,2,7,5,1,9,3,8,4,10];
 const finalTurn=b=>b<112?18:Math.max(0,click((114.95-b)*4,.7));
-function homeBook(b,from){const ex=MIR?mix(.30,.25,ss(113,114.6,b)):homeExp(b),T=MIR?finalTurn:homeTurn,t=T(b),t0=T(b-.03),C=homeC(),Y=dirw(HA);
- for(let k=from;k<HN_;k++){const A=homeA(t-k-.5,ex),A1=homeA(t0-k-.5,ex);let v=A-A1;if(Math.abs(v)>2)v=0;v/=.03*BAR;const bend=cl(-v*.17,-1.25,1.25)+(k?Math.sin(k*2.4)*.07*ss(8,12,b):0),e=HD(0,Math.sin(A),Math.cos(A));
-  const g=MIR?mix(mix(.75,.88,ss(114.6,115.7,b)),.35,ss(1,8,Math.abs(k-t))):mix(.88,.42,ss(7.2,13,b));PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,bend,MIR&&!k?12:LAY[k],k%5==0?-1:LAY[(k*7+3)%48],g,1,bend*.35,H(k)*.6*ss(8,10,b))}}
+function homeBook(b,from){const ex=MIR?mix(.30,.25,ss(113,114.6,b)):homeExp(b),T=MIR?finalTurn:homeTurn,t=T(b),t0=T(b-.03),C=homeC(),Y=dirw(HA);let shd=0;rollM.n=0;
+ for(let k=from;k<HN_;k++){const ru=MIR?-1:rollU(k,b);if(ru>=0){const Ar=homeA(-.5,ex),e=HD(0,Math.sin(Ar),Math.cos(Ar)),s0=mix(1,-ROLLW-.02,ru),F=mix(Math.PI*1.04,-2*Ar,ss(.45,1,ru));shd=-Math.max(.001,s0+ROLLW*.5);
+   PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,F,LAY[k],LAY[(k*7+3)%48],mix(.88,.42,ss(7.2,13,b)),1,10+s0,0,1,0,rollM);continue}
+  const A=homeA(t-k-.5,ex),A1=homeA(t0-k-.5,ex);let v=A-A1;if(Math.abs(v)>2)v=0;v/=.03*BAR;const bend=cl(-v*.17,-1.25,1.25)+(k?Math.sin(k*2.4)*.07*ss(8,12,b):0),e=HD(0,Math.sin(A),Math.cos(A));
+  const g=MIR?mix(mix(.75,.88,ss(114.6,115.7,b)),.35,ss(1,8,Math.abs(k-t))):mix(.88,.42,ss(7.2,13,b));PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,bend,MIR&&!k?12:LAY[k],k%5==0?-1:LAY[(k*7+3)%48],g,1,bend*.35,H(k)*.6*ss(8,10,b),1,shd);shd=0}}
 // meshing books round the viewer
 function nearBooks(b,R){const c=sub(EL,irisC(-1)),alt=c[2],r=Math.hypot(c[0],c[1]),ph=Math.atan2(c[1],c[0]);book0.n=book1.n=0;if(alt>R||alt<-20||r>RL+R||r<RP-R)return;const hx=HA[0]*R0,hy=HA[1]*R0,j0=Math.round(Math.log(r/R0)/Math.log(QJ)),nj=Math.ceil(R/3)+1;let gc=(ph-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);
  for(let g=-2;g<=2;g++)for(let i=0;i<ROWS;i++){const g0=Math.round(gc)+g,gm=((g0%GROUPS)+GROUPS)%GROUPS,p=rowPhi(g0,i);let dp=p-ph;dp-=TAU*Math.floor(dp/TAU+.5);if(Math.abs(dp*r)>R)continue;
@@ -70,7 +72,7 @@ function inner(b){ // standing in it
  const s=MIR?1:-1,M=eyeM(M1,s),hc=homeC();mBasis(M2,[MIR?-1:1,0,0],[0,1,0],[0,0,1],rel(hc));const c=sub(EL,irisC(-1)),alt=c[2],R=NEARR,T=steps(b);
  pageM.n=0;figs.begin();homeBook(b,b<7.25||b>115.9?1:0);nearBooks(b,R);if(b>20&&b<52.5)crowd(b,CRR(b));if(MIR&&b>111.4&&b<115.6)crowd(b,130);if(MIR)guides(b);else keeper(b);
  bookP.use().m4('M',M2).v4('turn',T,b>40&&b<44?.55:.35,.16,0).tex('prints',prints).f('gut',1);if(book0.n)book0.draw();if(book1.n)book1.draw();
- pageP.use().tex('prints',prints).f('mir',MIR?-1:1).f('gut',ss(7.25,8.4,b)*(1-ss(114.6,115.8,b)));pageM.draw();
+ pageP.use().tex('prints',prints).f('mir',MIR?-1:1).f('gut',ss(7.25,8.4,b)*(1-ss(114.6,115.8,b)));pageM.draw();rollM.draw();
  axM.n=0;const ar=Math.hypot(c[0],c[1]);if(alt<60&&alt>-20&&ar<RL-70&&ar>RP+70){const r=ar;let gc=(Math.atan2(c[1],c[0])-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);gc=Math.round(gc);for(let g=-1;g<=1;g++)for(let i=0;i<ROWS;i++){const D=axM.data,o=axM.n++*4;D[o]=rowPhi(gc+g,i);D[o+1]=r;D[o+2]=70;D[o+3]=i}axP.use().m4('M',M);axM.draw()}
  rowP.use().m4('M',M).v4('turn',T,0,0,0).v2('near',alt<R?R*(alt>40?.55:.86):0,alt<R?R:.001);rowM.draw(rowM.count);
  // under every spindle another, turning against it, and another under that
