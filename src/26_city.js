@@ -25,7 +25,7 @@ const RIM=(()=>{const r=[];for(const q of HOLES)for(let x=.01;x<1;x+=.02){const 
 const LAST=1450;
 // how light a floor is here. The floors lie closer together toward the two places, as everything does toward the horizon
 const FIELD=(u,v)=>{const g=(x,s)=>Math.exp(-x*x/(s*s)),up=UP(u),lo=LO0(u),below=v<(up+lo)/2,o=Math.abs(v-(below?lo:up));let d=9;for(const p of RIM)d=Math.min(d,(p[0]-u)*(p[0]-u)+(p[1]-v)*(p[1]-v));d=Math.sqrt(d);
- const w=below?v-LO0(u)*Math.exp(-o/.045):v-up*Math.exp(-o/.60),near=Math.exp(-Math.pow(d/.10,1.3));
+ const w=below?v-LO0(u)*Math.exp(-o/.045-d/.06):v-up*Math.exp(-o/.60),near=Math.exp(-Math.pow(d/.10,1.3));
  let L=.22+.30*g(u,.60)*g(v,.34)+.44*near-.14*ss(.55,1.1,Math.abs(u));L=cl(L);
  const b=.5+.5*Math.cos((Math.sign(w)*Math.log(1+.17*Math.abs(w)/.013)/.17+.12)*TAU),k=.24+.60*L,s=ss(1-k-.2,1-k+.2,b);return cl(mix(.40+.20*L,mix(.13,.44+.56*L,s),below?.10+.55*Math.exp(-o/.16):mix(.55,.95,near)))};
 const LA_VS=`layout(location=0) in vec3 g;layout(location=1) in vec3 n;layout(location=2) in vec4 i0;layout(location=3) in vec4 i1;layout(location=4) in vec4 i2;layout(location=5) in vec4 i3;

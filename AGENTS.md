@@ -33,18 +33,26 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 - She comes together three times, from one point of the camera's way each: the city (held 55.7-57.4, shown by the lightning at 56), the props of the
   hall round a gap (93.7-95.6), the city of arches, twice (99.9-101.4, and from another place in it, out of other things, 105.6-107). Everywhere else there must be nothing of her.
 
-- The city's sighting: two places far off where nothing is (`HOLES` in `26_city`), black under every light. Nothing is ever put inside them and they are
-  never outlined. They exist because floors, roofs and arches stop there; nearer towers stand in front of them. They do not move or blink.
-- The hall's sighting: the same two rules (`HOLES` in `27_props`). High bridges hang from the roof on rods and come down in one hard slant; low ones stand on
-  legs. The figure is off centre and the two places are unequal; both close inside the picture, or they read as sky. The hall grows dim to 93.9, one strike on 94, held to 95.6. Every member must
-  have rods or legs (`lcHold`); neither may cross a place. A picture too even or too whole reads as a drawn mask: keep the two places unequal and interrupted. A few nearer towers (`lcStand`) stand partly in front.
-- The arches' sightings (`S1`, `S2` in `28_arches`): the same rules again. From the first place, rope bridges slung between masts sag into one another above, and
-  vaulted halls and aqueducts stand below. From the second, a right angle further round (`HB2`, `YAW`), shafts hang from a roof carried by great arches and stepped
-  towers rise to meet them; the two halves share no piece. The two places never meet in the middle of the picture; they are unequal, slant hard and close inside it, or they read as sky under a bridge.
-  Nothing at all stands in them, however far off (`clear`), so parallax alone opens and closes them and no surface is ever darkened or faded there; keep it so.
-  The shafts' collars (`LINES`) are level, but from the second place they run together into long lines. We come to that place from below, so that near towers hide the two places until late. Strikes on
-  100 (the drop) and 106; it grows dim before each. The door out of the hall must stay below the first picture, or it reads as a mouth. The great wheel is only
-  drawn after 105 for the same reason: behind the slung bridges its rings read as an eye.
+- **Size and distance (owner's decision, 2026-12-24; replaces every larger size).** The two places are small and far away, on the horizon line, beyond the last of the
+  city. The pair together spans about a fifth of the picture's width at 16:9 (all of it fits an upright phone), each far wider than tall, inner ends low, the two unequal.
+  They are never a hole in the middle of things or a mask that fills the frame. The distance has to be felt: buildings are all of one real size, so row behind row of
+  them shrinks toward the horizon; haze lies between; a few thin nearer towers cross in front of an outer end. The rest of the picture may lean toward them.
+  Before a strike they are hard to pick out from the ordinary dark; at the strike they must be found within a second, on a phone too. The far end is then the lightest
+  part of the picture, so that they are the only black in it.
+- At all three: nothing is ever put inside them, they take no light, are never outlined, and do not move or blink. They exist because everything stops there.
+  Nothing round and spoked stands at the height of the horizon near them, and no roof ornament stands up into them: either reads as an eye.
+- Their shape as V sees it is one fine picture (`voidData`, `voidTex`, `gap()` in `24_places`), only over the small part of the view round the horizon. Keep the pair inside it.
+- The city's sighting (`HOLES` in `26_city`): only the last range of towers (beyond `LAST`) is dark there. Everything nearer is dealt in rows (`row`) with roofs below the eye along
+  the middle and climbing at the sides, and `cap` keeps it under the two places. The view looks a little down so that the horizon lies above the middle.
+- The hall's sighting (`HOLES` in `27_props`): only the last row and the end wall (beyond `LASTH`) are dark there. Size and distance of every bridge follow `lcFar`. High bridges
+  hang from the roof on rods, low ones stand on legs (`lcHold`); neither may cross a place. The hall grows dim to 93.9, one strike on 94, held to 95.6. The lightning is weaker on
+  what is near us (`deep` in the shader), and the far end stays lit afterwards.
+- The arches' sightings (`S1`, `S2` in `28_arches`): from the first place, rope bridges slung between masts sag down behind one another to the horizon, and vaulted halls and
+  aqueducts stand below. From the second, a right angle further round (`HB2`, `YAW`), shafts hang from a roof carried by great arches and stepped towers rise to meet them; the
+  two halves share no piece. Nothing at all stands in the two places, however far off (`clear`, `below`), so parallax alone opens and closes them. Nothing there may stand further off than
+  about 1100: beyond that it would still be in view when the city is exchanged for the plain. The shafts' collars (`LINES`) are level, but from the second place they run together into long
+  lines. Strikes on 100 (the drop) and 106; it grows dim before each. The door out of the hall must stay below the first picture, or it reads as a mouth. The great wheel is
+  only drawn after 105: behind the slung bridges its rings read as an eye.
 - Lightning (`STRIKES`, `strike` in `20_world`): cream light on the architecture from behind the viewer, one rise, a slow fade, never two within 2 s of real
   time. Calm mode swells instead. `tools/songtest.mjs` checks this for every song. No bolt, no bloom.
 
