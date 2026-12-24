@@ -119,6 +119,8 @@ const FLAP=(b,sd)=>{const c=sd>0?2.08:2.2;return b<68?c*(sd>0?sss(66.7,67.32,b):
 function press(b){const s0=BELTS(b);pageM.n=0;figs.begin();rolM.n=0;
  mBasis(M4,BX,UP,BZ,sub(LAP(),E));gndP.use().m4('M',M4).v3('show',[ss(63.15,63.95,b)*(1-ss(77.8,78.5,b)),ss(62.45,63.2,b),mix(2.1,1,ss(63.6,65,b))]);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gndM.draw();gl.disable(gl.BLEND);
  if(b>64.6)for(let l=-4;l<=4;l++)for(let i=-14;i<78;i++){const s=s0+.35+i*2.35+(l?H(l*3)*.4:0);if(l==0&&i==0||s<-30||s>1400)continue;PG(sub(add(beltW(s),BZ,l*3.75-1.6),E),BZ,3.2,beltT(s),2.0,Math.sin(s*3.1+l)*.05,PLAY[plate(s)],-1,.16,1,0,0)}
+ // the bed under the prints, so nothing shows between them
+ if(b>67.7)for(let i=-14;i<78;i++){const s=s0+.35+i*2.35;if(s<-30||s>1400)continue;PG(sub(add(add(beltW(s),BZ,-17.4),UP,-.11),E),BZ,34.8,beltT(s),2.6,0,11,11,0,.3,0,0,0)}
  PRESS.forEach((s,i)=>{const p=beltW(s),r=ROLR[i];roll_(add(p,UP,r+.62),r,19,s0/(TAU*r),PLAY[i+1]);roll_(add(p,UP,-r-.4),r,19,-s0/(TAU*r),7);
   for(const sd of[-1,1]){const P=sub(add(add(p,BZ,sd*22.5),UP,-1.6),E),ax=sub(add(add(p,BZ,sd*20),UP,r+.6),E),cr=s0/r*.5+i,ha=add(add(ax,BX,Math.cos(cr)*1.6),UP,Math.sin(cr)*1.6),hb=add(add(ax,BX,-Math.cos(cr)*1.6),UP,-Math.sin(cr)*1.6),see=ss(26,12,Math.abs(s-s0-4)),hgt=r*1.25+3.4;
    figs.push({p:P,up:UP,fwd:mul(BZ,-sd),h:hgt,lean:mul(BX,Math.sin(cr)*.5),look:nrm(mixv(nrm(add(mul(BZ,-sd),UP,-.35)),nrm(mul(add(P,UP,hgt*.88),-1)),see)),tilt:.12*sd*see,col:(i+(sd>0?1:0))%3,armL:[...ha,1],armR:[...hb,1],grip:1})}});
