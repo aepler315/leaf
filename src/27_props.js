@@ -7,9 +7,9 @@ const HALL=(()=>{
 const LC={T:null};
 let lcR=1;const lr=()=>{lcR=(lcR*16807)%2147483647;return lcR/2147483647},lrr=(a,b)=>a+(b-a)*lr();
 // ---- what holds from V, and nowhere else
-const HOLES=[{a:[-.130,-.100],b:[.840,.290],h:.205,k:.84},{a:[-.410,-.060],b:[-1.230,.270],h:.178,k:.80}]; // inner end, outer end, depth, where it is deepest
+const HOLES=[{a:[-.150,-.100],b:[.780,.285],h:.200,k:.74},{a:[-.400,-.064],b:[-1.080,.235],h:.170,k:.76}]; // inner end, outer end, depth, where it is deepest
 const CU0=-.27;                                                                     // everything runs toward here
-const lcMid=curve([[-2.4,.05],[-1.6,.22],[-1.230,.270],[-.410,-.060],[-.27,-.125],[-.130,-.100],[.840,.290],[1.10,.33],[2.4,.05]]);
+const lcMid=curve([[-2.4,.05],[-1.6,.22],[-1.080,.235],[-.400,-.064],[-.27,-.125],[-.150,-.100],[.780,.285],[1.10,.33],[2.4,.05]]);
 // the edges are roofs below and undersides above, of several lengths, none level with the next
 const lcCuts=(w0,w1,a,o)=>{const r=[];let u=-1.5;for(let i=0;u<1.4;i++){const w=w0+w1*H(i*2.31+o);r.push([u,u+w,(H(i*4.7+o*.3)-.5)*a]);u+=w}return r},LOWS=lcCuts(.024,.060,.052,.7),UPS=lcCuts(.11,.17,.022,2.3);
 const lcIn1=(u,f,e)=>{for(const q of HOLES){const x=(u-q.a[0])/(q.b[0]-q.a[0]);if(x>0&&x<1)return f(q,x)}return e};
@@ -50,10 +50,10 @@ function lcLines(){const g=LCG.g=new Float32Array(LCG.n*LCG.m).fill(9),cu=5/LCG.
  // [how many tries, half width from, to, shortest]. The first few start at the edge of the two places, so that long straight things stop there
  let s=0;[[300,.0085,.0165,16],[620,.0042,.0080,18],[420,.0018,.0030,26]].forEach(([n,w0,w1,least],pass)=>{for(let e=s+n;s<e;s++){const hw=lrr(w0,w1),gap=hw+(pass?.007:.010);let u=lrr(-2.1,2.1),v=lrr(-1.1,1.1);
   if(!pass&&s<90){const H_=HOLES[s%2],x=lr(),up=s%4<2;u=mix(H_.a[0],H_.b[0],x);v=up?lcTop(u)+hw+.006+(s<12?0:lr()*.16):lcBot(u)-hw-.006-(s<12?0:lr()*.16)}
-  if(at(u,v)<gap||lcDark(u,v)>-hw-.003||pass&&!lcUp(u,v)&&(pass==2||lr()<.45))continue;                 // fewer things stand below than hang above
+  if(!pass&&!lcUp(u,v)&&v<lcBot(u)-.07&&lr()<.72||at(u,v)<gap||lcDark(u,v)>-hw-.003||pass&&!lcUp(u,v)&&(pass==2||lr()<.85))continue;                 // fewer things stand below than hang above
   const pts=[[u,v]];for(const dir of[1,-1]){let x=u,y=v;for(let n=0;n<700;n++){const m=lcSlope(x,y),q=1/Math.hypot(1,m),e=.008*dir;const m2=lcSlope(x+e*q*.5,y+m*e*q*.5),q2=1/Math.hypot(1,m2);x+=e*q2;y+=m2*e*q2;if(Math.abs(x)>2.2||Math.abs(y)>1.15||at(x,y)<gap||lcDark(x,y)>-hw-.002)break;dir>0?pts.push([x,y]):pts.unshift([x,y])}}
   if(pts.length<least)continue;for(const p of pts)mark(p[0],p[1],hw);
-  let i=0;while(i<pts.length-5){const want=lrr(16,pass?44:56)|0;let j=i+1;const a0=Math.atan2(pts[i+1][1]-pts[i][1],pts[i+1][0]-pts[i][0]);while(j<pts.length-1&&(j-i<want||pts.length-j<9)){const a=Math.atan2(pts[j+1][1]-pts[j][1],pts[j+1][0]-pts[j][0]);if(Math.abs(a-a0)>.13)break;j++}
+  let i=0;while(i<pts.length-5){const want=lrr(pass?22:34,pass?52:80)|0;let j=i+1;const a0=Math.atan2(pts[i+1][1]-pts[i][1],pts[i+1][0]-pts[i][0]);while(j<pts.length-1&&(j-i<want||pts.length-j<9)){const a=Math.atan2(pts[j+1][1]-pts[j][1],pts[j+1][0]-pts[j][0]);if(Math.abs(a-a0)>.13)break;j++}
    lcMember(pts[i],pts[j],hw,pass);i=j}}})}
 function lcMember(A,B,hw,pass){const mu=(A[0]+B[0])/2,mv=(A[1]+B[1])/2,L=lcL(mu,mv),edge=lcDark(mu,mv)>-.05;
  let d,a,b;for(let t=0;t<9;t++){d=(edge?85:pass==0?62:44)*Math.pow(edge?2.7:pass==0?3.6:5,lr());
@@ -68,7 +68,7 @@ function lcMember(A,B,hw,pass){const mu=(A[0]+B[0])/2,mv=(A[1]+B[1])/2,L=lcL(mu,
   const k=r<.25+.5*L?1:0;lcBox(add(m,y,-w*.45),mul(x,w*.9),mul(y,w*.42),mul(n,D/2),k,w*1.1);for(const s of[-1,1]){const o=add(add(m,x,s*w*.82),y,w*.85);lcBox(o,mul(x,w*.07),mul(y,w*.08),mul(n,D/2),1,w)}
   const c=Math.max(2,Math.min(14,Math.round(D/(w*3.2))));for(let i=0;i<=c;i++)for(const s of[-1,1])lcBox(add(add(add(m,n,(i/c-.5)*D),x,s*w*.82),y,w*.4),mul(x,w*.06),mul(y,w*.46),mul(n,w*.06),1,w)}
  else lcBeam(a,b,w,r<.5?1:0);                                       // a pipe
- const c=pass==2?2:Math.max(2,Math.min(4,Math.round(D/(d*.13))+1)),up=mv>=lcTop(mu)-.004;for(let i=0;i<c;i++){const t=(i+.5)/c,p=mixv(a,b,t);
+ const c=pass==2?2:Math.max(2,Math.min(4,Math.round(D/(d*.13))+1)),up=mv>=lcTop(mu)-.004,m_=up?c:2;for(let i=0;i<m_;i++){const t=(i+.5)/m_,p=mixv(a,b,t);
   if(up)for(const s of pass?[0]:[-1,1])lcHold(add(p,x,s*w*.7),d*(pass?.0006:.0009),2);else if(pass==2)lcHold(p,d*.0008,2);else{lcHold(p,w*(pass?.16:.22),i%2&&!pass?0:2);const cap=add(p,y,-w*(pass?1.0:1.05));lcBox(cap,[w*.7,0,0],[0,w*.14,0],[0,0,w*.7],1,w*.4)}}}
 // 3. wheels on level axles that happen to point at V
 function lcWheels(){LC.rooms=[];for(let i=0;i<900&&LC.rooms.length<15;i++){const u=lrr(-1.9,1.9),v=lrr(-1.0,.95),R=lrr(.05,.09)+lr()*lr()*.09;let ok=true;for(let a=0;a<TAU;a+=.4)if(lcDark(u+Math.cos(a)*R,v+Math.sin(a)*R)>-.09)ok=false;for(const q of LC.rooms)if(Math.hypot(q[0]-u,q[1]-v)<q[2]+R+.16)ok=false;if(Math.abs(u)<.62&&Math.abs(v)<.36)ok=false;if(!ok)continue;
@@ -77,14 +77,14 @@ function lcWheels(){LC.rooms=[];for(let i=0;i<900&&LC.rooms.length<15;i++){const
 // 4. nearer things that stand in front of the two places and have nothing to do with them, the roof, and columns that go all the way up to it
 const lcTower=(u,v,d,w,sw)=>{const y0=-d*1.35-30,y1=v*d,h=(y1-y0)/2,hw=w*d,t=-.75+lrr(-.2,.2),X=[Math.cos(t),0,-Math.sin(t)],Z=[Math.sin(t),0,Math.cos(t)],c=[u*d,y0+h,-d];if(!lcClear([c[0],Math.min(y1,0),c[2]],16+hw))return;
  lcPut(lcB.c,c,mul(X,hw),[0,h,0],mul(Z,hw),8,sw,h);for(const[k,g]of[[0,1.16],[1,.9],[2,.66]])lcBox([c[0],y1+hw*(.10+k*.22),c[2]],mul(X,hw*g),[0,hw*.11,0],mul(Z,hw*g),k==1?0:1,hw*.3)};
-function lcStand(){for(const[u,v,d,w,sw]of[[-.720,.235,128,.026,1.5],[.150,-.128,150,.034,1.9],[.520,.270,175,.024,1.7],[-.900,-.010,96,.030,1.2],[.385,-.140,88,.024,1.1],[-.290,-.215,140,.040,1.8],[-.56,-.27,82,.030,1.2],[-.02,-.33,108,.036,1.5],[.70,-.10,120,.034,1.6],[1.02,.10,130,.05,1.9]])lcTower(u,v,d,w,sw);
+function lcStand(){for(const[u,v,d,w,sw]of[[-.960,.260,128,.024,1.5],[.150,-.215,150,.034,1.9],[.545,.262,175,.014,1.3],[-.900,-.010,96,.030,1.2],[.385,-.190,88,.024,1.1],[-.290,-.215,140,.040,1.8],[-.56,-.27,82,.030,1.2],[-.02,-.33,108,.036,1.5],[.70,-.10,120,.034,1.6],[1.02,.10,130,.05,1.9]])lcTower(u,v,d,w,sw);
  for(let i=0;i<9;i++)lcBox([-30,ROOF+5,-24-i*39],[560,0,0],[0,4.5,0],[0,0,2.2],i%2?0:1,3);for(let i=0;i<15;i++)lcBox([-560+i*76,ROOF+11,-180],[2.2,0,0],[0,4,0],[0,0,168],i%2?1:0,3);
  for(const[x,z]of[[-190,-120],[-250,-230],[205,-140],[290,-250],[-330,-330],[395,-335]]){const h=(ROOF+500)/2;lcPut(lcB.c,[x,-500+h,z],[7,0,0],[0,h,0],[0,0,7],8,2.2,h);for(let k=0;k<5;k++)lcBox([x,ROOF-4-k*46,z],[8.6,0,0],[0,1.3,0],[0,0,8.6],1,1.4)}}
 // 6. great walls full of lit windows, each standing exactly along a line of sight from V: from V a hair, from anywhere else a building
 const lcWall=(u,d0,d1,y0,y1,k,sw)=>{const n=nrm([u,0,-1]),a=mul(n,d0),b=mul(n,d1),c=mixv(a,b,.5),nx=[-n[2],0,n[0]];lcBox([c[0],(y0+y1)/2,c[2]],mul(nx,.10+d0*.0009),[0,(y1-y0)/2,0],mul(n,(d1-d0)/2),k,sw,(y1-y0)/2);lcB.s.push(lcB.c.pop())};
-function lcWalls(){let n=0;for(let i=0;i<400&&n<74;i++){const u=lrr(-2.2,1.12),d0=62*Math.pow(3.4,lr()),d1=d0*lrr(1.25,1.7),y1=Math.min(d0*lrr(-.55,.62),(lcBot(u)-.02)*(lcBot(u)<.02?d1:d0)),y0=-d0*1.5-30;const a=lcAt(u,0,d0);let ok=true;for(let q=0;q<=6;q++){const p=mul(nrm([u,0,-1]),mix(d0,d1,q/6));for(const c of LCP)if(Math.hypot(c[0]-p[0],c[2]-p[2])<30)ok=false}if(!ok)continue;n++;lcWall(u,d0,d1,y0,y1,8,lrr(1.6,3.4)*(1+d0*.004))}
+function lcWalls(){let n=0;for(let i=0;i<400&&n<74;i++){const u=lrr(-2.2,1.12),d0=62*Math.pow(3.4,lr()),d1=d0*lrr(1.25,1.7),y1=Math.min(d0*lrr(-.55,.62),(lcBot(u)-.02)*(lcBot(u)<.02?d1:d0)),y0=-d0*1.5-30;const a=lcAt(u,0,d0);let ok=true;for(let q=0;q<=6;q++){const p=mul(nrm([u,0,-1]),mix(d0,d1,q/6));for(const c of LCP)if(Math.hypot(c[0]-p[0],c[2]-p[2])<30)ok=false}if(!ok)continue;n++;if(u<-.3&&d0<125)continue;lcWall(u,d0,d1,y0,y1,8,lrr(1.6,3.4)*(1+d0*.004))}
  // the two that the flight slides past, just outside what V can see
- lcWall(-1.2,30,150,-90,8,8,2.6);lcWall(-1.32,34,120,-90,30,8,3.4);lcWall(1.2,66,150,-160,22,8,3.4);lcWall(1.24,160,330,-200,66,8,4.4);lcWall(1.36,112,210,-200,-14,8,3.8);
+ lcWall(-1.2,30,150,-90,-26,8,2.6);lcWall(-1.32,34,120,-90,-12,8,3.4);lcWall(1.2,66,150,-160,22,8,3.4);lcWall(1.24,160,330,-200,66,8,4.4);lcWall(1.36,112,210,-200,-14,8,3.8);
  for(const[p,r,k,f]of[[[-62,-6,-20],10,1,0],[[-88,12,-26],7,0,1],[[126,-34,-76],12,1,1],[[142,-6,-104],9,0,0],[[86,-16,-58],7,1,0]]){lcWh(f?lcB.f:lcB.w,p,mul(p,-1),r,k,1,1,f?.25:.5);const e=add(p,nrm(p),r*.14);lcBeam(e,[e[0],-200,e[2]],r*.07,0);lcBeam(p,add(p,nrm(p),r*.8),r*.07,2)}}
 // the side of the hall that lies behind V, seen only on the way in: a long front of lit towers
 function lcFront(){for(let r=0;r<3;r++)for(let z=14+r*9;z<430;){const w=lrr(9,17)*(1+r*.35),x=92+r*66+lr()*34,y1=lrr(-60,70)+r*62,y0=-620,h=(y1-y0)/2;lcPut(lcB.c,[x,y0+h,z+w],[lrr(9,16),0,0],[0,h,0],[0,0,w],8,lrr(2.2,3.6),h);

@@ -15,7 +15,7 @@ const HOLES=[{a:[-.200,-.070],b:[-.930,.205],h:.185,k:.86},{a:[.085,-.030],b:[.6
 const MID=curve([[-1.5,.18],[-1.15,.225],[-.930,.205],[-.200,-.070],[-.055,-.100],[.085,-.030],[.620,.195],[.90,.23],[1.5,.10]]);
 // the lower edge is a skyline: roofs of several widths, none level with the next
 const ROOFS=(()=>{const r=[];let u=-1.3;for(let i=0;u<1.3;i++){const w=.022+.050*H(i*2.31+.7);r.push([u,u+w,(H(i*4.7+.3)-.35)*.050,H(i*1.9)]);u+=w}return r})();
-const UP=u=>{for(const{a,b}of HOLES){const x=(u-a[0])/(b[0]-a[0]);if(x>0&&x<1)return mix(a[1],b[1],x)+.010*Math.sin(x*Math.PI)+(ROOFS.find(r=>u<r[1])[3]-.5)*.026*ss(0,.15,x)*ss(1,.85,x)}return MID(u)};
+const UP=u=>{for(const{a,b}of HOLES){const x=(u-a[0])/(b[0]-a[0]);if(x>0&&x<1)return mix(a[1],b[1],x)+.010*Math.sin(x*Math.PI)+(ROOFS.find(r=>u<r[1])[3]-.5)*.012*ss(0,.15,x)*ss(1,.85,x)}return MID(u)};
 const LO=u=>{for(const{a,b,h,k}of HOLES){const x=(u-a[0])/(b[0]-a[0]);if(x>0&&x<1){const q=ROOFS.find(r=>u<r[1]),y=(q[0]+q[1])/2,X=cl((y-a[0])/(b[0]-a[0]),.02,.98),m=mix(a[1],b[1],X)-h*Math.pow(Math.sin(Math.pow(X,k)*Math.PI),.8)+q[2];return Math.min(mix(a[1],b[1],x)+.010*Math.sin(x*Math.PI),m)}}return MID(u)};
 const LO0=u=>{for(const{a,b,h,k}of HOLES){const x=(u-a[0])/(b[0]-a[0]);if(x>0&&x<1)return mix(a[1],b[1],x)-h*Math.pow(Math.sin(Math.pow(x,k)*Math.PI),.8)}return MID(u)}; // the same without roofs, for the floors to follow
 // what stands nearer than this is in front of the holes and is cut down to their lower edge
@@ -143,7 +143,7 @@ const LA_build=()=>{let sd=7;const R=()=>{sd=(sd*1664525+1013904223)>>>0;return 
  deal(26,950,1500,.09,.14,.18,.62,.0085,.011);deal(17,420,820,.09,.15,-.02,.60,.0085,.012,.2);deal(12,160,340,.08,.16,-.30,.62,.010,.014,-.2);deal(9,52,120,.07,.14,-.42,.50,.012,.017,.3);
  for(const[u,d,w,top,yw,cc,sty]of[[.31,92,.085,.035,.5,.0125,1],[.47,205,.10,.095,-.4,.011,0],[.60,118,.075,.015,.6,.013,3],[.39,430,.10,.40,.3,.010,2],[.56,640,.12,.45,-.5,.009,1],
   [-.47,78,.075,.045,-.55,.0135,2],[-.33,310,.11,.10,.45,.0105,1],[-.22,150,.07,.16,-.3,.012,0],[-.55,520,.11,.42,.5,.0095,3],[-.36,860,.13,.50,-.2,.009,0]])tower(u*d,-d,w*d/2,w*d*.4,Math.min(top,cap(u,w/2,d))*d,-Math.max(260,d),Math.atan2(-u,1)*.8+yw,d*cc,sty);
- for(const[u,d,w,top,yw,cc,sty]of[[-.700,205,.040,.265,.5,.010,1],[-.430,238,.022,.105,-.4,.008,0],[.092,175,.082,.215,.7,.012,2],[.395,215,.032,.175,.6,.009,2],[.49,180,.018,.09,-.3,.008,1]])tower(u*d,-d,w*d/2,w*d*.45,top*d,-d,Math.atan2(-u,1)*.8+yw,d*cc,sty);
+ for(const[u,d,w,top,yw,cc,sty]of[[-.700,205,.040,.265,.5,.010,1],[-.430,238,.022,.105,-.4,.008,0],[.092,175,.082,-.075,.7,.012,2],[.395,215,.032,.175,.6,.009,2],[.49,180,.018,.09,-.3,.008,1]])tower(u*d,-d,w*d/2,w*d*.45,top*d,-d,Math.atan2(-u,1)*.8+yw,d*cc,sty);
  viaduct(-70,-34,-190,.5,9,14,2,.16);viaduct(150,40,-420,-.35,11,24,2,.15);viaduct(-260,-60,-640,.15,12,34,3,.12);viaduct(30,-31,-92,-.7,7,6,2,.18);
  stairs(...uvAt(-.80,.30,70),.4,4.5,7);stairs(...uvAt(.62,.42,230),-.5,15,7);stairs(...uvAt(-.15,-.22,130),.8,8,5);stairs(...uvAt(.12,.60,560),.2,34,6);
  gantry(...uvAt(-.62,.36,300),.35,170,-400);gantry(...uvAt(.80,.27,270),2.75,140,-400);gantry(...uvAt(-.05,.47,760),-.2,330,-900);

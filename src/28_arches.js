@@ -1,5 +1,5 @@
-// ---------- the third sighting (bars 98-108.5): one city, seen from two places. From V1 (held 99.9-101.4) rope bridges slung between masts sag into
-// one another and rows of vaulted halls and aqueducts stand under them; from V2 (105.6-106.4), looking a right angle further round, it is other
+// ---------- the third sighting (bars 98-108.9): one city, seen from two places. From V1 (held 99.9-101.4) rope bridges slung between masts sag into
+// one another and rows of vaulted halls and aqueducts stand under them; from V2 (105.6-107), looking a right angle further round, it is other
 // things: shafts let down from great arches, and stepped towers. Each half has its own coordinates with its V at the origin, looking along -z; a direction
 // from V is (u,v)=(x/-z,y/-z). Two places in each take no light whatever: nothing is ever put there and nothing outlines them; they exist because
 // everything stops at them. The lightning at bars 100 and 106 shows it. The surface and its light are those of the hall (`skin` in 27_props).
@@ -91,7 +91,7 @@ const YAW=1.66,V2=[190,30,60],HB2=place(V2,[Math.cos(YAW),0,Math.sin(YAW)],[0,1,
 const WHEEL=[1250,350,-1124],WR=1600,PASS=[86.5,857,-1127];             // the great wheel, and where we go between two of its spokes
 const DOORB=[4.5,-118,-158];                                   // where the door out of the hall stands
 const out=(b,k)=>[b,DOORB[0]*(1-k),DOORB[1]*(1-Math.pow(k,1.5)),DOORB[2]*(1-k)];   // backwards from the door: level at first, then up
-const AWAY=[out(98.3,.205),out(98.7,.42),out(99.1,.65),out(99.45,.84),out(99.75,.955),[100,0,0,0],[101.4,.6,.2,.3],[101.9,8,2,4],[102.6,42,8,20],[103.4,92,20,48],[104.2,142,28,63],[104.9,176,30,64],[105.5,189,30,60.5],[105.95,...V2],[106.95,190.4,30.2,59.7],[107.3,178,60,30],[107.7,118,240,-230],[108.1,86,575,-650],[108.55,...PASS]];
+const AWAY=[out(98.3,.205),out(98.7,.42),out(99.1,.65),out(99.45,.84),out(99.75,.955),[100,0,0,0],[101.4,.6,.2,.3],[101.9,8,2,4],[102.6,42,8,20],[103.4,92,20,48],[104.2,142,28,63],[104.9,176,30,64],[105.5,189,30,60.5],[105.95,...V2],[106.45,...V2],[106.95,190.3,30.4,59.4],[107.3,178,60,30],[107.7,118,240,-230],[108.1,86,575,-650],[108.55,...PASS]];
 // which way we look, as an angle to the right of -z
 const TURN=curve([[101.5,0],[102.3,.16],[103.6,.86],[104.8,1.52],[105.5,YAW],[106.95,YAW],[107.35,1.30],[107.95,.10],[108.3,0]]);
 const wayPts=[];{const f=curve(AWAY,true);for(let b=98.3;b<=108.55;b+=.01)wayPts.push(f(b))}
