@@ -9,7 +9,7 @@ const HN_=48,HD_=TAU/HN_;
 const TURNS=[[8,.72],[9,.5],[9.5,.45],[10,.24],[10.25,.24],[10.5,.24],[10.75,.24],[11,.24],[11.25,.24],[11.5,.24],[11.75,.3]];
 const homeTurn=b=>{let n=0;for(const[a,d]of TURNS)n+=sss(a,a+d,b);return n+Math.max(0,b>=12?steps(b)-16:0)};
 // by hand, a page is turned from its free edge: it lifts, rolls back over itself and wipes the next one into view. turn progress 0..1 of page k, or -1
-const rollU=(k,b)=>{if(k>9||b<8)return -1;const[a,d]=TURNS[k],u=(b-a)/d;return u>0&&u<1?.5*u+.5*sss(0,1,u):-1};
+const rollU=(k,b)=>{if(k>9||b<8)return -1;const[a,d]=TURNS[k],u=(b-a)/d;return u>0&&u<1?.85*u+.15*sss(0,1,u):-1};
 const homeExp=curve([[8,.25],[12,.27],[16,.36],[24,.55]]);
 const homeA=(x,p)=>{const m=v=>Math.PI*Math.pow(Math.min(1,Math.abs(v)*2/HN_),p);if(Math.abs(x)<.5)return m(.5)*Math.sin(x*Math.PI);x-=HN_*Math.floor(x/HN_+.5);return Math.sign(x)*m(x)}; // x: pages past the top
 const pageA=(k,b)=>{const x=homeTurn(b)-k-.5;return TAU*Math.floor(x/HN_+.5)+homeA(x,homeExp(b))};   // unwrapped: keeps counting past the bottom
