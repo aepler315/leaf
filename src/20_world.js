@@ -25,14 +25,13 @@ const curve=(keys,free=false)=>{const n=keys.length,D=keys[0].length-1,X=keys.ma
  return D==1?x=>at(x,0):x=>{const o=[];for(let c=0;c<D;c++)o.push(at(x,c));return o}};
 // same, but the value travels in log space: equal times feel like equal multiplications of distance
 const lcurve=keys=>{const f=curve(keys.map(k=>[k[0],...k.slice(1).map(Math.log)]));return keys[0].length==2?x=>Math.exp(f(x)):x=>f(x).map(Math.exp)};
-// ---------- the place. World units; face frame x 1000 (see AGENTS.md)
-const EYE_X=8400,IZ=1700;                     // IZ: height of the iris plane. The eyeball is a sphere of 5200 round z=-3100; the open upper lid hangs ~600 above home
-const R0=1250,RP=620,RL=2000;                 // radius of the home ring, the pupil and the limbus
-const PHI0=118*Math.PI/180;                   // where home is on the iris: up and to the left, where a glint sits
+// ---------- the plain of turning rollers ("iris" in the code: a round plaza of spindles about a dark hub) and its mirror image
+const PLAIN_X=8400,IZ=1700;                   // the two hubs stand at x = -+PLAIN_X, z = IZ
+const R0=1250,RP=620,RL=2000;                 // radius of the home ring, the hub and the rim
+const PHI0=118*Math.PI/180;                   // where home is on the plain
 const HA=[Math.cos(PHI0),Math.sin(PHI0),0],HB=[-Math.sin(PHI0),Math.cos(PHI0),0],HN=[0,0,1]; // home frame: a along the spindle, b across the rows, n out of the iris
-const irisC=side=>[side*EYE_X,0,IZ];
+const irisC=side=>[side*PLAIN_X,0,IZ];
 const homeC=()=>add(irisC(-1),HA,R0);
-const FU=v=>[v[0]*1000,v[1]*1000,v[2]*1000];  // face units -> world
 const IRP=(r,d,z)=>{const c=irisC(-1),a=PHI0+d;return[c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r,c[2]+z]}; // polar point on the home iris: radius, angle from home, height
 // home-frame coordinates (along the spindle, across rows, out) -> world
 const HW=(x,y,z)=>{const c=homeC();return[c[0]+HA[0]*x+HB[0]*y+HN[0]*z,c[1]+HA[1]*x+HB[1]*y+HN[1]*z,c[2]+z]};

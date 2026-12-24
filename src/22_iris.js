@@ -1,4 +1,4 @@
-// ---------- the iris: a plain of page-spindles from inside, an eye from outside. Local space: centre of the iris, z out of it
+// ---------- the iris: a round plain of page-spindles. Local space: its hub, z out of it
 const U0=(AISLE/R0/GP).toFixed(6),LNQ=(1/Math.log(QJ)).toFixed(4);
 const IRIS_GLSL=`
 float vn(float x,float per){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(vec2(mod(i,per),per*.13)),h1(vec2(mod(i+1.,per),per*.13)),f);}
@@ -26,9 +26,9 @@ vec3 irisCol(float ph,float r,float w,float ws){r=clamp(r,600.,2100.);float u=ir
  float e=.012+wt*2.;vec4 k=smoothstep(vec4(.24,.42,.66,.86)-e,vec4(.24,.42,.66,.86)+e,vec4(v));
  float tl=step(.74,h1(vec2(floor(u*.25),5.5)))*V.y*step(.30,mix(1.,D.x,V.w))*smoothstep(tc+.05-e,tc+.05+e,t);
  vec3 c=mix(BK*1.5,CR*1.1,k.x);c=mix(c,mix(OX*.78,TE*.50,tl),k.y);c=mix(c,mix(vec3(.41,.058,.075),TE*.98,tl),k.z);c=mix(c,CU*.62,k.w);
- // too small for stripes: the calm average of all those inks, dark at the rim and round the pupil, never one flat red
+ // too small for stripes: the calm average of all those inks, dark at the rim and round the hub, never one flat red
  vec3 av=mix(mix(vec3(.225,.115,.105),CU*.40,exp(-pow((t-tc)*11.,2.))*.75),BK*1.4,max(smoothstep(.62,.95,t),smoothstep(.10,.0,t)));c=mix(c,av,(1.-V.y)*.85+(V.y-V.w)*.22);
- // line weight carries the shade, as in an engraving: the cut between two groups widens toward the rim and the pupil
+ // line weight carries the shade, as in an engraving: the cut between two groups widens toward the rim and the hub
  float hg=mix(.0665+.17*smoothstep(.55,1.,t)+.09*smoothstep(.12,.0,t),.0665,vr),cut=max(V.w*eg(nb(u),max(hg,.6*w),w),max(V.z*C.y,max(V.y*B.y,V.x*A.y)));
  cut=max(cut,vr*.8*eg(nb(fr),max(.05,.55*w*5.768),w*5.768));
  return mix(c,BK*.6,cut*.92);}
@@ -43,7 +43,7 @@ const vec3 AM=vec3(.95,.50,.15),AC=vec3(.58,.11,.05);
 vec3 irisFlat(vec3 c,float ph,float r,float w,float wu){c*=.35+key.w*.9;vec4 g=glint(ph,r,wu);float u=irU(ph);
  vec3 am=mix(AM,AC,g.w)*(g.z*(1.-.24*(1.-smoothstep(.12,.3,w))*step(.5,fract(floor(u)*.5)))*.68*rim.w);c=mix(c,BK*.8,g.y);return mix(c,am,g.x);}
 `;
-let rowP,rowM,discP,discM,aisP,aisM,boxP,boxM,ballP,ballM,shaftP,shaftM,axP,axM;
+let rowP,rowM,discP,discM,aisP,aisM,boxP,boxM,shaftP,shaftM,axP,axM;
 function irisInit(low){
  // far spindles: one ribbed cone per row. Seen small they are the drawing above; as they grow the same stripes open into books with rooms in them
  const ROWPX=5;
@@ -121,11 +121,7 @@ function irisInit(low){
  const NT=220,T=new Float32Array(NT*2*16);for(let k=0;k<2;k++)for(let i=0;i<NT;i++){const a=(i+.5*k+(H(i*2.3+k*50)-.5)*.16)/NT*TAU,x=[Math.cos(a),Math.sin(a),0],y=[-x[1],x[0],0],v=H(i*1.7+k*31),r=(k?2205:2075)+(H(i*3.1+k*9)-.5)*16,h=k?44+16*v:22+34*Math.pow(v,.8)+(i%9==4?6:0);
   T.set([x[0]*r,x[1]*r,k?-30:-15+h*.2,H(i+k*300),k?62:56+(H(i*5.7)-.5)*8,k?16.4:13.6+2.2*H(i*4.3),h,k?.2:.75,...x,0,...y,0],(k*NT+i)*16)}
  boxM=mesh({attrs:[{data:new Float32Array(bv),size:3},{data:new Float32Array(bn),size:4}],idx:new Uint16Array(bi),inst:{vecs:4,max:NT*2,data:T}});boxM.half=NT;
- // the white of the eye: not white
- ballP=prog('ball',`layout(location=0) in vec2 g;uniform mat4 M;out vec3 P;out vec3 N;out vec3 q;void main(){float a=g.x*TAU,b=mix(.405,1.45,g.y);vec3 e=vec3(sin(b)*cos(a),sin(b)*sin(a),cos(b));N=mat3(M)*e;P=(M*vec4(e*5200.-vec3(0.,0.,4800.),1.)).xyz;q=vec3(a,b,e.y*5200.);gl_Position=PV*vec4(P,1.);}`,
- `in vec3 P;in vec3 N;in vec3 q;out vec4 o;uniform float bone;${SHEETS}${IRIS_GLSL}void main(){float m=q.y*5200.;vec3 k=sheets(m,fwidth(m));float v=smoothstep(.55,.9,vn(q.x/TAU*37.+sin(q.y*9.)*.6,37.))*smoothstep(.5,1.1,q.y);vec3 c=mix(BK*1.6,mix(CR,CU*.50,bone),.55+.2*k.y);c=mix(c,OX*.6,v*.6);c=mix(c,c*1.7+.01,k.x*.5);float sh=mix(.35,1.,smoothstep(1500.,-900.,q.z));o=vec4(fogged(lit(c,normalize(N),P,1.)*sh,P),1.);}`);
- const B=grid(96,20);ballM=mesh({attrs:[{data:B.uv,size:2}],idx:B.idx});
- // the pupil: the binding every spindle runs into
+ // the hub: the binding every spindle runs into
  shaftP=prog('shaft',`layout(location=0) in vec2 g;uniform mat4 M;out vec3 P;out vec3 q;void main(){float a=g.x*TAU,r=mix(626.,380.,g.y)*step(g.y,.97);P=(M*vec4(cos(a)*r,sin(a)*r,14.-g.y*g.y*1700.,1.)).xyz;q=vec3(a,g.y*1700.*g.y,g.y);gl_Position=PV*vec4(P,1.);}`,
  `in vec3 P;in vec3 q;out vec4 o;${SHEETS}void main(){vec3 k=sheets(q.y,fwidth(q.y));float x=q.x/TAU*184.;vec3 c=mix(BK,OX*.8,strp(x,fwidth(x)));c=mix(c,CU*.35,k.x*.16);o=vec4(fogged(c*exp(-clamp(q.z,0.,1.)*6.)*(.25+key.w*.7),P),1.);}`);
  const Sg=grid(120,10);shaftM=mesh({attrs:[{data:Sg.uv,size:2}],idx:Sg.idx})
