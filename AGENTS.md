@@ -1,7 +1,7 @@
 # Leaf
 
-A continuous, song-locked WebGL2 film. One self-contained HTML file; the viewer loads their own copy of
-"Say Yes to Heaven (Anyma Remix)" (222.07 s). `original/Leaf_1.html` is the first version and is never edited.
+A continuous, song-locked WebGL2 film. One self-contained HTML file; the viewer loads any song and the film is laid over it.
+It was choreographed on "Say Yes to Heaven (Anyma Remix)" (222.07 s), which is recognised and keeps its hand-made grid. `original/Leaf_1.html` is the first version and is never edited.
 
 Build: `node tools/build.mjs` writes `Leaf_2.html`. Sources are plain JS files in `src/`, concatenated in name order into one scope.
 
@@ -32,7 +32,7 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 ## Hard rules
 - After the viewer leaves the room (bar 8) no first-person room until bar 116. Rooms may appear only as prints on pages.
 - One camera path, no cuts, no crossfades. `tools/continuity.mjs` checks it.
-- Everything is a pure function of song time t, so seeking works.
+- Everything is a pure function of song time t (and the song's map), so seeking works. The same file always gives the same film.
 - Dark: black, near-black, crimson, oxblood, burgundy. Cream, muted gold and teal are accents that earn their place.
 - Machinery moves on the beat like a ratchet. Nothing else pulses with the music.
 - No text, bloom, particles, kaleidoscopes, tunnels of light, horror faces.
@@ -41,12 +41,26 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 - Right-handed, y up. A camera looks along -z with +x to the right. Rendering is camera-relative: the eye is the origin in every
   shader; `PV` is projection x view-rotation only; JS keeps world positions in doubles and passes `world - camera`.
 - Face frame: 1 unit = 1000 world units, origin midway between the eyes, +x viewer's right, +z out of the face.
-- Song: 127.00 BPM, bar = 240/127 s, bar 0 at 0.05 s. Measured on the owner's own file (222.077 s) and its stems: kicks sit
+- The original song: 127.00 BPM, bar = 240/127 s, bar 0 at 0.05 s. Measured on the owner's own file (222.077 s) and its stems: kicks sit
   within 4 ms of that grid from start to end. The song itself is never stored in this repo.
 - Shared GLSL is in `src/02_glsl.js` (`VLIB`, `FLIB`). Use its palette, stripes, lighting and fog so everything looks like one print.
 - One forgotten constant name in a shader makes that object vanish, not the whole picture. `tools/shoot.mjs` prints `fail` counts; read them.
 
-## What the song does, and what the film does with it (bars)
+## Any song: two clocks
+- `src/19_song.js` listens (`analyzeSong`) and lays the film's bars over the song (`makeMap`): a smooth, strictly rising map from seconds to
+  film bars 0-130. It is one function with no outside names, because the player runs its text in a Worker. Keep it that way.
+- Landmark bars 8, 24, 38, 40, 56, 60, 68, 84, 92, 96, 100 are put on the song's own arrivals, drops and hushes. `WANT`, `STIFF` and `pull`
+  say what each one looks for. 116 is always the last thing heard; the silent coda after it is always 26.7 s.
+- Film clock: `barOf(t)`, `tOf(b)`. All staging is written in film bars. A film bar is `BAR` seconds only at normal speed: for anything per second
+  use `tOf(b)-tOf(b-d)`, and `speedAt(b)` for how fast the film runs.
+- Beat clock: `Q4(b)`, beats of the song passed at film bar b. Everything that clicks counts these, never `b*4`. `gear` halves or doubles a rate so
+  that about as many clicks fall in a stretch as were staged; `paced` does it for walking. `steps`, `TURNS` follow from them.
+- `setSong(map)` switches songs, `setSong(null)` returns to the original grid (also used for watching without sound). It rebuilds the camera path (0.4-1 s).
+- The camera path is stored on the film's own clock (`filmT`), so it costs the same for any length.
+- `LOUD(t)`, `HUSH(t)`: slow loudness and nearness to silence. The lights lean at most a fifth with it (`LEVEL`). Nothing else may pulse with it.
+- Under about 2 minutes the music ends at bar 92, 56, 24 or 8 and the film goes on at normal speed. Over about 10 minutes it runs slower than 0.35.
+
+## What the original song does, and what the film does with it (bars)
 | bars | song (measured on the stems) | film |
 |---|---|---|
 | 0-8 | kick and percussion only; the kick stops 7.25-8 | the room; it flattens into a print, then holds still |
@@ -66,7 +80,7 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 Bars 53-56 must stay lit: the light going out belongs to the music stopping. Her right hand is not drawn before 77.6, so it cannot be guessed early.
 
 ## Code map
-`src/20_world` constants, page timing. `21_pages` books, prints. `22_iris` far view of the books. `23_fabric` clothes, hair, belt, press.
+`src/19_song` any song to film bars. `src/20_world` constants, clocks, page timing. `21_pages` books, prints. `22_iris` far view of the books. `23_fabric` clothes, hair, belt, press.
 `24_eye` lids, lashes. `25_sheet` the viewer's own page at the bottom of the frame. `30_path` the camera. `40_scene` what is drawn when,
 light, fog, blinks (all the timed curves are at the top). `45_post` print finish. `50_player` song loading, controls, quality steps.
 `10_room` `11_figures` `12_face` `13_hand` are the four sculpted assets; `tools/bake_*.mjs` make their data in `assets/`.
@@ -84,4 +98,7 @@ Things that look odd in the code and are deliberate:
 - `node tools/continuity.mjs [from to]`: compares every 1/60 s frame with its neighbours and lists jumps. Known and wanted: the last page
   turn at 114.9 and a faint print-to-room swap at 115.9. Anything else is new.
 - `node tools/perf.mjs`: frame cost. `node tools/pathcheck.mjs from to step`: camera path. `node tools/where.mjs bar x y z`: is it on screen.
+- `MAP=<json>` or `SONGFILE=<path>` in front of shoot, continuity, perf or pathcheck lays the film over that song (needs ffmpeg).
+- `node tools/songtest.mjs <files or folders>`: tempo, landmarks, speeds and flags. `PLOT=1` draws loudness with the landmarks, `OUT=<folder>` writes maps.
+- `node tools/anysong.mjs <short> <other> [long]`: swapping songs, calm mode, no Worker, bad file, any length, in the built file.
 - `node tools/play.mjs [song file]`: the built file, played, seeked, context lost, to the end. `node tools/phone.mjs`: emulated phone, calm mode.
