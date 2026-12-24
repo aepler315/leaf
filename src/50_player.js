@@ -18,8 +18,10 @@ const pace=dt=>{if(!Q.auto||dt>400)return;Q.fast=Math.min(Q.fast*1.0005,Math.max
 const draw=()=>{if(!ready||lost)return;const s=STEPS[Q.i],on=gt.begin();renderAt(T,cv.width,cv.height,s[0],s[1],veil);gt.end(on)};
 // ----- clock: the song leads. Between its coarse reports the frame clock carries on, and after its last note too
 const songLen=()=>hasSong&&isFinite(audio.duration)?audio.duration-off:0;
-const loop=now=>{requestAnimationFrame(loop);if(!ready||lost)return;const dt=now-last;last=now;gt.poll();if(!playing)return;pace(dt);T+=Math.min(.25,dt/1000);veil=Math.min(1,veil+dt/900);
- if(hasSong&&!audio.paused&&audio.readyState>2){const e=audio.currentTime-off-T;T=Math.abs(e)>.12?audio.currentTime-off:T+e*.07}
+let heardT=-1,heardAt=0;const loop=now=>{requestAnimationFrame(loop);if(!ready||lost)return;const dt=now-last;last=now;gt.poll();if(!playing)return;pace(dt);T+=Math.min(.25,dt/1000);veil=Math.min(1,veil+dt/900);
+ // a damaged file can stop dead without saying so: then the film goes on by itself
+ if(audio.currentTime!=heardT){heardT=audio.currentTime;heardAt=now}
+ if(hasSong&&!audio.paused&&audio.readyState>2&&now-heardAt<700){const e=audio.currentTime-off-T;T=Math.abs(e)>.12?audio.currentTime-off:T+e*.07}
  if(T>=END){T=END;pause();draw();uiT=-1;ui();ended();return}
  draw();ui()};
 const mmss=t=>(t/60|0)+':'+String(Math.floor(t%60)).padStart(2,'0');let uiT=-1,drag=false;
@@ -28,9 +30,9 @@ const wake=()=>{document.body.classList.remove('idle');if(started)$('bar').class
 const ended=()=>{$('pp').textContent='Watch again';document.body.classList.remove('idle');$('bar').classList.remove('off');clearTimeout(idleT)};
 const play=async()=>{if(!ready)return;if(T>=END-.05)return seek(0),veil=0,play();started=true;$('start').hidden=true;$('bar').hidden=false;$('pp').textContent='Pause';
  if(hasSong&&T<songLen()-.05){try{audio.currentTime=Math.max(0,T+off);await audio.play()}catch(e){if(e&&e.name=='NotAllowedError'){note('The browser held the sound back. Press Play.');$('pp').textContent='Play';wake();return}}}
- playing=true;last=performance.now();wake();try{wakeL=await navigator.wakeLock?.request('screen')}catch(e){}};
+ playing=true;last=heardAt=performance.now();wake();try{wakeL=await navigator.wakeLock?.request('screen')}catch(e){}};
 const pause=()=>{playing=false;audio.pause();$('pp').textContent=T>=END-.05?'Watch again':'Play';wake();wakeL?.release?.().catch(()=>{});wakeL=null};
-const seek=t=>{T=cl(t,0,END);uiT=-1;if(hasSong){if(T<songLen()-.05){audio.currentTime=Math.max(0,T+off);if(playing&&audio.paused)audio.play().catch(()=>{})}else audio.pause()}if(!playing)$('pp').textContent=T>=END-.05?'Watch again':started?'Play':'Pause';draw();ui()};
+const seek=t=>{T=cl(t,0,END);uiT=-1;heardAt=performance.now();if(hasSong){if(T<songLen()-.05){audio.currentTime=Math.max(0,T+off);if(playing&&audio.paused)audio.play().catch(()=>{})}else audio.pause()}if(!playing)$('pp').textContent=T>=END-.05?'Watch again':started?'Play':'Pause';draw();ui()};
 // ----- the file. It is read once, small and in mono, and listened to in a Worker so the page stays alive
 const decode=async(file,SR)=>{const C=new OfflineAudioContext(1,1,SR),b=await C.decodeAudioData(await file.arrayBuffer()),n=b.numberOfChannels,x=b.getChannelData(0);if(n<2)return x;
  // full-scale left and right in opposite phase would cancel to nothing; then one side is enough
@@ -62,7 +64,7 @@ document.addEventListener('fullscreenchange',()=>{$('fs').textContent=document.f
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();load(e.dataTransfer.files[0])});
 addEventListener('keydown',e=>{if(!started||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,btn=e.target.tagName=='BUTTON';if(k==' '&&!btn){e.preventDefault();playing?pause():play()}else if(k=='ArrowRight'||k=='ArrowLeft'){e.preventDefault();seek(T+(k=='ArrowRight'?5:-5));wake()}else if(k=='f'||k=='F')full();else if(k=='Home'||k=='End'){e.preventDefault();seek(k=='Home'?0:END);wake()}});
 for(const n of['pointermove','pointerdown'])addEventListener(n,wake);cv.addEventListener('dblclick',full);addEventListener('resize',resize);
-document.addEventListener('visibilitychange',()=>{last=performance.now();Q.ema=0;Q.slow=0});
+document.addEventListener('visibilitychange',()=>{last=heardAt=performance.now();Q.ema=0;Q.slow=0});
 const setCalm=v=>{calmRates(v);$('calm').checked=v;if(!playing)draw()};$('calm').addEventListener('change',e=>setCalm(e.target.checked));
 // ----- GPU
 const fail=m=>{say(m);if(started)note(m,1e8)};
