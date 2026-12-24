@@ -23,7 +23,7 @@ const NEAR=250;
 // returns [how light the floor is here, how far inside a hole (outside: negative)]
 const FIELD=(u,v)=>{const g=(x,s)=>Math.exp(-x*x/(s*s)),up=UP(u),lo=LO(u),below=v<(up+lo)/2,e=below?lo:up,o=Math.abs(v-e),in_=v<up&&v>lo;
  let d=9;for(const du of[-.05,-.035,-.02,-.01,0,.01,.02,.035,.05]){const U=u+du;if(in_)d=Math.min(d,Math.hypot(du,Math.max(0,Math.min(UP(U)-v,v-LO(U)))));else if(UP(U)-LO(U)>.004)d=Math.min(d,Math.hypot(du,Math.max(0,v-UP(U),LO(U)-v)))}
- const w=in_||below?v-LO0(u)*(.35+.65*Math.exp(-o/.30)):v-up*Math.exp(-o/.42),P=.056+.020*cl(o*2),near=Math.exp(-Math.pow(Math.min(in_?0:d,9)/.27,1.5));
+ const w=in_||below?v-LO0(u)*(.12+.40*Math.exp(-o/.14)):v-up*Math.exp(-o/.42),P=.056+.020*cl(o*2),near=Math.exp(-Math.pow(Math.min(in_?0:d,9)/.27,1.5));
  let L=.24+.34*g(u+.22,.80)*g(v+.10,.50)+.40*near-.22*ss(.45,1.0,u);L=cl(L);
  const b=.5+.5*Math.cos((w/P+.12)*TAU),k=.24+.60*L,s=ss(1-k-.2,1-k+.2,b);return[cl(mix(.40+.20*L,mix(.05,.44+.56*L,s),.16+.84*near)),in_?d:-d]};
 const LA_VS=`layout(location=0) in vec3 g;layout(location=1) in vec3 n;layout(location=2) in vec4 i0;layout(location=3) in vec4 i1;layout(location=4) in vec4 i2;layout(location=5) in vec4 i3;

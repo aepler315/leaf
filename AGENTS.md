@@ -17,7 +17,8 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 - Books are strung on **spindles**; neighbouring books' pages interleave like gear teeth and hand pages to each other.
 - Thousands of spindles lie radially round a hub: a round plaza of turning rollers (radius 2000, `iris` in the code), paved in blocks. Far towers and wheels stand round it.
   The second plain also has a town in its hub and great wheels lying flat over the paving (`yard` in `26_city`). It must never look like an eye: no rays or rings
-  running round it, no bare dark middle, and it is met low from one side (`diveP`), not from straight above.
+  running round it, no bare dark middle, and it is met low over its own skyline (`AWAY_` in `29_where`, `diveP`), never from above: from above it is an iris with lashes. The city of arches
+  stands beside it with the same upright for that reason.
 - Beyond its rim lies the lamp-lit city; on the city's floor stands the press; the belt runs from the press to a gate of towers; behind the gate
   is the hall of props; the hall is one dark building in the city of arches; behind that city lies the plain's mirror image, where the last room is.
 - The **striped figures** (height ~6) tend the pages. **Ribbons** of pages come off the press.
@@ -36,10 +37,12 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
   never outlined. They exist because floors, roofs and arches stop there; nearer towers stand in front of them. They do not move or blink.
 - The hall's sighting: the same two rules (`HOLES` in `27_props`). High bridges hang from the roof on rods and come down in one hard slant; low ones stand on
   legs. The figure is off centre and the two places are unequal; both close inside the picture, or they read as sky. The hall grows dim to 93.9, one strike on 94, held to 95.6. Every member must
-  have rods or legs (`lcHold`); neither may cross a place. A few nearer towers (`lcStand`) stand partly in front.
+  have rods or legs (`lcHold`); neither may cross a place. A picture too even or too whole reads as a drawn mask: keep the two places unequal and interrupted. A few nearer towers (`lcStand`) stand partly in front.
 - The arches' sightings (`S1`, `S2` in `28_arches`): the same rules again. From the first place, rope bridges slung between masts sag into one another above, and
   vaulted halls and aqueducts stand below. From the second, a right angle further round (`HB2`, `YAW`), shafts hang from a roof carried by great arches and stepped
-  towers rise to meet them; the two halves share no piece. The two places never meet in the middle of the picture; they are unequal, slant hard and close inside it, or they read as sky under a bridge. Strikes on
+  towers rise to meet them; the two halves share no piece. The two places never meet in the middle of the picture; they are unequal, slant hard and close inside it, or they read as sky under a bridge.
+  Nothing at all stands in them, however far off (`clear`), so parallax alone opens and closes them and no surface is ever darkened or faded there; keep it so.
+  The shafts' collars (`LINES`) are level, but from the second place they run together into long lines. We come to that place from below, so that near towers hide the two places until late. Strikes on
   100 (the drop) and 106; it grows dim before each. The door out of the hall must stay below the first picture, or it reads as a mouth. The great wheel is only
   drawn after 105 for the same reason: behind the slung bridges its rings read as an eye.
 - Lightning (`STRIKES`, `strike` in `20_world`): cream light on the architecture from behind the viewer, one rise, a slow fade, never two within 2 s of real
@@ -93,7 +96,7 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 | 84-92 | light drums return on 83.75 | through the gate, up through the hall of props |
 | 92-95.75 | voice, drums and bass all stop | second sighting: the hall dims, one stroke of lightning on 94.0 shows it, held to 95.6 |
 | 96-100 | rise | backwards out through the door (97.5); its shutter comes down (98.12) |
-| 100-116 | full drop; voice 100.21-101.37, 103.25-103.92, unbroken from 104.12 | third sighting, struck by lightning on the drop (100.0, held to 101.4), apart, round to the right through the masts, again from other pieces (106.0, held to 107); over the roofs and through the great wheel (108.5); low across the wheels of the mirrored plain; back into the slot |
+| 100-116 | full drop; voice 100.21-101.37, 103.25-103.92, unbroken from 104.12 | third sighting, struck by lightning on the drop (100.0, held to 101.4), apart, round to the right through the masts, again from other pieces (106.0, held to 107); over the roofs and through the great wheel (108.5); low over the skyline and across the wheels of the mirrored plain; back into the slot |
 | 116-130 | silence | the room, mirrored; clock backward, chair turned round, stripes left on our hands, the picture blinks at 124.6, the book turns a page back by itself at 127.5 |
 
 Worlds are exchanged only where something hides it (constants above `scene`): the plain is behind us at 51.2, two printed flaps at 68.05, past the gate 87.3,
