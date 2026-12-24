@@ -1048,9 +1048,10 @@ function spectra(x,sr){const hop=Math.round(sr/100),N=sr>12000?512:256,n=Math.ma
  const fc=lo.map((a,i)=>(a+hi[i])*.5*sr/N);return{E,pw,n,NB,fps:sr/hop,fc}}
 const smooth=(a,r)=>{const P=pre(a),o=new Float32Array(a.length);for(let i=0;i<a.length;i++)o[i]=avg(P,Math.max(0,i-r),Math.min(a.length,i+r+1));return o};
 function analyzeSong(x,sr){
+ for(let i=0;i<x.length;i++)if(!(Math.abs(x[i])<16)){x=Float32Array.from(x,v=>v>-16&&v<16?v:0);break} // damaged float files
  const dur=x.length/sr,{E,pw,n,NB,fps,fc}=spectra(x,sr);
  // ----- what can be heard at all
- const P=pre(pw),ref=Math.max(1e-10,pct(pw,.9)),floor=Math.max(ref*10**-4.2,10**-6.4);let a0=0,a1=n;const heard=i=>avg(P,i,i+10)>floor;while(a0<n-10&&!heard(a0))a0++;while(a1>a0+10&&!heard(a1-10))a1--;
+ const P=pre(pw),ref=Math.max(1e-10,pct(pw,.9),.1*pct(Array.from({length:Math.ceil(n/50)},(_,i)=>avg(P,i*50,i*50+50)),.98)),floor=Math.max(ref*10**-4.2,10**-6.4);let a0=0,a1=n;const heard=i=>avg(P,i,i+10)>floor;while(a0<n-10&&!heard(a0))a0++;while(a1>a0+10&&!heard(a1-10))a1--;
  const quiet=ref<=1e-9||a1-a0<30,start=quiet?0:a0/fps,end=quiet?dur:Math.min(dur,a1/fps);
  // ----- onsets: how much louder each band is than it was 20 ms ago, in log terms, against its neighbourhood
  const O=new Float32Array(n),OL=new Float32Array(n),bm=new Float32Array(NB);for(let k=0;k<NB;k++){let s=0;for(let f=0;f<n;f++)s+=E[f*NB+k];bm[k]=s/n+1e-9}
@@ -1079,8 +1080,9 @@ function analyzeSong(x,sr){
   const pk=(a,c)=>{let v=0;const j=Math.round(c);for(let k=-2;k<=2;k++)v=Math.max(v,a[j+k]||0);return v};let A=0,H=0;for(let k=0;k+1<beats.length;k++){const h=(beats[k]+beats[k+1])/2;A+=pk(on,beats[k])+1.5*pk(ol,beats[k]);H+=pk(on,h)+1.5*pk(ol,h)}
   if(H>A*1.18)beats=beats.slice(0,-1).map((b,k)=>(b+beats[k+1])/2);
   // each beat is put on a straight line through its neighbours, trusted by how clearly it was struck. Where time bends too much for a line it is left alone
-  const M=beats.length,wt=beats.map(b=>.03+pk(oo,b)),pr=beats.map(b=>{const j=Math.round(b);const a=oi[j-1]||0,c=oi[j]||0,d=oi[j+1]||0,q=a-2*c+d;return b+(q<0?cl(.5*(a-d)/q,-.5,.5):0)});
-  beats=pr.map((b,k)=>{for(const R of[12,5,2]){let sw=0,sx=0,sy=0,xx=0,xy=0;for(let j=Math.max(0,k-R);j<=Math.min(M-1,k+R);j++){const g=wt[j],u=j-k;sw+=g;sx+=g*u;sy+=g*pr[j];xx+=g*u*u;xy+=g*u*pr[j]}const D=sw*xx-sx*sx;if(!(D>0))break;const s=(sw*xy-sx*sy)/D,c=(sy-s*sx)/sw;let r=0;for(let j=Math.max(0,k-R);j<=Math.min(M-1,k+R);j++)r+=wt[j]*Math.abs(pr[j]-c-s*(j-k));if(r/sw<1.4)return c}return b}).map(b=>(b+.5)/fps);
+  const fine=b=>{const j=Math.round(b);const a=oi[j-1]||0,c=oi[j]||0,d=oi[j+1]||0,q=a-2*c+d;return b+(q<0?cl(.5*(a-d)/q,-.5,.5):0)};const pr=steady(beats.map(fine),b=>pk(on,b)+1.5*pk(ol,b)),M=pr.length,wt=pr.map(b=>.03+pk(oo,b));
+  beats=pr.map((b,k)=>{for(const R of[12,5,2]){let sw=0,sx=0,sy=0,xx=0,xy=0;for(let j=Math.max(0,k-R);j<=Math.min(M-1,k+R);j++){const g=wt[j],u=j-k;sw+=g;sx+=g*u;sy+=g*pr[j];xx+=g*u*u;xy+=g*u*pr[j]}const D=sw*xx-sx*sx;if(!(D>0))break;const s=(sw*xy-sx*sy)/D,c=(sy-s*sx)/sw;let r=0;for(let j=Math.max(0,k-R);j<=Math.min(M-1,k+R);j++)r+=wt[j]*Math.abs(pr[j]-c-s*(j-k));if(r/sw<1.4)return c}return b});
+  beats=beats.map(b=>(b+1.7)/fps);                          // a window hears a hit about 12 ms before it lands
   beats=beats.filter((b,k)=>!k||b-beats[k-1]>.2);if(beats.length<8)beatless=true;else{const d=[];for(let k=1;k<beats.length;k++)d.push(beats[k]-beats[k-1]);bpm=60/med(d)}}
  if(beatless){bpm=cl(bpm||110,90,120);beats=[];for(let t=start;t<=dur+1e-6;t+=60/bpm)beats.push(t);while(beats.length<4)beats.push(beats[beats.length-1]+60/bpm)}
  // carry the pulse out to both ends of the file
@@ -1098,6 +1100,26 @@ function analyzeSong(x,sr){
  // ----- where the song changes
  const A={dur,start,end,bpm,beatless,clarity,beats:Float64Array.from(beats),pos,hz:CHZ,loud,low,mid,high,db,silent:quiet};A.bounds=bounds(A);A.drift=beatless?0:drift(beats,start,end);return A}
 const drift=(b,s,e)=>{const p=[];for(let k=8;k<b.length;k+=8)if(b[k-8]>=s&&b[k]<=e)p.push((b[k]-b[k-8])/8);return p.length?pct(p,.95)/Math.max(.01,pct(p,.05))-1:0};
+// The chain sometimes slips onto the half-beat for a few bars, or loses the pulse in a break and finds it again. Stretches that keep time are compared with
+// the next one: when both have the same tempo, whole beats must fit between them, and the few that sit half a beat off are moved over.
+// A slow drift has no slips in it and is left as it was played; so is a passage that really keeps another time
+function steady(b,hit){const M=b.length;if(M<24)return b;const d=[];for(let k=1;k<M;k++)d.push(b[k]-b[k-1]);const S=[];
+ for(let k=0;k<M-1;){let j=k;while(j<M-1&&Math.abs(d[j]/med(d.slice(Math.max(k,j-8),j+9))-1)<.09&&Math.abs(d[j]/d[Math.max(k,j-1)]-1)<.15)j++;if(j-k>=8)S.push({a:k,z:j,h:0,c:0});k=Math.max(j,k+1)}
+ if(S.length<2)return b;
+ const line=(u,v)=>{let n=0,x=0,y=0,xx=0,xy=0;for(let k=u;k<=v;k++){const q=k-u;n++;x+=q;y+=b[k];xx+=q*q;xy+=q*b[k]}const s=(n*xy-x*y)/(n*xx-x*x),c=(y-s*x)/n;return[s,c,c+s*(v-u)]};
+ const mean=a=>a.reduce((s,x)=>s+hit(x),0)/Math.max(1,a.length);
+ // a stretch counted in threes against the fours round it: the same pulse stands on both sides, a whole number of beats apart, and is struck in between
+ for(let i=0;i+2<S.length;i++)for(let j=Math.min(S.length-1,i+12);j>i+1;j--){const A=S[i],B=S[j],[p,,e]=line(Math.max(A.a,A.z-16),A.z),[q,g]=line(B.a,Math.min(B.z,B.a+16)),n=(g-e)/(p+q)*2,N=Math.round(n);if(A.z-A.a<16||B.z-B.a<16||Math.abs(p/q-1)>.004||N<8||N>110||Math.abs(n-N)>.1||!S.slice(i+1,j).every(X=>Math.abs(med(d.slice(X.a,X.z))/p-1)>.05))continue;
+  const t=[];for(let k=1;k<N;k++)t.push(e+(g-e)*k/N);if(mean(t)>.6*mean(b.slice(A.z+1,B.a))){S.splice(i+1,j-i-1);break}}
+ const G=[];for(let i=0;i+1<S.length;i++){const A=S[i],B=S[i+1],[p,,e]=line(Math.max(A.a,A.z-16),A.z),[q,g]=line(B.a,Math.min(B.z,B.a+16)),m=(p+q)/2,n=(g-e)/m,r=n-Math.floor(n),tol=Math.min(.2,.1+n*.004);
+  const link=Math.abs(p/q-1)<.012&&n>-.2&&n<90,half=link&&Math.abs(r-.5)<=tol,on=link&&Math.min(r,1-r)<=tol;G.push({ok:half||on,p:m});B.c=A.c+(half||on?0:1);B.h=half?1-A.h:A.h}
+ // within each chain of like stretches the larger part is right
+ for(let c=0;c<=S[S.length-1].c;c++){const X=S.filter(s=>s.c==c);let w=[0,0];for(const s of X)w[s.h]+=s.z-s.a;const m=w[1]>w[0]?1:0,odd=w[1-m]<.35*(w[0]+w[1]);for(const s of X)s.f=s.h==m?9:odd?.6:.95}
+ for(const s of S){let r=b.slice(s.a,s.z+1);if(s.f<9){const g=r.slice(0,-1).map((t,k)=>(t+r[k+1])/2);if(mean(g)>s.f*mean(r))r=g}s.b=r}
+ const o=b.slice(0,S[0].a);for(let i=0;i<S.length;i++){for(const t of S[i].b)if(!o.length||t>o[o.length-1]+.4*d[S[i].a])o.push(t);if(i+1==S.length){o.push(...b.slice(S[i].z+1));break}
+  const u=o[o.length-1],B=S[i+1].b,v=B[0],own=b.slice(S[i].z+1,S[i+1].a).filter(t=>t>u&&t<v),n=(v-u)/G[i].p,N=Math.round(n),g=[];for(let k=1;k<N;k++)g.push(u+(v-u)*k/N);
+  if(G[i].ok&&N>0&&Math.abs(n-N)<.3&&(N<12||mean(g)>.6*mean(own)))o.push(...g);else o.push(...own)}
+ return o}
 // how the song steps at time t: before and after, near and far
 function feel(A){const m=A.loud.length,en=new Float32Array(m);for(let i=0;i<m;i++)en[i]=.5*A.loud[i]+.35*A.low[i]+.15*A.high[i];const P=pre(en),PL=pre(A.low),PQ=pre(A.loud),s=A.start*CHZ,e=A.end*CHZ,g=(p,a,b)=>{a=Math.max(a,0);b=Math.min(b,m);return b-a>=1?avg(p,a,b):0};
  const total=avg(P,s,e);return{total,mean:(a,b)=>g(P,a*CHZ,b*CHZ),at:t=>{const c=t*CHZ,a1=g(P,c+1,c+31),b1=g(P,c-31,c-1),a2=t+1>A.end?0:g(P,c+1,Math.min(c+161,Math.max(c+20,e))),b2=t-1<A.start?0:g(P,Math.max(s,c-161),c-1);
@@ -1120,7 +1142,7 @@ function makeMap(A){
  // ----- short songs: the music ends at one of the film's own silences, and the film goes on without it
  let E=116;if(len<116*BAR0/1.88)E=len>=92*BAR0/1.75?92:len>=56*BAR0/1.9?56:len>=24*BAR0/1.8?24:len>=8*BAR0/1.7?8:0;const short=E<116;if(short)flags.push('short');
  const N=LM.indexOf(E),tm=new Float64Array(LM.length).fill(NaN),found=new Float64Array(LM.length);tm[0]=A.start;
- const base=E*BAR0/len,rlo=Math.min(.35,base*.62),rhi=1.9;if(base<.35)flags.push('long');if(A.beatless)flags.push('beatless');if(A.drift>.12)flags.push('tempo moves');if(A.silent)flags.push('silent');
+ const base=E*BAR0/len,rlo=Math.min(.35,base*.62),rhi=base>1.7?2.1:1.9;if(base<.35)flags.push('long');if(A.beatless)flags.push('beatless');if(A.drift>.12)flags.push('tempo moves');if(A.silent)flags.push('silent');
  if(N>0){tm[N]=A.end;
   // where a landmark may stand: the first beat of a bar, or any beat where the song itself steps
   const c=[];{const ok=new Float32Array(NB).fill(9);for(let k=0;k<NB;k++){if(A.pos[k]==0)ok[k]=0;else if(A.pos[k]==2)ok[k]=.22}for(const q of A.bounds)if(q.beat>=0&&q.score>.14)ok[q.beat]=Math.min(ok[q.beat],Math.max(0,.16-.3*q.score));for(let k=0;k<NB;k++)if(ok[k]<.2&&beats[k]>A.start+1&&beats[k]<A.end-1)c.push({t:beats[k],p:ok[k],f:F.at(beats[k])})}
