@@ -1,6 +1,6 @@
 // ---------- what is where at bar b. Everything below is a function of the song's position and nothing else
 const bump=(b,c,w)=>Math.exp(-Math.pow((b-c)/w,2));
-const LIDO=curve([[0,1],[33.2,1],[34.2,.06],[34.7,.04],[35.8,1],[57.22,1],[57.5,.04],[57.62,.04],[58.05,1],[65.6,1],[65.92,.02],[66.24,.02],[66.66,1],[68,1],[69,0],[94.05,0],[95.6,.92],[96,1],[99.0,1],[99.25,.04],[99.35,.04],[99.85,1],[103,.95],[104,.55],[106.4,.55],[107.2,1],[120,1]]);
+const LIDO=curve([[0,1],[33.1,1],[34.0,.05],[34.4,.04],[35.4,1],[57.22,1],[57.5,.04],[57.62,.04],[58.05,1],[65.6,1],[65.92,.02],[66.24,.02],[66.66,1],[68,1],[69,0],[94.05,0],[95.6,.92],[96,1],[99.0,1],[99.25,.04],[99.35,.04],[99.85,1],[103,.95],[104,.55],[106.4,.55],[107.2,1],[120,1]]);
 const KEYS=curve([[6,0],[7.2,.20],[8.6,.45],[10,.72],[12,.95],[24,1.05],[33.3,1.05],[34,.8],[35.8,1.0],[40,1.1],[50,1.1],[53.5,1],[54.9,.95],[55.5,.70],[55.95,.38],[56.06,.05],[59.4,.05],[61,.75],[62.6,1.05],[66.6,1.0],[67.7,.06],[68.2,.10],[69.4,1.05],[84,1.05],[88,1.1],[91,1.0],[92.4,.42],[94.2,.40],[96,.75],[99,1.1],[104,1.1],[105.4,.62],[106.8,1.1],[110,1.0],[114.6,.95],[115.7,.20],[116,.20]]);
 // the voice in the song: phrases measured on the vocal track, 100.21-101.37, 103.25-103.92, then unbroken from 104.12
 const LIPS=curve([[100.12,0],[100.34,.62],[100.8,.40],[101.05,.50],[101.45,0],[103.2,0],[103.4,.40],[104.0,.15],[104.2,.60],[104.9,.25],[105.2,.55],[105.95,.12],[106.2,.50],[106.75,.12],[107.05,.42],[107.55,.14],[108.05,.60],[108.6,.35],[109.2,.5],[110,0]]);
@@ -55,8 +55,8 @@ function crowd(b,R,dens=.62){const c=sub(EL,irisC(-1)),r=Math.hypot(c[0],c[1]),p
    let L=nrm(mixv(dirw(look),toV,see*.98));if(UPW)L=nrm(mixv(L,[.0,.30,1],UPW));
    figs.push({p:P,up:HN,fwd:dirw(fwd),h:hgt,lean:dirw(lean),look:L,tilt:(see*.14+.05)*(h2>.3?1:-1),col:h2<.27?0:h2<.56?1:2,armL:MIR?aR:aL,armR:MIR?aL:aR,grip,glow:0})}}}
 // the one that finds us
-function keeper(b){if(b<22||b>50)return;const c=carrier(b),P=rel(c.base),see=ss(29.6,30.5,b)*(1-ss(33.0,33.6,b))+ss(35.7,36.2,b)*(1-ss(38.6,39.4,b)),toV=nrm(mul(add(P,HN,5.6),-1)),hold=ss(30.9,31.6,b)*(1-ss(37.6,38.4,b));let look=nrm(add(c.fwd,HN,-.45*(1-hold)));look=nrm(mixv(look,toV,cl(see)));look=nrm(mixv(look,[0,.3,1],UPW*.95));
- const r=AX.r,u=AX.u,f=mul(AX.b,-1),e=s=>add(add(mul(r,s*1.22),u,-.62),f,.95),walk=Math.sin(b*TAU*2)*.06*ss(32.6,33.2,b)*(1-ss(35.8,36.2,b));
+function keeper(b){if(b<22||b>50)return;const c=carrier(b),P=rel(c.base),see=ss(29.6,30.5,b)*(1-ss(33.0,33.6,b))+ss(35.0,35.4,b)*(1-ss(35.7,36.0,b)),toV=nrm(mul(add(P,HN,5.6),-1)),hold=ss(30.9,31.6,b)*(1-ss(37.6,38.4,b));let look=nrm(add(c.fwd,HN,-.45*(1-hold)));look=nrm(mixv(look,toV,cl(see)));look=nrm(mixv(look,[0,.3,1],UPW*.95));
+ const r=AX.r,u=AX.u,f=mul(AX.b,-1),e=s=>add(add(mul(r,s*mix(1.16,1.0,ss(35.6,36.2,b))),u,-.58),f,.95),walk=Math.sin(b*TAU*2)*.06*ss(32.6,33.2,b)*(1-ss(35.8,36.2,b));
  figs.push({p:P,up:nrm([HB[0]*walk,HB[1]*walk,1]),fwd:c.fwd,h:6.6,lean:mul(c.fwd,mix(.15,.45,hold)),look,tilt:.20*Math.sin(ss(30.6,32.6,b)*TAU)+.05,col:0,armL:hold>.01?[...e(-1),hold]:null,armR:hold>.01?[...e(1),hold]:null,grip:1,lod:0})}
 // lashes: hers
 function lashes(side,o,from){for(let u=0;u<2;u++)for(let i=0;i<(u?NLO:NU);i++){const l=lash(side,o,i,!u),p=sub(HP(l.p),E),d=len(add(p,l.up,l.h*.8)),near=from?ss(4200,1500,d):0,up=HV(l.up),fw=HV(l.fwd);let look=nrm(add(fw,up,-.55));if(near)look=nrm(mixv(look,nrm(mul(add(p,up,l.h*.88),-1)),near));

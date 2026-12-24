@@ -62,7 +62,9 @@ const REG=[
  [31.2,b=>{ // held
    const c=carrier(b),r=ss(36.2,37.6,b),insp=Math.sin(ss(30.8,32.2,b)*Math.PI*2)*.16;const head=add(c.base,HN,6.35);const d=mix(1.95,3.1,r),h=mix(4.55,6.9,r);
    const bob=Math.sin(b*TAU)*.05*ss(32.6,33.2,b)*(1-ss(35.8,36.2,b));const p=add(add(c.base,c.fwd,d-.35*ss(30.6,31.4,b)*(1-ss(31.6,32.2,b))),HN,h+bob);
-   const upw=ss(33.0,33.8,b)*(1-ss(35.4,36.1,b));let f=toDir(p,add(add(head,HN,upw*2.1),cross(HN,c.fwd),upw*.8));f=mixv(f,nrm(add(add(c.fwd,HN,-.75),HA,.15)),ss(36.1,37,b));return{p,f:nrm(f),u:rotv(HN,f,insp),tn:mix(.70,.80,upw)}}],
+   const upw=ss(33.0,33.8,b)*(1-ss(34.7,35.5,b));let f=toDir(p,add(add(head,HN,upw*1.25),cross(HN,c.fwd),upw*.45));
+   // swung round by its hands to face the wheels
+   const sw=sss(35.9,37.15,b);f=rotv(f,HN,-Math.PI*sw);f=nrm([f[0],f[1],mix(f[2],-.75,sw)]);return{p,f:nrm(f),u:rotv(HN,f,insp),tn:mix(.70,.80,upw)}}],
  [37.4,b=>{const p=NIPP(b),w=ss(38.6,40,b);return{p,f:nrm(mixv(nrm([HA[0]*.35-HN[0],HA[1]*.35,-1+.0]),add(mul(HN,-1),HB,.25),w)),u:nrm(mixv(HA,HA,w)),tn:mix(.74,.86,w)}}],
  [40,b=>{const f=rideT(b),bb=nrm(add(f,HB,.35));return{p:ride(b),f:bb,u:HA,tn:.88}}],
  [43.5,b=>{ // thrown down the length of the spindles, over the rim, up a lash, out
