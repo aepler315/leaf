@@ -40,10 +40,10 @@ const pathInit=()=>{const L=lashList(-1,1,true),want=FU([-11.75,1.05,1.2]);LASH0
  OUT=V3([44,...I(64,.0262,6.6)],[44.6,...I(68,.0315,7.4)],[45.2,...I(80,.047,6.3)],[46,...I(118,.092,6.1)],[46.6,...I(165,.140,7.6)],[47.2,...I(250,.215,7.4)],[48,...I(430,.38,19)],[49,...I(660,.60,56)],[49.7,...I(850,.735,120)],[50.2,...I(1150,.80,190)],[50.8,...at(.10)],[51.75,...at(.55)],[52.6,...at(1.08)],[53.2,-13100,2700,4700],[53.75,-12000,4000,6200],[54.3,-9000,4600,6900],[54.8,-5400,3300,7700],[55.25,-4300,900,10400],[55.7,-6800,-3200,17800],[56.1,-11600,-7800,28500],[56.6,-15800,-11800,39500],[57.2,-17700,-13600,45000],[57.9,-18300,-14600,47200],[59,-18600,-17500,49500]);
  // up her: throat, chin, lips, nose, the closed eye. Clearances in face units above the surface
  const F=(x,y,c)=>{const n=face.normal(x,y),z=face.height(x,y);return FU([x+n[0]*c*.6,y+n[1]*c*.6,z+c])};
- FACEP=V3([86.9,...FU([20,-78,66])],[87.8,...FU([14,-60,47])],[88.5,...FU([9,-47,33])],[89.1,...FU([5,-38.5,Math.max(14,face.height(4,-34)+3.2)])],[89.6,...F(3.2,-30.5,1.9)],[90.1,...F(2.4,-24.2,1.25)],[90.55,...F(2.2,-19,1.25)],[91,...F(3.6,-11.5,1.5)],[91.35,...F(.2,-5,1.5)],[91.7,...F(-4.2,-2.0,1.7)],[92,...F(-6.9,-1.5,1.35)],[92.6,...F(-7.6,-1.45,1.05)],[94,...F(-7.95,-1.35,1.0)],[95.2,...F(-8.1,-.9,1.35)],[96.2,...F(-8.3,-.3,2.3)])};
+ FACEP=V3([86.9,...FU([20,-78,66])],[87.8,...FU([14,-60,47])],[88.5,...FU([9,-47,33])],[89.1,...FU([5,-38.5,Math.max(14,face.height(4,-34)+3.2)])],[89.6,...F(4.6,-31,3.6)],[90.1,...F(4.9,-24.6,3.1)],[90.6,...F(4.9,-18.2,3.0)],[91.05,...F(3.9,-11,3.0)],[91.45,...F(.4,-5,2.6)],[91.85,...F(-4.2,-2.2,2.2)],[92.25,...F(-6.9,-1.6,1.6)],[92.9,...F(-7.7,-1.45,1.25)],[94,...F(-7.95,-1.35,1.45)],[95.2,...F(-8.1,-.9,1.95)],[96.2,...F(-8.3,-.3,2.6)])};
 // distances of the great fall, the retreat and the plunge, all in equal multiplications
 const FALL=lcurve([[57.7,2.01e5],[58.4,1.96e5],[59.25,1.74e5],[60.2,1.33e5],[61.2,79000],[61.9,34000],[62.5,11500],[63.05,2900],[63.55,520],[64.05,84],[64.45,16],[64.9,4.4],[65.4,1.25],[68.4,1.0]]);
-const BACK=lcurve([[95.4,1900],[96,2500],[97,7000],[98,24000],[99,68000],[99.8,112000],[100.6,122000],[102,104000]]);
+const BACK=lcurve([[95.4,2150],[96,2750],[97,7000],[98,24000],[99,68000],[99.8,112000],[100.6,122000],[102,104000]]);
 const DIVE=lcurve([[107.6,1.55e5],[108.2,1.42e5],[109,66000],[109.8,21000],[110.5,6600],[111.2,1900],[111.9,430],[112.5,95],[113.1,26],[113.7,9]]);
 const BELTS=curve([[68,3],[68.6,4],[70,45.4],[72,100.6],[73.5,142],[75,183.4],[76,222],[76.8,360],[77.6,820],[78.4,1900],[79.2,4300],[80,8200],[81,15500],[82,23500],[83,30500],[83.8,33600],[84.5,34400],[86,34700]],true);
 const BELTH=lcurve([[68,.62],[76,.8],[76.8,3.2],[77.6,26],[78.6,190],[80,1300],[82,2900],[83.6,2000],[84.6,1150],[86,1150]]);
@@ -66,7 +66,8 @@ const REG=[
    // swung round by its hands to face the wheels
    const sw=sss(35.9,37.15,b);f=rotv(f,HN,-Math.PI*sw);f=nrm([f[0],f[1],mix(f[2],-.75,sw)]);return{p,f:nrm(f),u:rotv(HN,f,insp),tn:mix(.70,.80,upw)}}],
  [37.4,b=>{const p=NIPP(b),w=ss(38.6,40,b);return{p,f:nrm(mixv(nrm([HA[0]*.35-HN[0],HA[1]*.35,-1+.0]),add(mul(HN,-1),HB,.25),w)),u:nrm(mixv(HA,HA,w)),tn:mix(.74,.86,w)}}],
- [40,b=>{const f=rideT(b),bb=nrm(add(f,HB,.35));return{p:ride(b),f:bb,u:HA,tn:.88}}],
+ [40,b=>{const f=rideT(b),bb=nrm(add(f,HB,.35)),d=dot(bb,HA),h=nrm(add(bb,HA,-d));   // first lap facing the way we go, second lap looking along the axle
+   const a=1.22*sss(41.7,42.35,b)*(1-sss(42.95,43.5,b));return{p:ride(b),f:add(mul(h,Math.cos(a)),HA,Math.sin(a)),u:add(mul(HA,Math.cos(a)),h,-Math.sin(a)),tn:.88}}],
  [43.5,b=>{ // thrown down the length of the spindles, over the rim, up a lash, out
    const p=OUT(b),t=toDir(p,OUT(b+.12)),lash=ss(48.7,50.3,b);let f=t,u=nrm(mixv(HA,HN,ss(43.4,44.8,b)));
    // up a robe that is a lash: face it, keep it upright, look a little way ahead up the cloth
@@ -85,7 +86,7 @@ const REG=[
    const bk=ss(74.9,75.4,b)*(1-ss(76.1,76.9,b));f=rotv(f,[0,1,0],bk*2.5);const tw=ss(80.6,82.6,b);f=nrm(mixv(f,toDir(p,add(HAND0(),HR_([0,mix(0,5,ss(82.5,84.4,b)),-12]))),tw));return{p,f,u:nrm(mixv(nrm(add([0,1,0],T,-.9*Math.sin(lk))),nrm([0,.5,.86]),lie)),tn:mix(.80,.70,far)}}],
  [84.4,b=>{ // lifted
    const o=FU(handAt(b)),q=add(add(HAND0(),o),handEye());const dn=ss(84.8,85.6,b)*(1-ss(86.2,87.3,b));let f=mixv(toDir(q,add(add(HAND0(),o),handLook())),nrm([.25,-.86,-.42]),dn);f=mixv(f,toDir(q,FU([2,AIMY(b),8])),ss(86.1,86.9,b));return{p:q,f:nrm(f),u:nrm([.12,1,-.15]),tn:.74}}],
- [87.3,b=>{const p=FACEP(b),t=toDir(p,FACEP(Math.min(96,b+.28)));const y=p[1]/1000,x=p[0]/1000;const land=ss(91.2,92.1,b);let f=nrm(add(nrm(mixv(t,[0,.55,-.2],.35)),[0,0,-1],.42));f=nrm(mixv(toDir(p,FU([mix(2,6,ss(87.5,88.8,b)),AIMY(b),8])),f,ss(88.75,89.65,b)));f=nrm(mixv(f,toDir(p,FU([-8.3,mix(-1.7,-.2,ss(94.2,96,b)),1.7])),land));return{p,f,u:nrm(mixv([.0,.55,.85],[0,1,.05],land)),tn:mix(.78,.66,land)}}],
+ [87.3,b=>{const p=FACEP(b),t=toDir(p,FACEP(Math.min(96,b+.28)));const y=p[1]/1000,x=p[0]/1000;const land=ss(91.2,92.1,b);let f=nrm(add(nrm(mixv(t,[0,.55,-.2],.35)),[0,0,-1],.42));f=nrm(mixv(toDir(p,FU([mix(2,6,ss(87.5,88.8,b)),AIMY(b),8])),f,ss(88.75,89.65,b)));f=nrm(mixv(f,toDir(p,FU([-6.5,1,3])),.62*ss(89.4,90.3,b)));f=nrm(mixv(f,toDir(p,FU([-8.3,mix(-1.7,-.2,ss(94.2,96,b)),1.7])),land));return{p,f,u:nrm(mixv([.0,.55,.85],[0,1,.05],land)),tn:mix(.78,.66,land)}}],
  [95.5,b=>{ // the retreat that shows what it was
    const d=BACK(b),c=mixv(FU([-8.3,-.3,0]),[0,-9000,0],ss(96.6,99.2,b));const az=mix(0,.16,ss(97,100,b))-.62*ss(100.2,103,b),el=mix(0,.03,ss(97,100,b))-.12*ss(100.5,103,b);c[2]=IZ;const dir=nrm([Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)]);const p=add(c,dir,d);return{p,f:mul(dir,-1),u:nrm([-.10*ss(97,99,b)*(1-ss(100,102,b)),1,0]),tn:mix(.66,.55,ss(97,99.5,b))}}],
  [102,b=>{const p=HUGEP(b),t=HUGEL(b);return{p,f:toDir(p,t),u:nrm([.12*Math.sin((b-102)*.9),1,0]),tn:mix(.55,.66,ss(102,104,b))}}],
