@@ -58,13 +58,78 @@ function fabricInit(low){
   // first only the threads stand out of the cloth, then the cloth is nothing but threads
   al*=mix(show.y*smoothstep(.12,.6,max(ln,.75-a.y*b.y*1.6)),1.,show.x);o=vec4(fogged(lit(c,n,P,.9),P),al);}`);
  const GG=grid(90,46);gndM=mesh({attrs:[{data:GG.uv,size:2}],idx:GG.idx});
- // the dark itself carries the wallpaper, almost too faint to see
- skyP=prog('sky',`uniform vec4 ray0,rayx,rayy;out vec3 d;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.;d=ray0.xyz+rayx.xyz*p.x+rayy.xyz*p.y;gl_Position=vec4(p,1.,1.);}`,
- `in vec3 d;out vec4 o;uniform vec4 sk,sw; // sk: stripe strength, stripes per radian, phase, glow | sw: azimuth of the page edge, on, -, -
- void main(){vec3 v=normalize(d);float az=atan(v.x,-v.z),e=az-sw.x-.35*v.y-.12*sin(v.y*3.),on=sw.y;float after=smoothstep(-.004,.004,e)*on;float x=(mix(az,-az+.7,after)+mix(0.,.10*exp(-abs(e)*3.),on))*sk.y+sk.z,w=fwidth(x);w=w>2.?.01:w;float s=strp(x,w)*smoothstep(1.,.75,abs(v.y));
-  float g=pow(max(0.,dot(v,normalize(vec3(-.5,-.35,-.6)))*.5+.5),3.);vec3 c=mix(BK*.55,fog.rgb*1.5,g)+sk.w*mix(vec3(.10,.018,.028),vec3(.05,.007,.013),s)*(.35+.65*g);c*=1.-.35*s*sk.x;
-  // the page that is turning: a bright cut edge, a lit curl behind it, a long shadow ahead of it
-  c*=1.-on*.75*smoothstep(-.9,0.,e)*step(e,0.);c+=on*(CU*.55*exp(-pow(e*260.,2.))+vec3(.16,.04,.045)*exp(-max(e,0.)*5.)*step(0.,e)*(.6+.4*s));o=vec4(c+(h1(gl_FragCoord.xy)-.5)/255.,1.);}`);
+ // the dark itself carries the wallpaper, almost too faint to see. From bar 99 a giant book stands in it, open behind her:
+ // both its pages are the room, and the next one has her in it already
+ const SKYV=`uniform vec4 ray0,rayx,rayy;out vec3 d;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.;d=ray0.xyz+rayx.xyz*p.x+rayy.xyz*p.y;gl_Position=vec4(p,1.,1.);}`,
+ // sk: stripe strength, stripes per radian, phase, glow
+  DARK=`in vec3 d;out vec4 o;uniform vec4 sk;
+ vec3 dark(vec3 v){float az=atan(v.x,-v.z),x=az*sk.y+sk.z,w=fwidth(x);w=w>2.?.01:w;float s=strp(x,w)*smoothstep(1.,.75,abs(v.y));
+  float g=pow(max(0.,dot(v,normalize(vec3(-.5,-.35,-.6)))*.5+.5),3.);vec3 c=mix(BK*.55,fog.rgb*1.5,g)+sk.w*mix(vec3(.10,.018,.028),vec3(.05,.007,.013),s)*(.35+.65*g);return c*(1.-.35*s*sk.x);}`;
+ skyP=prog('sky',SKYV,DARK+`void main(){o=vec4(dark(normalize(d))+(h1(gl_FragCoord.xy)-.5)/255.,1.);}`);
+ skyP.book=prog('giant book',SKYV,DARK+`uniform vec4 ey,tu;uniform sampler2DArray prints;
+ // ey: the eye over the giant book, in page units (x from the spine, y up, z off the page); w how much of the book is there
+ // tu: how far its page has turned 0..1; the print on that page, on the next one, on the left one
+ const float WD=1.72,YB=-.72,YT=.50,ZQ=.30;          // page width, foot, head; how low the turning sheet stays
+ const vec3 WC=vec3(.385,.255,.150);                 // cream by lamplight
+ float cr(vec2 a,vec2 b){return a.x*b.y-a.y*b.x;}
+ vec2 arc(float a0,float a1,float K){return(vec2(sin(a1),-cos(a1))-vec2(sin(a0),-cos(a0)))/K;}
+ // the Lady as a small engraving: q.y 0 floor .. 1 crown. Same ruff, same halo, same book; the lamp stands on her left hand
+ vec4 lady(vec2 q){float w=max(fwidth(q.x),1e-4);vec2 h=q-vec2(0.,.83),f=h/vec2(.068,.098);float r=length(h),a=atan(h.x,h.y)/TAU*34.,aw=34.*w/(TAU*max(r,.02)),z=abs(fract(a)-.5)*2.;
+  float hw=.105+.16*smoothstep(.70,.44,q.y)+.36*pow(clamp(1.-q.y/.42,0.,1.),1.6);
+  float ha=smoothstep(w,-w,r-.325-.026*z),go=smoothstep(w,-w,abs(q.x)-hw)*smoothstep(w,-w,q.y-.70+.9*q.x*q.x)*smoothstep(-w,w,q.y),fa=smoothstep(1.+w*12.,1.-w*12.,length(f));
+  float hx=.112+.10*smoothstep(.86,.40,q.y),hr=max(smoothstep(1.+w*8.,1.-w*8.,length((h+vec2(0.,.01))/vec2(.108,.142))),smoothstep(w,-w,abs(q.x)-hx)*smoothstep(-w,w,abs(q.x)-hx+.085)*smoothstep(.36,.42,q.y+.12*abs(q.x))*step(q.y,.84));
+  float ln=mix(smoothstep(.34-aw,.34+aw,z),.6,smoothstep(.5,1.,aw)),gx=q.x/hw*8.,gw=fwidth(gx),id=h1(vec2(floor(a),3.)),ig=h1(vec2(floor(gx),7.));
+  vec3 c=mix(mix(OX*.55,WC*.92,step(.62,id)),BK*.8,ln)*mix(.35,1.,smoothstep(.12,.32,r));
+  c=mix(c,mix(mix(OX*.62,WC*.85,step(.66,ig)),BK,mix(smoothstep(.42-gw,.42+gw,abs(fract(gx)-.5)*2.),.6,smoothstep(.5,1.,gw)))*(.55+.45*smoothstep(-.6,.5,q.x/hw)),go);
+  float gh=q.x*70.;c=mix(c,mix(CR*.9,BK,smoothstep(.2,.6,abs(fract(gh+2.*q.y)-.5)*2.)),hr);
+  // the ruff, then her face: half of it in the lamp's light, looking down at the page
+  vec2 u=(q-vec2(0.,.705))/vec2(.150,.040);float ru=smoothstep(1.+w*14.,1.-w*14.,length(u)),rx=atan(u.x,u.y+1.9)*9.,rw=fwidth(rx);c=mix(c,mix(WC*.95,CR*.8,mix(smoothstep(.5-rw,.5+rw,abs(fract(rx)-.5)*2.),.5,smoothstep(.5,1.,rw)))*(.6+.4*smoothstep(-.9,.6,u.x)),ru);
+  float nx=.012*smoothstep(.02,-.022,h.y)*step(-.024,h.y),lt=smoothstep(-w,w,h.x-nx+.004);vec3 fc=mix(vec3(.185,.052,.034),vec3(.345,.135,.072),lt);
+  vec2 e=vec2(abs(h.x)-.031,h.y-.004);float ey_=smoothstep(w,-w,abs(e.y-13.*e.x*e.x+.003)-.0035)*smoothstep(w,-w,abs(e.x)-.017),br=smoothstep(w,-w,abs(e.y+7.*e.x*e.x-.027)-.003)*smoothstep(w,-w,abs(e.x)-.021),li=smoothstep(w,-w,length(vec2(h.x/2.6,h.y+.052))-.0065);
+  fc=mix(fc,BK,max(ey_,br*.8));fc=mix(fc,vec3(.22,.02,.025),li);c=mix(c,fc,fa);
+  vec2 k=q-vec2(.01,.285);float bo=smoothstep(w,-w,max(abs(k.x)-.150,abs(k.y-.22*abs(k.x)+.9*k.x*k.x)-.040));c=mix(c,WC*mix(.95,1.12,step(0.,k.x))*(1.-.6*smoothstep(.014,.0,abs(k.x)))*(1.-.62*step(max(abs(abs(k.x)-.078)-.048,abs(k.y-.22*abs(k.x)+.9*k.x*k.x)-.022),0.)),bo);
+  return vec4(c,max(max(ha,go),max(hr,ru)));}
+ // a giant page: p = distance from the spine, height. L its print, fl 1 the mirrored room she is in, bk 1 the bare back of the sheet, l light
+ vec3 plate(vec2 p,float L,float fl,float bk,float l){
+  vec2 a=vec2(.05,YB+.08),b=vec2(WD-.085,YT-.065),u=(p-a)/(b-a),w=max(fwidth(p),vec2(1e-5)),e=min(p-a,b-p)/w;
+  float in_=smoothstep(-.5,.5,e.x)*smoothstep(-.5,.5,e.y);
+  vec3 t=texture(prints,vec3(mix(mix(.057,.807,u.x),mix(.770,.020,u.x),fl),mix(.2,1.,u.y),L)).rgb;float g=dot(t,vec3(.42,.46,.12)),k=pow(smoothstep(.0,.42,g),.85);
+  // two inks; cream only where the lamp is, a little teal where the night comes in
+  vec3 c=mix(BK*.8,vec3(.150,.019,.028),k)+CU*vec3(.26,.20,.14)*smoothstep(.40,.85,g)+TE*(.06+.9*g)*smoothstep(.01,.06,t.b-t.r);
+  float lk=0.;if(fl>.5){vec4 y=lady((p-vec2(.625,-.47))/.50);c=mix(c,y.rgb*.72,y.a);k=mix(k,clamp(dot(y.rgb,vec3(1.6))+.25,0.,1.),y.a);lk=y.a;}
+  // paper: the margin, and the whole back, where the print shows through
+  vec3 pa=vec3(.188,.113,.068);float gh=mix(.8,k,in_);c=mix(mix(pa*.62,c,in_),pa*(.54+.54*gh),bk);
+  // engraved: a line for every small step up the page, solid in the darks, a hair in the lights. They bend with the sheet
+  float y=p.y*92.,wy=fwidth(y),tk=mix(1.1,.12,clamp(mix(mix(.72,k,in_),.55+.3*gh,bk)*l,0.,1.)),h=abs(fract(y)-.5)*2.,ik=mix(smoothstep(tk+wy,tk-wy,h),min(tk,1.),smoothstep(.32,.62,wy));
+  c*=mix(1.12,mix(mix(.84,mix(.55,.80,lk),in_),.80,bk),ik);
+  float ed=min(WD-p.x,min(YT-p.y,p.y-YB)),ew=max(w.x,w.y);c=mix(c,CU*.26,smoothstep(1.9*ew,.9*ew,ed)*.8);
+  return c*l*mix(.26,1.,smoothstep(0.,.36,p.x));}
+ void main(){vec3 v=normalize(d),c=dark(v);
+  vec2 p=ey.xy+v.xy*(ey.z/max(-v.z,.02)),wp=max(fwidth(p),vec2(1e-5));float k=tu.x,rt=step(0.,p.x),ax=abs(p.x),dn=step(.9999,k),on=step(1e-4,k)*(1.-dn);
+   // the sheet: an arc hinged on the spine, leaving it at a0 and ending at a1, in a space where height is stretched by 1/ZQ. Its head runs ahead of its foot
+   float kk=clamp(k+.07*sin(PI*k)*v.y/max(.05,length(v.xz)),0.,1.),a0=PI*smoothstep(.12,1.,kk),K=max(min(1.9*smoothstep(0.,.45,kk),1.1*(PI-a0)),1e-3)/WD,a1=a0+K*WD;
+   vec2 E2=vec2(ey.x,ey.z/ZQ),D2=vec2(v.x,v.z/ZQ),n0=vec2(-sin(a0),cos(a0)),EP=arc(a0,a1,K),RP=arc(a0,a0+K*min(WD,max(0.,(PI*.5-a0)/K)),K);
+   // the light changes while it passes, and it throws a soft shadow ahead of itself
+   float eh=EP.y*ZQ,rh=RP.y*ZQ,xe=ey.x+(EP.x-ey.x)*ey.z/(ey.z-eh),xr=ey.x+(RP.x-ey.x)*ey.z/(ey.z-rh);
+   float sR=exp(-max(0.,p.x-xr)/(.06+.9*rh))*smoothstep(0.,.03,rh),sL=exp(-max(0.,xe-p.x)/(.06+.9*eh))*smoothstep(0.,.03,eh)*smoothstep(PI*.5,PI*.7,a1);
+   float lt=mix(1.,mix((1.-.32*smoothstep(.12,.5,k))*(1.-.62*sL),mix(.55,1.,smoothstep(.2,.55,k))*(1.-.78*sR),rt),on);
+   vec3 b=c*.8,pg=plate(vec2(ax,p.y),mix(mix(tu.w,tu.y,dn),mix(tu.y,tu.z,step(1e-4,k)),rt),rt*step(1e-4,k),dn*(1.-rt),lt);
+   // the leaves under it, each a little further out than the last, and the board
+   float bx=max(max(ax-WD-.105,p.y-YT-.022),YB-.022-p.y),bw=fwidth(bx),hd=smoothstep(.5,-.5,(p.y-YT)/wp.y)*smoothstep(-.5,.5,(p.y-YB)/wp.y),fe=(ax-WD)/.016,fw=fwidth(fe),fq=fract(fe);
+   vec3 lf=vec3(.150,.090,.055)*(1.-.62*clamp((ax-WD)/.08,0.,1.))*mix(mix(.42,.95,smoothstep(0.,.8,fq))+1.1*smoothstep(1.-.16-fw,1.-.16,fq)*smoothstep(1.,1.-fw,fq),.85,smoothstep(.35,.8,fw));
+   b=mix(b,mix(vec3(.060,.008,.013),lf,smoothstep(.5,-.5,(ax-WD-.080)/wp.x)*hd),smoothstep(bw*.5,-bw*.5,bx));
+   b=mix(b,pg,smoothstep(.5,-.5,(ax-WD)/wp.x)*hd);
+   if(on>0.){float A=K*dot(D2,D2)*.5,Q=K*dot(E2,D2)-dot(D2,n0),C=K*dot(E2,E2)*.5-dot(E2,n0),ds=Q*Q-4.*A*C,cv=clamp(ds/max(fwidth(ds),1e-6),0.,1.),r=sqrt(max(ds,0.));Q=-.5*(Q+(Q<0.?-r:r));
+    float t1=Q/A,t2=C/(abs(Q)<1e-6?1e-6:Q);
+    for(int i=0;i<2;i++){float th=i==0?max(t1,t2):min(t1,t2);vec2 h=E2+D2*th;float ph=atan(h.y,h.x)-a0;ph-=TAU*floor(ph/TAU+.5);float S=min(9.,length(h)*(abs(ph)<1e-3?1.:ph/sin(ph))),yy=ey.y+v.y*th,aa=a0+K*S;
+     vec2 n=vec2(-sin(aa),cos(aa)),wq=max(fwidth(vec2(S,yy)),vec2(1e-5));float bk=step(0.,dot(n,D2)),lm=dot(n,vec2(-.6,.8))*(1.-2.*bk);
+     // lit from the left; paper lets some of it through
+     lm=.26+.74*max(lm,-mix(.62,.85,bk)*lm)/.8;
+     b=mix(b,plate(vec2(S,yy),tu.y,0.,bk,lm),cv*step(0.,th)*step(0.,S)*smoothstep(.5,-.5,(S-WD)/wq.x)*smoothstep(.5,-.5,(yy-YT)/wq.y)*smoothstep(-.5,.5,(yy-YB)/wq.y));}
+    // its cut edge, with the thickness of the paper
+    vec2 n1=vec2(-sin(a1),cos(a1))*.007,FA=EP+n1-E2,FB=EP-n1-E2;float fa=cr(D2,FA)/length(FA),fb=cr(D2,FB)/length(FB),m=(fa+fb)*.5,mw=max(fwidth(m),1e-6),hw=max(abs(fa-fb)*.5,mw),yy=ey.y+v.y*length(EP-E2)/length(D2),wy=max(fwidth(yy),1e-5);
+    b=mix(b,CU*mix(.36,.54,smoothstep(-.3,.6,yy)),smoothstep(hw+mw*.6,hw-mw*.6,abs(m))*step(0.,dot(D2,FA))*smoothstep(-.5,.5,(YT-yy)/wy)*smoothstep(-.5,.5,(yy-YB)/wy));}
+  o=vec4(mix(c,b,ey.w)+(h1(gl_FragCoord.xy)-.5)/255.,1.);}`);
  // sleeves: pleated tubes hung on three points. Same cloth as the rest of her
  armP=prog('sleeve',`layout(location=0) in vec2 g;uniform mat4 M;uniform vec3 a0,a1,a2;out vec3 P;out vec3 N;out vec4 q;
  vec3 bz(float t){return mix(mix(a0,a1,t),mix(a1,a2,t),t);}

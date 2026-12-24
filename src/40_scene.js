@@ -133,10 +133,13 @@ function press(b){const s0=BELTS(b);pageM.n=0;figs.begin();rolM.n=0;
  // folded like a shirt: two flaps carrying our own room are pushed up and over, and it is dark
  if(b>66.5&&b<69.3)for(const sd of[1,-1]){const an=FLAP(b,sd);PG([sd*1.3,-1.02,-.5],[sd*Math.cos(an),Math.sin(an),0],3.0,[0,0,sd>0?1:-1],4.6,-.3,0,0,.16,1,0,0)}
  pageP.use().tex('prints',prints).f('mir',1).f('gut',0);pageM.draw();rolP.use().tex('prints',prints);rolM.draw();figs.draw()}
-// a page edge crosses the whole sky: slow where we can see it
-const SWEEP=b=>{const u=cl((b-106.1)/1.8,-1,1);return-(.62*u+2.2*u*u*u)-.1};
-function skyDraw(b,tn,asp){const{r,u,b:bk}=AX;gl.disable(gl.DEPTH_TEST);const big=ss(99,101,b)*(1-ss(108.5,110,b));
- skyP.use().v4('ray0',-bk[0],-bk[1],-bk[2],0).v4('rayx',r[0]*tn*asp,r[1]*tn*asp,r[2]*tn*asp,0).v4('rayy',u[0]*tn,u[1]*tn,u[2]*tn,0).v4('sk',1,mix(5.5,3.1,big),0,.16*ss(9,14,b)+.75*big).v4('sw',b<107.9?SWEEP(b):-9,b>104.3?1:0,0,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST)}
+// the giant book behind her: its page turns with the small one in her lap. 0 = lying on the right, 1 = lying on the left
+const SWEEP=curve([[104.4,0],[104.7,.13],[104.95,.20],[105.2,.25],[105.45,.288],[105.7,.325],[106,.375],[106.3,.43],[106.7,.50],[107.1,.60],[107.5,.77],[107.95,1]]);
+function skyDraw(b,tn,asp){const{r,u,b:bk}=AX,big=ss(99,101,b)*(1-ss(108.5,110,b)),P=big>0?skyP.book:skyP;gl.disable(gl.DEPTH_TEST);
+ P.use().v4('ray0',-bk[0],-bk[1],-bk[2],0).v4('rayx',r[0]*tn*asp,r[1]*tn*asp,r[2]*tn*asp,0).v4('rayy',u[0]*tn,u[1]*tn,u[2]*tn,0).v4('sk',1,5.5,0,.16*ss(9,14,b));
+ // the eye over the open pages: they stand 1100 face units behind her, 1250 to the page unit. Prints: 9 the room, 4 the same with the chair turned
+ if(big>0)P.tex('prints',prints).v4('ey',E[0]/1.25e6,(E[1]+60000)/1.25e6,(E[2]+1.1e6)/1.25e6,big).v4('tu',SWEEP(b),9,9,4);
+ gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST)}
 // ----- the room, first and last
 const ROOMF=curve([[0,0],[4.6,0],[5.6,.35],[6.6,.985],[7,1],[8,1]]),PAPR=curve([[0,0],[3.6,0],[4.6,.12],[6.4,.42],[8,.42]]),BODP=curve([[0,0],[4.8,0],[6.6,1],[8,1]]);
 function roomDraw(b,t){roomM(M1,SEAT(),E,MIR);
