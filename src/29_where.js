@@ -8,8 +8,9 @@ const PRESSF=within(CITYF,(()=>{const f=CITY.way(60.2).f,z=nrm([-f[0],0,-f[2]]);
 const GATEH=[-400,-260,175];                                   // the gate, seen from the hall
 const BELTF=within(PRESSF,place([0,0,0],BX,[0,1,0],BZ)),GATEP=inP(PRESSF,outP(BELTF,HALL.GATE)); // the belt's own axes; the gate in press coordinates
 const HALL1=within(PRESSF,place(add(GATEP,GATEH,-60),[1,0,0],[0,1,0],[0,0,1],60));
-// the city of arches stands before the mirrored plain; the hall is one dark building in it
-const ARCHF=place([PLAIN_X+40,-600,8200]),ARCH2=within(ARCHF,ARCH.HB2),HALL2=within(ARCHF,place(add(ARCH.DOORB,HALL.DOOR,-.5),[1,0,0],[0,1,0],[0,0,1],.5));
+// the city of arches stands on high ground beyond the rim of the mirrored plain and has the same upright, so that the plain is first seen from the side, low over
+// its skyline; the hall is one dark building in it. AWAY_: from the last room toward the place where we come over the last roofs
+const AWAY_=nrm([.05,-1.4,.46]),ARCHF=(()=>{const h=homeC(),z=nrm([AWAY_[0],AWAY_[1],0]),x=cross(HN,z),p=ARCH.PASS,at=add([-h[0],h[1],h[2]],AWAY_,4800);return place(add(add(add(at,x,-p[0]),HN,-p[1]),z,-p[2]),x,HN,z)})(),ARCH2=within(ARCHF,ARCH.HB2),HALL2=within(ARCHF,place(add(ARCH.DOORB,HALL.DOOR,-.5),[1,0,0],[0,1,0],[0,0,1],.5));
 // so the hall stands in two places. While we are inside it nothing else can be seen, and there, at bar SHIFT, the camera's coordinates pass from one to the other
 const SHIFT=94.6;
 const shiftP=(p,late)=>late?outP(HALL2,inP(HALL1,p)):outP(HALL1,inP(HALL2,p));

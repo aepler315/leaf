@@ -114,4 +114,4 @@ const ST=[0,1,0,0],near=e=>1-ss(12,42,len(e));
 function draw(k,e,q,z,dim,far){ST[0]=z;ST[1]=dim;ST[2]=near(e);HALL.skin(e,q,ST,G[k]);for(const m of G[k].m)m.draw();if(G[k].r)G[k].r.draw();if(far&&G[k].W)G[k].W.draw()}
 // the sky when lightning lights it, and the two places in it that stay dark: whatever was drawn there further off goes too
 const haze=(k,e,z,{r,u,b},tn,asp)=>{const n=near(e);if(z<=0&&n<=0)return;gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.SRC_ALPHA);HZ.use().tex('tone',G[k].T).v2('amt',z,n).v4('ray0',-b[0],-b[1],-b[2],0).v4('rayx',r[0]*tn*asp,r[1]*tn*asp,r[2]*tn*asp,0).v4('rayy',u[0]*tn,u[1]*tn,u[2]*tn,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST)};
-return{init,draw,haze,AWAY,TURN,HB2,DOORB,TN:.55,info:()=>D.map(d=>['c','w','a','v','s'].map(k=>d[k].length/16).concat(d.gone))}})();
+return{init,draw,haze,PASS,AWAY,TURN,HB2,DOORB,TN:.55,info:()=>D.map(d=>['c','w','a','v','s'].map(k=>d[k].length/16).concat(d.gone))}})();

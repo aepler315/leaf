@@ -129,7 +129,7 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);EW=[CAM[0],CAM[1],CAM[2]
  const common=fd=>{frame.fog.set([.030,.006,.010,fd]);frame.key.set([-.5571,.5064,.6583,K*shade]);frame.keyC.set([1,.80,.60,.16]);frame.amb.set([.12*am,.042*am,.052*am,1]);frame.rim.set([.5*rm,.05*rm,.07*rm,GLNT(b)]);frame.lampC.set([1,.62,.28,7]);const p=lampOn?rel(add(homeC(),nrm(add(HN,HA,.2)),6)):[0,0,0];frame.lamp.set([p[0],p[1],p[2],lampOn?lpK:0])};
  const at=(F,n,f,fd,clear=true)=>{lens(n,f,clear);enter(F);common(fd);frame.push()};
  const cityAt=(n,f,clear=true)=>{lens(n,f,clear);enter(CITYF);const k=strike(t);CITY.light(LV,k);frame.fog[3]*=mix(.42,1,ss(50,53,b));frame.push();if(k>0)CITY.haze(k,AX,TN,ASP);CITY.city(E,cw,k,struck(t,56))};
- const skylineAt=flip=>{lens(20,9000);enter(PLAINF,flip);CITY.light(LV);frame.key[3]*=shade;frame.fog[3]=flip?1.6e-4:mix(.00095,3.2e-4,ss(46.5,49,b)*(1-ss(50.2,51.1,b)));frame.push();CITY.skyline(E,cw)};
+ const skylineAt=flip=>{flip?lens(40,2e4):lens(20,9000);enter(PLAINF,flip);CITY.light(LV);frame.key[3]*=shade;frame.fog[3]=flip?1.6e-4:mix(.00095,3.2e-4,ss(46.5,49,b)*(1-ss(50.2,51.1,b)));frame.push();CITY.skyline(E,cw)};
  // what stands on the second plain, in the same depth as the plain
  const yardAt=()=>{enter(PLAINF,true);CITY.light(LV);frame.fog[3]=Math.min(4e-4,FOGN(b)*1.2);frame.push();CITY.yard(E,cw)};
  const roomP=()=>{enter(null);roomLight(b<60?0:.8*ss(116,117,b)*(1-ss(117.6,120.5,b)));lens(.035,60);enter(null);frame.push();roomDraw(b,t)};
@@ -143,13 +143,13 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);EW=[CAM[0],CAM[1],CAM[2]
   else{if(b>83){lens(300,1.4e5);enter(HALL1);HALL.light(LV,1,HFOG(b));frame.push();HALL.hall(E,hw)}
    at(PRESSF,NEARN(b),2e5,FOGN(b));if(b<78.6)press(b);ribbons(b);enter(BELTF);HALL.light(LV,1,RIB.fog(b)*1.3);frame.fog.set([.013,.006,.008]);frame.push();HALL.gate(E,hw)}}
  else if(b<SHUT){const F=LATE?HALL2:HALL1;lens(.5*F.s,1800*F.s);enter(F);const z=strike(t);HALL.light(LV,1,HFOG(b),z);frame.push();HALL.hall(E,hw,z,Math.max(mix(1,.25,ss(91.2,93.6,b)),.95*struck(t,94)*ss(93,94,b)));if(b>96)HALL.door(E,sss(97.6,98.12,b))}
- else if(b<PASSED){if(b>103){if(b>107.05)skylineAt(true);at(null,40,2e4,FOGN(b));plainFar(1,b);yardAt()}
+ else if(b<PASSED){if(b>103){if(b>107.05)skylineAt(true);at(null,40,2e4,FOGN(b),b<=107.05);plainFar(1,b);yardAt()}
   const z=strike(t),first=b<103.4;lens(1,2600);
   const half=(k,F)=>{enter(F);HALL.light(LV,1,.0016,z);frame.push();ARCH.draw(k,E,hw,z,archDim(b,t),b>105)};
   enter(first?ARCHF:ARCH2);HALL.light(LV,1,.0016,z);frame.push();ARCH.haze(first?0:1,E,z,AX,TN,ASP);
   half(0,ARCHF);if(b>101.4)half(1,ARCH2);
   if(b<107.05){enter(HALL2);HALL.light(LV,mix(1,.32,ss(98.3,100.2,b)),mix(.0027,.0006,ss(98.2,99.5,b)));frame.push();HALL.door(E,1)}}
- else if(b<110){skylineAt(true);at(null,40,2e4,FOGN(b));plainFar(1,b);yardAt()}
+ else if(b<110){skylineAt(true);at(null,40,2e4,FOGN(b),false);plainFar(1,b);yardAt()}
  else{skylineAt(true);at(null,mix(2,.035,ss(111.5,112.3,b)),9000,FOGN(b));inner(b);if(b<114.8)yardAt()}
  if(roomy){roomP();return}
  // what is left of us

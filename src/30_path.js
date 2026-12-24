@@ -41,15 +41,15 @@ const CITYIN=b=>inP(CITYF,OUT(b));                             // the same, in t
 // height of the fall down to the floor, distance of the plunge
 const FALL=lcurve([[59.4,CITY.DOWN[1]-CITY.FLOOR],[60.3,CITY.DOWN[1]-CITY.FLOOR],[61,588],[61.8,480],[62.5,338],[63.05,210],[63.55,112],[64.05,46],[64.45,15],[64.9,4.4],[65.4,1.25],[68.4,1.0]]);
 // onto the mirrored plain: low and from one side, across its middle, so that it is a place with things standing in it and never a disc seen from above
-function diveP(b){return add(mirW(homeC()),nrm(mixv(mixv([.03,-.16,1],[.42,-1.35,.95],sss(108.5,110,b)),[HA[0]*.35,-.30,1],sss(110.5,112.2,b))),DIVE(b))}
-const DIVE=lcurve([[108.3,5500],[109.2,4500],[110.1,3150],[110.7,2250],[111.2,1450],[111.9,430],[112.5,95],[113.1,26],[113.7,9]]);
+function diveP(b){return add(mirW(homeC()),nrm(mixv(mixv(AWAY_,nrm([.42,-1.35,.80]),sss(108.7,110.6,b)),[HA[0]*.35,-.30,1],sss(110.5,112.2,b))),DIVE(b))}
+const DIVE=lcurve([[108.3,5250],[109.2,4050],[110.1,3000],[110.7,2250],[111.2,1450],[111.9,430],[112.5,95],[113.1,26],[113.7,9]]);
 const BELTS=curve([[68,3],[68.6,4],[70,45.4],[72,100.6],[73.5,142],[75,183.4],[76,222],[76.8,360],[77.6,820],[78.4,1900],[79.2,4300],[80,8200],[81,15500],[82,23500],[83,31600],[84,39800],[85,48400],[86.4,61000],[87.4,69500]],true);
 const BELTH=lcurve([[68,.62],[76,.8],[76.8,3.2],[77.6,26],[78.6,190],[80,1300],[82,2900],[83.6,2500],[85,2300],[87,2600]]);
 const beltE=b=>add(beltW(BELTS(b)),[0,1,0],BELTH(b));          // the camera over the belt
 // through the gate and up through the hall, in the hall's coordinates. V, where the props close round the dark, is held from 93.7 to 95.5
 const HALLIN=V3(...[84.4,85,85.6,86.1].map(b=>[b,...inP(HALL1,outP(PRESSF,beltE(b)))]),[87.2,-322,-176,140],[88.2,-250,-124,108],[89.2,-186,-80,79],[90.2,-128,-46,54],[91.2,-74,-22,31],[92.1,-32,-8,13],[92.9,-9,-2,3.6],[93.7,0,0,0],[94.9,.35,.06,-.2],[95.5,.25,.05,0],[96,.2,.3,5],[96.5,0,1,19]);
 // backwards out of the hall, through the city of arches and over it, in the coordinates of that city
-const HA2=p=>inP(ARCHF,outP(HALL2,p)),PLAZA=inP(ARCHF,[-homeC()[0],homeC()[1],homeC()[2]]),RETREAT=V3(...[[94.9,.35,.06,-.2],[95.5,.25,.05,0],[96,.2,.3,5],[96.5,0,1,19],[97,0,2,41],[97.5,...HALL.DOOR],[97.9,0,5,84]].map(([b,...p])=>[b,...HA2(p)]),...ARCH.AWAY,...[109.1,109.6].map(b=>[b,...inP(ARCHF,diveP(b))]));
+const HA2=p=>inP(ARCHF,outP(HALL2,p)),PLAZA=inP(ARCHF,mirW(homeC())),RETREAT=V3(...[[94.9,.35,.06,-.2],[95.5,.25,.05,0],[96,.2,.3,5],[96.5,0,1,19],[97,0,2,41],[97.5,...HALL.DOOR],[97.9,0,5,84]].map(([b,...p])=>[b,...HA2(p)]),...ARCH.AWAY,...[109.1,109.6].map(b=>[b,...inP(ARCHF,diveP(b))]));
 const GATEI=add(GATEH,[0,70,0]);                               // what we steer by: the middle of the gate
 // a pose given in the coordinates of a place. The hall is wherever it stands at bar b
 const from=(F,o,b)=>{if(b>=SHIFT)F=HALL2;return{p:outP(F,o.p),f:outD(F,o.f),u:outD(F,o.u),tn:o.tn}};
@@ -90,7 +90,7 @@ const REG=[
  [95.4,b=>{ // the retreat that shows what it was; the arches twice; over the roofs and through the wheel
    const p=RETREAT(b),y=ARCH.TURN(b),h=sss(98.4,99.9,b),lk=[Math.sin(y),mix(-.03,.045,h),-Math.cos(y)];let f=nrm(mixv(toDir(p,HA2([0,0,-170])),lk,sss(98.4,99.7,b)));f=nrm(mixv(f,toDir(p,PLAZA),sss(107.1,108.2,b)));
    return from(ARCHF,{p,f,u:[0,1,0],tn:mix(mix(.62,ARCH.TN,ss(97.6,100,b)),.62,ss(107.1,108.7,b))})}],
- [109,b=>{const p=diveP(b);return{p,f:toDir(p,mirW(homeC())),u:nrm(mixv([0,1,0],mirD(HA),ss(110.8,112.4,b))),tn:mix(.62,.80,ss(108.4,109.8,b))}}],
+ [109,b=>{const p=diveP(b);return{p,f:toDir(p,mirW(homeC())),u:nrm(mixv(HN,mirD(HA),ss(109.6,112.2,b))),tn:mix(.62,.80,ss(108.4,109.8,b))}}],
  [113.2,b=>{const s=SEAT();const d=lcurveSeat(b);const p=add(add(s.p,s.N,d),HA,-.3*d),off=1-ss(113.4,115,b);const f=toDir(p,add(s.c,HA,-d*.1));return{p:mirW(p),f:mirD(f),u:mirD(HA),tn:mix(.76,.62,ss(113.6,115.2,b))}}],
  [115.6,b=>{const s=SEAT(),h=HOMEHEAD(b),br=Math.sin((tOf(b)-PH)*1.1)*.005;const f=add(add(mul(s.N,-Math.cos(h[3])*Math.cos(h[4])),s.e,Math.sin(h[3])*Math.cos(h[4])),HA,Math.sin(h[4]));return{p:mirW(add(add(add(s.p,s.e,h[0]),HA,h[1]+br),s.N,h[2])),f:mirD(nrm(f)),u:mirD(HA),tn:.62}}],
 ];
