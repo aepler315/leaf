@@ -98,7 +98,7 @@ const RIB_FS=`in vec3 P;in vec3 N;in vec4 q;in vec4 e;flat in vec4 k;out vec4 o;
  // the night behind everything, exactly as the sky shader paints it: far strips sink into it
  vec3 night(vec3 v){float x=atan(v.x,-v.z)*5.5,w=fwidth(x),s=strp(x,w>2.?.01:w)*smoothstep(1.,.75,abs(v.y)),g=pow(max(0.,dot(v,normalize(vec3(-.5,-.35,-.6)))*.5+.5),3.);
   return(mix(BK*.55,fog.rgb*1.5,g)+.16*mix(vec3(.10,.018,.028),vec3(.05,.007,.013),s)*(.35+.65*g))*(1.-.35*s);}
- void main(){vec3 nt=night(normalize(P));
+ void main(){if(q.w<712.)discard;vec3 nt=night(normalize(P));
   vec3 n=N/max(length(N),1e-3);float un=step(0.,dot(n,P));if(un>.5)n=-n;
   float far=smoothstep(900.,1500.,q.w),x=q.x+.5,ew=max(fwidth(q.x),1e-5);         // on the road under the press every lane is the same room
   // paper: what the strip is made of
@@ -123,4 +123,6 @@ const RIB_FS=`in vec3 P;in vec3 N;in vec4 q;in vec4 e;flat in vec4 k;out vec4 o;
   float kd=max(0.,(dot(n,key.xyz)+keyC.w)/(1.+keyC.w));vec3 Li=keyC.rgb*key.w*ink(kd)*mix(.35,1.,ao)+(amb.rgb+vec3(.26,.105,.075)*ink(max(0.,.35-.65*n.y)))*ao;float rf=pow(1.-max(0.,dot(n,normalize(-P))),3.);
   vec3 r=col*1.4*Li+im*in_*.44*(1.-un)+rim.rgb*rim.w*rf*.10*ao;r=max(r,0.);
   r=mix(r,CU*(.16+.42*key.w*mix(.35,1.,kd)),ed);
-  o=vec4(mix(r,nt,1.-exp(-length(P)*tm.w)),1.);}`;
+  // where it takes over from the belt it has the belt's colour, and the road ahead comes up out of the night by degrees after bar 77.3
+  r*=mix(vec3(.82,.62,.74),vec3(1.),smoothstep(760.,1500.,q.w));float D=length(P),re=320.*exp(4.9*smoothstep(77.3,78.2,tm.x));
+  o=vec4(mix(r,nt,max(1.-exp(-D*tm.w),smoothstep(re*.5,re,D)*(1.-smoothstep(78.1,78.4,tm.x)))),1.);}`;
