@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: leaf
+    runtime: static
+    branch: master
+    buildCommand: mkdir -p public && cp Leaf_2.html public/index.html
+    staticPublishPath: ./public
