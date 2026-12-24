@@ -22,6 +22,13 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
   She puts the viewer back in the other eye, which is why the last room is mirrored.
 - She is never announced. Nothing is a billboard, a transparent portrait or a floating head: she is what the scenery was.
 
+## Who the Lady is (owner's decision, 2026-12-23; overrides anything here that describes her body)
+- She is a presence, a spirit. She is not a female human and has no single physical shape: no modelled face, hand, hair, dress or lap.
+- She is what most of the cogs and the endless machinery are propping up.
+- She is seen when otherwise normal architecture and patterns are recognised as her, and felt to look back. It is never concrete.
+- Every sighting must also be fully explainable as architecture, and must come apart as the camera moves.
+- Status: `master` still shows a literal woman in bars 50-111. Branch `presence` replaces that.
+
 ## Hard rules
 - After the viewer leaves the room (bar 8) no first-person room until bar 116. Rooms may appear only as prints on pages.
 - One camera path, no cuts, no crossfades. `tools/continuity.mjs` checks it.
