@@ -7,13 +7,13 @@ const LIPS=curve([[100.12,0],[100.34,.62],[100.8,.40],[101.05,.50],[101.45,0],[1
 const GLNT=curve([[6,.7],[24,1],[52,1],[56,1.25],[60,1.25],[64,1.5],[68,1],[95,.9],[100,1.1],[107,1.25],[112,1],[116,.8]]);     // how brightly the home rooms burn
 const RIMS=curve([[6,.4],[12,1],[52,1],[55.95,.9],[56.06,.30],[57.7,.34],[58.9,1.2],[61.5,1],[69,.95],[70,.42],[75.2,.42],[76.6,1],[92.6,.5],[95,.7],[99,1.1],[114.6,1],[115.7,.45],[120,.45]]);
 // fog density per unit, near pass and far pass; near plane when one pass covers everything
-const FOGN=lcurve([[6,.05],[8,.035],[12,.03],[16,.018],[20,.011],[24,.0058],[27.4,.0042],[30.5,.0065],[34,.0050],[37,.008],[40,.020],[43.4,.014],[45,.0036],[47,.0017],[49,.00075],[51,.00022],[53,4e-5],[56,1.2e-6],[60,1.6e-6],[62,2.4e-6],[62.4,3.2e-6],[63.1,4e-5],[63.6,.00045],[64.05,.0030],[65,.0085],[69,.0085],[76,.0070],[77.3,.0006],[78.4,.00010],[80,2.2e-5],[82,8e-6],[84,5e-6],[86.5,3e-6],[88.5,9e-6],[90,2.6e-5],[92,5e-5],[95,4.5e-5],[97,5e-6],[99,1.1e-6],[107.6,1.1e-6],[109.4,2.5e-6],[111,1.2e-4],[111.3,3.5e-4],[112.4,.0028],[113.3,.012],[115,.02]]);
+const FOGN=lcurve([[6,.05],[8,.035],[12,.03],[16,.018],[20,.011],[24,.0058],[27.4,.0042],[30.5,.0065],[34,.0050],[37,.008],[40,.020],[43.4,.014],[45,.0036],[47,.0017],[49,.00075],[51,.00022],[53,4e-5],[56,1.2e-6],[60,1.6e-6],[62,2.4e-6],[62.4,3.2e-6],[63.1,4e-5],[63.6,.00045],[64.05,.0030],[65,.0085],[69,.0085],[76,.0070],[77.3,.0006],[78.4,.00010],[80,2.2e-5],[82,8e-6],[84,5e-6],[86.5,3e-6],[88.5,9e-6],[90,2.6e-5],[92,5e-5],[95,4.5e-5],[97,5e-6],[99,2.0e-6],[101,2.6e-6],[107,2.6e-6],[108.2,1.1e-6],[109.4,2.5e-6],[111,1.2e-4],[111.3,3.5e-4],[112.4,.0028],[113.3,.012],[115,.02]]);
 const FOGF=lcurve([[6,.00030],[24,.00026],[49,.00026],[62.4,3e-6],[77.3,3e-6],[111.2,9e-5],[116,2e-4]]);
 const NEARN=lcurve([[49,1.0],[50,3],[51,5],[52.5,14],[53.3,60],[54,200],[56,2500],[59,3000],[60.4,2000],[61.4,700],[62.4,120],[77.3,1.2],[78.4,14],[80,60],[84,110],[85.6,90],[87,400],[89,260],[90,160],[94,130],[96.5,500],[99,5000],[104,5000],[107.6,4000],[109,1200],[110.2,300],[111.3,30]]);
 const EXPO=curve([[0,1],[6,1],[9,1.12],[12,1.22],[52,1.22],[56,1.15],[62,1.2],[90,1.2],[97,1.3],[107,1.3],[113,1.15],[115.6,1],[120,1]]);
 const PRNT=curve([[0,0],[3.8,0],[7,.30],[8.5,.6],[12,1],[113,1],[115.8,.7],[118.5,.18],[131,.18]]);       // how much the image itself is a print
 // the viewer's own page: height below the eye, near edge, tilt
-const SELF=curve([[11.3,-3.2,-.1,0],[12.3,-1.02,.45,-.16],[14,-.98,.45,-.15],[16.6,-1.22,.45,-.10],[24,-1.30,.45,-.08],[31,-1.22,.45,-.10],[32.4,-.92,.45,-.16],[36,-.95,.45,-.16],[39,-1.10,.45,-.12],[40.4,-.98,.45,-.16],[44,-1.0,.45,-.15],[46,-1.2,.45,-.1],[52,-1.3,.45,-.08],[59,-1.35,.45,-.06],[60.6,-1.0,.45,-.16],[63.2,-.95,.45,-.18],[64.4,-1.8,.45,0],[65,-3.2,.3,0],[68.3,-3.2,.3,0],[69.2,-.96,.45,-.13],[76,-.96,.45,-.13],[79,-1.15,.45,-.10],[84,-1.25,.45,-.08],[90,-1.35,.45,-.05],[92,-1.8,.4,0],[93,-3.2,.3,0],[108.8,-3.2,.3,0],[110.4,-1.25,.45,-.1],[112.6,-1.02,.45,-.14],[114,-1.25,.4,-.06],[114.9,-3.2,.3,0]]);
+const SELF=curve([[11.3,-3.2,-.1,0],[12.3,-1.02,.45,-.16],[14,-.98,.45,-.15],[16.6,-1.22,.45,-.10],[24,-1.30,.45,-.08],[31,-1.22,.45,-.10],[32.4,-.92,.45,-.16],[36,-.95,.45,-.16],[39,-1.10,.45,-.12],[40.4,-.98,.45,-.16],[44,-1.0,.45,-.15],[46,-1.2,.45,-.1],[52,-1.3,.45,-.08],[59,-1.35,.45,-.06],[60.6,-1.0,.45,-.16],[63.2,-.95,.45,-.18],[64.4,-1.8,.45,0],[65,-3.2,.3,0],[68.3,-3.2,.3,0],[69.2,-.96,.45,-.13],[76,-.96,.45,-.13],[79,-.94,.45,-.13],[84,-.90,.45,-.13],[87.5,-1.0,.45,-.12],[90,-1.35,.45,-.05],[92,-1.8,.4,0],[93,-3.2,.3,0],[100.6,-3.2,.3,0],[102.4,-.74,.45,-.14],[107.2,-.80,.45,-.12],[108.8,-3.2,.3,0],[110.4,-1.25,.45,-.1],[112.6,-1.02,.45,-.14],[114,-1.25,.4,-.06],[114.9,-3.2,.3,0]]);
 // ----- shared frame state
 const CAM=new Float64Array(8),CB=new Float64Array(8),CC_=new Float64Array(8),R3=new Float32Array(9);let E=[0,0,0],EL=[0,0,0],MIR=false,B_=0,AX=null;
 const M1=m4(),M2=m4(),M3=m4(),M4=m4(),M5=m4(),M6=m4();
@@ -61,6 +61,10 @@ function keeper(b){if(b<22||b>50)return;const c=carrier(b),P=rel(c.base),see=ss(
 // lashes: hers
 function lashes(side,o,from){for(let u=0;u<2;u++)for(let i=0;i<(u?NLO:NU);i++){const l=lash(side,o,i,!u),p=sub(HP(l.p),E),d=len(add(p,l.up,l.h*.8)),near=from?ss(4200,1500,d):0,up=HV(l.up),fw=HV(l.fwd);let look=nrm(add(fw,up,-.55));if(near)look=nrm(mixv(look,nrm(mul(add(p,up,l.h*.88),-1)),near));
  figs.push({p,up,fwd:fw,h:l.h,lean:mul(fw,l.h*(.10+.05*Math.sin(B_*.7+i))),look,tilt:.05*Math.sin(i*5),col:i%6==2&&!u?0:1})}}
+// people on her: a file of them going down one pleat of her lap, others along the edge of her book. This is how big she is
+function pilgrims(b){const at=(u,s)=>{const p=garPt(u,s);return[p[0]*1000,p[1]*1000,p[2]*1000]};
+ for(let r=0;r<3;r++){const u=(2*[-5,3,14][r]+1)/PL,n=[46,34,30][r];for(let i=0;i<n;i++){const x=(i+H(i*3+r)*.5)/n+(b-100)*.0045,s=mix(.60,.94,x-Math.floor(x)),p=at(u,s),q=at(u,s+.006),h=2300+700*H(i*7+r*31);figs.push({glow:.22,p:sub(p,E),up:[0,1,0],fwd:nrm(sub(q,p)),h,look:nrm(sub(q,p)),tilt:.06*Math.sin(b*TAU+i),col:0})}}
+ for(let i=0;i<30;i++){const x=(i/29-.5)*74,p=LB(x,2.2,15.6);figs.push({p:sub(p,E),up:LBY,fwd:mul(LBZ,-1),h:2200+400*H(i*9),glow:.22,look:nrm([0,-.5,-1]),tilt:.1*Math.sin(i*4+b),col:i%5?1:2})}}
 // ----- places
 const eyeM=(o,side)=>headM(o,1,irisC(side),side<0?1:-1);      // iris space of either eye; the other eye is the mirror image
 const lidWall=(s,o)=>lidDraw(s,o,headM(M5,1000,[0,0,0]));
@@ -137,7 +141,7 @@ function skyDraw(b,tn,asp){const{r,u,b:bk}=AX;gl.disable(gl.DEPTH_TEST);const bi
 const ROOMF=curve([[0,0],[4.6,0],[5.6,.35],[6.6,.985],[7,1],[8,1]]),PAPR=curve([[0,0],[3.6,0],[4.6,.12],[6.4,.42],[8,.42]]),BODP=curve([[0,0],[4.8,0],[6.6,1],[8,1]]);
 function roomDraw(b,t){roomM(M1,SEAT(),E,MIR);
  if(!MIR)room.draw({M:M1,flat:ROOMF(b),stripe:b<1.9?0:Math.min(9,click((b-1.9)*4,.5)),paper:PAPR(b),body:BODP(b),clock:Math.min(34,Math.floor(t)+22),sway:Math.sin(t*.9)*.010,lamp:1-.05*bump(b,2.0,.05),day:0,turn:sss(2.95,3.7,b),blink:0,chair:0});
- else{const u=t-tOf(116);room.draw({M:M1,flat:1-ss(115.95,118.2,b),stripe:9,paper:.42*(1-ss(116.2,119.2,b)),body:mix(1,.16,ss(117,120.5,b)),clock:((34-Math.floor(Math.max(0,u)))%60+60)%60,sway:Math.sin(t*.9)*.010,lamp:1,day:0,turn:1,blink:bump(b,124.6,.10),chair:1})}}
+ else{const u=t-tOf(116);room.draw({M:M1,flat:1-ss(115.95,118.2,b),stripe:9,paper:.42*(1-ss(116.2,119.2,b)),body:mix(1,.34,ss(117,120.8,b)),clock:((34-Math.floor(Math.max(0,u)))%60+60)%60,sway:Math.sin(t*.9)*.010,lamp:1,day:0,turn:1-sss(127.15,127.95,b),blink:sss(124.42,124.58,b)*(1-sss(124.80,125.02,b)),chair:1})}}
 // ----- one frame
 function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);E=[CAM[0],CAM[1],CAM[2]];EL=MIR?mirW(E):E;const q=[CAM[3],CAM[4],CAM[5],CAM[6]],tn=CAM[7],asp=W/Hh,o=LIDO(b),K=KEYS(b);AX=qAxes(q);headSet(b);UPW=ss(33.1,33.9,b)*(1-ss(35.4,36.1,b));
  // under the falling lid the key light goes out
@@ -154,11 +158,11 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);E=[CAM[0],CAM[1],CAM[2]]
  else if(b<61){const hk=mix(1,.02,ss(55.95,56.06,b)),hr=mix(1,1.9,ss(55.95,56.06,b)),ek=Math.max(K*(1-ss(58,59,b)*.5),.78*ss(55,55.9,b)*(1-ss(59.6,60.8,b)*.6));P(NEARN(b),8e5,FOGN(b));if(b<52.4)inner(b);else{absKey(ek,1);irisFar(-1,b,1)}absKey(ek,1);irisFar(1,b,1);if(b>57.5){relight(1,1);body(b,{ruff:1})}relight(mix(hk,.10,ss(58.2,59.4,b)),hr);headDraw(b,{reveal:0,o2:o});for(const s of[-1,1]){lidWall(s,o);figs.begin();lashes(s,o,s<0);figs.draw()}}
  else if(b<62.4){P(NEARN(b),9e5,FOGN(b));body(b,{})}
  else if(b<77.3){P(60,9e5,FOGF(b),false);if(b<69){headDraw(b,{reveal:.55});irisFar(-1,b,1);irisFar(1,b,1)}body(b,{rib:b>74,head:b<69});P(.045,7000,FOGN(b));press(b)}
- else if(b<111.3){P(NEARN(b),9e5,FOGN(b));const wh=b>84.6;if(b<78.6)press(b);body(b,{rib:b<90,head:wh});if(wh){headDraw(b,{lips:LIPS(b)});if(o>.01)for(const s of[-1,1]){if(MIR&&s>0&&b>110)inner(b);else irisFar(s,b,1);lidWall(s,o)}if(b>88){figs.begin();for(const s of[-1,1])lashes(s,o,0);figs.draw()}}}
+ else if(b<111.3){P(NEARN(b),9e5,FOGN(b));const wh=b>84.6;if(b<78.6)press(b);body(b,{rib:b<90,head:wh});if(wh){headDraw(b,{lips:LIPS(b)});if(o>.01)for(const s of[-1,1]){if(MIR&&s>0&&b>110)inner(b);else irisFar(s,b,1);lidWall(s,o)}if(b>88){figs.begin();for(const s of[-1,1])lashes(s,o,0);if(b>97.5&&b<109.5)pilgrims(b);figs.draw()}}}
  else{P(60,9e5,FOGF(b),false);if(b<115.9){headDraw(b,{});lidWall(1,o);figs.begin();lashes(1,o,0);figs.draw()}P(.035,9000,FOGN(b));inner(b)}
  if(roomy){roomP(false);return}
  // what is left of us
  const S=SELF(b);if(S[0]<-3)return;camAt(t-.06,CB);camAt(t+.06,CC_);const a=CB,c=CC_,w0=(a[6]*c[3]-a[3]*c[6]-a[4]*c[5]+a[5]*c[4])*16.7,w1=(a[6]*c[4]-a[4]*c[6]-a[5]*c[3]+a[3]*c[5])*16.7,w2=(a[6]*c[5]-a[5]*c[6]-a[3]*c[4]+a[4]*c[3])*16.7;
  camAt(t-.12,CC_);const v1=Math.hypot(CAM[0]-CC_[0],CAM[1]-CC_[1],CAM[2]-CC_[2]);camAt(t+.12,CC_);const v2=Math.hypot(CAM[0]-CC_[0],CAM[1]-CC_[1],CAM[2]-CC_[2]),ru=cl(Math.log((v2+.02)/(v1+.02))*1.2,-1,1);
  P(.03,20,0);const s0=BELTS(b);let A=0,B=6,z=mix(1.2,-.2,ss(45,63,b));if(b>66){const k0=plate(s0+.35),k=plate(s0+2.35);A=PLAY[k0];B=PLAY[k];z=k!=k0?(PRESS[k0]-s0-.35)/2:1.2}
- R3.set(AX.r,0);R3.set(AX.u,3);R3.set(AX.b,6);selfP.use().tex('prints',prints).v4('pos',0,S[0],S[1],S[2]).v4('flex',cl(w1*.16+w2*.2,-.5,.5),cl(-w0*.22+ru*.2,-.6,.6),.012+.05*Math.abs(ru)+.02*Math.min(1,Math.abs(w1)),1).v4('ink_',A,B,z,0).f('glow',.12);gl.uniformMatrix3fv(selfP.u.R,false,R3);selfM.draw()}
+ R3.set(AX.r,0);R3.set(AX.u,3);R3.set(AX.b,6);selfP.use().tex('prints',prints).v4('pos',.42*ss(24,45,b)*(b<100?1:-1.4),S[0],S[1],S[2]).v4('flex',cl(w1*.16+w2*.2,-.5,.5),cl(-w0*.22+ru*.2,-.6,.6),.012+.05*Math.abs(ru)+.02*Math.min(1,Math.abs(w1)),1).v4('ink_',A,B,z,0).f('glow',.12);gl.uniformMatrix3fv(selfP.u.R,false,R3);selfM.draw()}
