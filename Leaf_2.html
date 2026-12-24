@@ -22,8 +22,8 @@ body.idle{cursor:none}[hidden]{display:none!important}
 </style></head><body>
 <canvas id="c" aria-label="Leaf"></canvas>
 <section id="start"><h1>Leaf</h1>
-<p>Choose “Say Yes to Heaven (Anyma Remix)”, or drop it anywhere here. Best in a dark room, full screen, with headphones.</p>
-<input type="file" id="file" accept="audio/*,.flac,.m4a,.opus"><label class="b" for="file">Choose the song</label>
+<p>Choose a song, or drop one anywhere here. Best in a dark room, full screen, with headphones.</p>
+<input type="file" id="file" accept="audio/*,.flac,.m4a,.opus"><label class="b" for="file">Choose a song</label>
 <button class="q" id="mute">Watch without sound</button>
 <p id="msg" role="status">Preparing the room…</p>
 <div class="s"><p>Contains rapid image changes that may affect people with photosensitive epilepsy.</p><label><input type="checkbox" id="calm">Slow down the fastest changes</label></div></section>
@@ -1024,9 +1024,157 @@ const hand=(()=>{const deg=(...a)=>a.map(x=>x*Math.PI/180);
  };
  return api})();
 
+// ---------- any song. Listens to samples and lays the film's 0-130 bars over them.
+// Everything is inside one function that uses nothing from outside, so the player can run the same text in a Worker and node can run it in tests.
+// analyzeSong(mono, rate) -> what is in the song. makeMap(analysis) -> plain data: which second is which film bar, where the beats are.
+// mapFns(map) -> the functions the film calls. Same samples in, same film out.
+function songEngine(){
+const BAR0=240/127,CODA=246-(.05+116*BAR0);                 // a film bar at normal pace; the silent coda, in seconds
+const cl=(x,a,b)=>x<a?a:x>b?b:x,ln=Math.log,med=a=>{const s=Float64Array.from(a).sort();return s.length?s[s.length>>1]:0};
+const pct=(a,p)=>{const s=Float32Array.from(a).sort();return s.length?s[Math.min(s.length-1,Math.floor(p*s.length))]:0};
+const pre=a=>{const o=new Float64Array(a.length+1);for(let i=0;i<a.length;i++)o[i+1]=o[i]+a[i];return o};
+const avg=(P,a,b)=>{const n=P.length-1;a=cl(Math.round(a),0,n);b=cl(Math.round(b),0,n);return b>a?(P[b]-P[a])/(b-a):0};
+const CHZ=20;                                                // the slow curves are sampled this often
+// two real frames per complex transform
+function fft2(N){const L=Math.log2(N),rev=new Uint16Array(N),c=new Float32Array(N/2),s=new Float32Array(N/2);for(let i=0;i<N;i++){let r=0;for(let k=0;k<L;k++)r|=(i>>k&1)<<(L-1-k);rev[i]=r}for(let i=0;i<N/2;i++){c[i]=Math.cos(2*Math.PI*i/N);s[i]=-Math.sin(2*Math.PI*i/N)}
+ return(re,im)=>{for(let i=0;i<N;i++){const j=rev[i];if(j>i){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(let h=1;h<N;h*=2){const st=N/(2*h);for(let i=0;i<N;i+=2*h)for(let k=0,w=0;k<h;k++,w+=st){const a=i+k,b=a+h,x=re[b]*c[w]-im[b]*s[w],y=re[b]*s[w]+im[b]*c[w];re[b]=re[a]-x;im[b]=im[a]-y;re[a]+=x;im[a]+=y}}}}
+function spectra(x,sr){const hop=Math.round(sr/100),N=sr>12000?512:256,n=Math.max(1,Math.floor(x.length/hop)),NB=20,E=new Float32Array(n*NB),pw=new Float32Array(n),F=fft2(N),win=new Float32Array(N),re=new Float32Array(N),im=new Float32Array(N);
+ for(let i=0;i<N;i++)win[i]=.5-.5*Math.cos(2*Math.PI*(i+.5)/N);
+ const top=sr*.47,edge=[];for(let i=0;i<=NB;i++)edge.push(40*Math.pow(top/40,i/NB)*N/sr);const lo=[],hi=[];for(let i=0,p=1;i<NB;i++){lo[i]=p;hi[i]=Math.max(p+1,Math.round(edge[i+1]));p=hi[i]}hi[NB-1]=Math.min(hi[NB-1],N/2);
+ for(let f=0;f<n;f+=2){for(let i=0;i<N;i++){const a=f*hop+i-(N>>1)+(hop>>1),b=a+hop;re[i]=(x[a]||0)*win[i];im[i]=(x[b]||0)*win[i]}F(re,im);
+  for(let k=0;k<NB;k++){let p=0,q=0;for(let j=lo[k];j<hi[k];j++){const m=N-j,a=re[j]+re[m],b=im[j]-im[m],c=im[j]+im[m],d=re[m]-re[j];p+=a*a+b*b;q+=c*c+d*d}E[f*NB+k]=p;if(f+1<n)E[(f+1)*NB+k]=q}}
+ for(let f=0;f<n;f++){let s=0;for(let i=f*hop,e=Math.min(x.length,i+hop);i<e;i++)s+=x[i]*x[i];pw[f]=s/hop}
+ const fc=lo.map((a,i)=>(a+hi[i])*.5*sr/N);return{E,pw,n,NB,fps:sr/hop,fc}}
+const smooth=(a,r)=>{const P=pre(a),o=new Float32Array(a.length);for(let i=0;i<a.length;i++)o[i]=avg(P,Math.max(0,i-r),Math.min(a.length,i+r+1));return o};
+function analyzeSong(x,sr){
+ const dur=x.length/sr,{E,pw,n,NB,fps,fc}=spectra(x,sr);
+ // ----- what can be heard at all
+ const P=pre(pw),ref=Math.max(1e-10,pct(pw,.9)),floor=Math.max(ref*10**-4.2,10**-6.4);let a0=0,a1=n;const heard=i=>avg(P,i,i+10)>floor;while(a0<n-10&&!heard(a0))a0++;while(a1>a0+10&&!heard(a1-10))a1--;
+ const quiet=ref<=1e-9||a1-a0<30,start=quiet?0:a0/fps,end=quiet?dur:Math.min(dur,a1/fps);
+ // ----- onsets: how much louder each band is than it was 20 ms ago, in log terms, against its neighbourhood
+ const O=new Float32Array(n),OL=new Float32Array(n),bm=new Float32Array(NB);for(let k=0;k<NB;k++){let s=0;for(let f=0;f<n;f++)s+=E[f*NB+k];bm[k]=s/n+1e-9}
+ let lg=new Float32Array(NB*3);for(let f=0;f<n;f++){const c=(f%3)*NB,p=((f+1)%3)*NB;let s=0,l=0;for(let k=0;k<NB;k++){const v=ln(1+E[f*NB+k]/bm[k]*12);const d=f>1?v-lg[p+k]:0;lg[c+k]=v;if(d>0){s+=d;if(fc[k]<170)l+=d}}O[f]=s/NB;OL[f]=l}
+ const norm=a=>{const m=smooth(a,Math.round(fps*.6)),o=new Float32Array(n);let s=0;for(let i=0;i<n;i++){o[i]=Math.max(0,a[i]-m[i]);s+=o[i]*o[i]}s=Math.sqrt(s/n)||1;for(let i=0;i<n;i++)o[i]=Math.min(o[i]/s,6);return o};
+ const on=norm(O),ol=norm(OL),oo=new Float32Array(n);for(let i=0;i<n;i++)oo[i]=on[i]+.6*ol[i];
+ // ----- tempo: autocorrelation in 14 s windows, scored for 85-170 BPM with its multiples, then one smooth line through the song
+ const NT=121,T0=82,T1=176,bpmAt=i=>T0*Math.pow(T1/T0,i/(NT-1)),HW=Math.round(7*fps),ST=Math.round(fps),W=Math.max(1,Math.ceil(n/ST)),ML=Math.ceil(8*60/T0*fps)+2,G=new Float32Array(W*NT),clar=new Float32Array(W),gl_=new Float64Array(NT),ac=new Float32Array(ML+1);
+ for(let w=0;w<W;w++){const c=w*ST,p=Math.max(0,c-HW),q=Math.min(n,c+HW);let z=0,mu=0;for(let i=p;i<q;i++)mu+=oo[i];mu/=Math.max(1,q-p);for(let i=p;i<q;i++)z+=(oo[i]-mu)**2;z=Math.max(z,.12*(q-p));
+  for(let l=8;l<=ML;l++){let s=0;for(let i=p+l;i<q;i++)s+=(oo[i]-mu)*(oo[i-l]-mu);ac[l]=s/z*Math.min(1.6,(q-p)/Math.max(1,q-p-l))}
+  let m=0,mx=-9;for(let i=0;i<NT;i++){const L=60/bpmAt(i)*fps;let s=0;for(const[k,g]of[[.5,.25],[1,1],[2,1],[3,.3],[4,1],[6,.3],[8,1]]){const u=L*k,j=u|0,f=u-j;s+=g*Math.max(ac[j]*(1-f)+ac[j+1]*f,j>8?Math.max(ac[j-1],ac[j+1])*.6:0)}const b=bpmAt(i);s*=Math.exp(-.5*(ln(b/122)/.62)**2);G[w*NT+i]=s;m+=s/NT;mx=Math.max(mx,s)}
+  clar[w]=Math.max(0,mx-m);for(let i=0;i<NT;i++){const v=Math.max(0,G[w*NT+i]-m);G[w*NT+i]=v;gl_[i]+=v}}
+ let gm=0;for(const v of gl_)gm=Math.max(gm,v);const C=new Float32Array(W*NT),B=new Int16Array(W*NT);
+ for(let w=0;w<W;w++){let best=-1e9,bi=0;if(w)for(let i=0;i<NT;i++)if(C[(w-1)*NT+i]>best){best=C[(w-1)*NT+i];bi=i}
+  for(let i=0;i<NT;i++){const e=G[w*NT+i]+.35*gl_[i]/(gm||1);if(!w){C[i]=e;continue}let v=best-2.2,b=bi;for(let d=-3;d<=3;d++){const j=i+d;if(j<0||j>=NT)continue;const u=C[(w-1)*NT+j]-Math.abs(d)*.12;if(u>v){v=u;b=j}}C[w*NT+i]=v+e;B[w*NT+i]=b}}
+ const tp=new Float32Array(W);{let i=0,m=-1e9;for(let k=0;k<NT;k++)if(C[(W-1)*NT+k]>m){m=C[(W-1)*NT+k];i=k}for(let w=W-1;w>=0;w--){tp[w]=bpmAt(i);i=B[w*NT+i]}}
+ const w0=Math.floor(start),w1=Math.max(w0+1,Math.ceil(end)),clarity=med(clar.subarray(w0,w1)),mt=med(tp.subarray(w0,w1))||110;
+ // one passage counted twice as fast as the rest is the same tempo
+ for(let w=0;w<W;w++){const r=Math.log2(tp[w]/mt);if(Math.abs(Math.abs(r)-1)<.1)tp[w]*=r>0?.5:2}
+ // ----- beats: the chain of onsets that keeps the best time
+ let beats=[],beatless=quiet||clarity<.42;let bpm=med(tp.subarray(w0,w1))||110;
+ if(!beatless){const lnT=new Float64Array(512);for(let i=1;i<512;i++)lnT[i]=ln(i);const S=new Float32Array(n),K=new Int32Array(n);const oi=new Float32Array(n);for(let i=0;i<n;i++)oi[i]=.25*(oo[i-1]||0)+.5*oo[i]+.25*(oo[i+1]||0);
+  for(let i=0;i<n;i++){const w=i/ST,wi=Math.min(W-1,w|0),p=60/(tp[wi]+(tp[Math.min(W-1,wi+1)]-tp[wi])*(w-wi))*fps,lp=ln(p),lo=Math.ceil(p*.6),hi=Math.floor(p*1.6);let v=0,b=-1;for(let d=lo;d<=hi&&d<=i;d++){const q=lnT[d]-lp,u=S[i-d]-90*q*q;if(u>v){v=u;b=i-d}}S[i]=v+oi[i];K[i]=b}
+  let i=Math.min(n-1,Math.round(end*fps)),m=-1;for(let k=i;k>i-80&&k>=0;k--)if(S[k]>m){m=S[k];i=k}for(;i>=0;i=K[i])beats.push(i);beats.reverse();
+  // the grid must sit where the weight is: if the half-beats carry clearly more low end and more onset, move there
+  const pk=(a,c)=>{let v=0;const j=Math.round(c);for(let k=-2;k<=2;k++)v=Math.max(v,a[j+k]||0);return v};let A=0,H=0;for(let k=0;k+1<beats.length;k++){const h=(beats[k]+beats[k+1])/2;A+=pk(on,beats[k])+1.5*pk(ol,beats[k]);H+=pk(on,h)+1.5*pk(ol,h)}
+  if(H>A*1.18)beats=beats.slice(0,-1).map((b,k)=>(b+beats[k+1])/2);
+  // each beat is put on a straight line through its neighbours, trusted by how clearly it was struck. Where time bends too much for a line it is left alone
+  const M=beats.length,wt=beats.map(b=>.03+pk(oo,b)),pr=beats.map(b=>{const j=Math.round(b);const a=oi[j-1]||0,c=oi[j]||0,d=oi[j+1]||0,q=a-2*c+d;return b+(q<0?cl(.5*(a-d)/q,-.5,.5):0)});
+  beats=pr.map((b,k)=>{for(const R of[12,5,2]){let sw=0,sx=0,sy=0,xx=0,xy=0;for(let j=Math.max(0,k-R);j<=Math.min(M-1,k+R);j++){const g=wt[j],u=j-k;sw+=g;sx+=g*u;sy+=g*pr[j];xx+=g*u*u;xy+=g*u*pr[j]}const D=sw*xx-sx*sx;if(!(D>0))break;const s=(sw*xy-sx*sy)/D,c=(sy-s*sx)/sw;let r=0;for(let j=Math.max(0,k-R);j<=Math.min(M-1,k+R);j++)r+=wt[j]*Math.abs(pr[j]-c-s*(j-k));if(r/sw<1.4)return c}return b}).map(b=>(b+.5)/fps);
+  beats=beats.filter((b,k)=>!k||b-beats[k-1]>.2);if(beats.length<8)beatless=true;else{const d=[];for(let k=1;k<beats.length;k++)d.push(beats[k]-beats[k-1]);bpm=60/med(d)}}
+ if(beatless){bpm=cl(bpm||110,90,120);beats=[];for(let t=start;t<=dur+1e-6;t+=60/bpm)beats.push(t);while(beats.length<4)beats.push(beats[beats.length-1]+60/bpm)}
+ // carry the pulse out to both ends of the file
+ {const e=k=>med(Array.from({length:Math.min(12,beats.length-1)},(_,i)=>k?beats[beats.length-1-i]-beats[beats.length-2-i]:beats[i+1]-beats[i]));const a=e(0),z=e(1),h=[];for(let t=beats[0]-a;t>-a;t-=a)h.push(t);beats=[...h.reverse(),...beats];while(beats[beats.length-1]<dur)beats.push(beats[beats.length-1]+z)}
+ // ----- slow curves, each from 0 (the song's own quiet) to 1 (its own full)
+ const m=Math.max(2,Math.ceil(dur*CHZ)),raw=[0,1,2,3].map(()=>new Float32Array(m)),bw=fc.map(f=>f<170?1:f<2000?2:3);
+ for(let i=0;i<m;i++){const p=Math.floor(i/CHZ*fps),q=Math.min(n,Math.max(p+1,Math.floor((i+1)/CHZ*fps)));for(let f=p;f<q;f++){raw[0][i]+=pw[f]/(q-p);for(let k=0;k<NB;k++)raw[bw[k]][i]+=E[f*NB+k]/(q-p)}}
+ const curve=(a,span)=>{const p=smooth(a,Math.round(CHZ*.1)),top=Math.max(1e-12,pct(p,.95)),d=new Float32Array(m);for(let i=0;i<m;i++)d[i]=Math.max(-60,10*Math.log10(p[i]/top+1e-9));const lo_=Math.min(-span,pct(smooth(d,CHZ).subarray(Math.floor(start*CHZ),Math.max(Math.floor(start*CHZ)+4,Math.ceil(end*CHZ))),.06));const b=Math.max(-26,lo_);for(let i=0;i<m;i++)d[i]=cl(1-d[i]/b,0,1.15);return d};
+ const loud=curve(raw[0],7),low=curve(raw[1],10),mid=curve(raw[2],9),high=curve(raw[3],11),db=new Float32Array(m);{const p=smooth(raw[0],Math.round(CHZ*.15)),top=Math.max(1e-10,pct(p,.95));for(let i=0;i<m;i++)db[i]=Math.max(-80,10*Math.log10(p[i]/top+1e-9))}
+ // ----- which beat is the one: low end, change of sound, and big steps fall there. The count may slip, at a price
+ const Nb=beats.length,ev=new Float32Array(Nb),en=new Float32Array(m);for(let i=0;i<m;i++)en[i]=.5*loud[i]+.35*low[i]+.15*high[i];const EP=pre(en),fv=beats.map((b,k)=>{const p=cl(Math.round(b*fps),0,n-1),q=cl(Math.round((beats[k+1]??b+.5)*fps),p+1,n),v=[];for(let j=0;j<NB;j++){let s=0;for(let f=p;f<q;f++)s+=E[f*NB+j];v.push(ln(1+s/(q-p)/bm[j]*8))}return v});
+ for(let k=1;k<Nb;k++){let d=0;for(let j=0;j<NB;j++)d+=Math.abs(fv[k][j]-fv[k-1][j]);let o=0;const c=Math.round(beats[k]*fps);for(let j=-2;j<=2;j++)o=Math.max(o,ol[c+j]||0);const t=beats[k]*CHZ;ev[k]=.8*d/NB+.12*o+2.2*Math.abs(avg(EP,t,t+3*CHZ)-avg(EP,t-3*CHZ,t))}
+ {const em=smooth(ev,8);for(let k=0;k<Nb;k++)ev[k]-=em[k]}const D=new Float32Array(Nb*4),Q=new Uint8Array(Nb*4),pos=new Uint8Array(Nb);for(let k=0;k<Nb;k++)for(let s=0;s<4;s++){let v=0,b=0;if(k){v=-1e9;for(let r=0;r<4;r++){const u=D[(k-1)*4+r]-(((r+1)&3)==s?0:3.5);if(u>v){v=u;b=r}}}D[k*4+s]=v+(s==0?ev[k]:s==2?ev[k]*.25:0);Q[k*4+s]=b}
+ {let s=0;for(let r=1;r<4;r++)if(D[(Nb-1)*4+r]>D[(Nb-1)*4+s])s=r;for(let k=Nb-1;k>=0;k--){pos[k]=s;s=Q[k*4+s]}}
+ // ----- where the song changes
+ const A={dur,start,end,bpm,beatless,clarity,beats:Float64Array.from(beats),pos,hz:CHZ,loud,low,mid,high,db,silent:quiet};A.bounds=bounds(A);A.drift=beatless?0:drift(beats,start,end);return A}
+const drift=(b,s,e)=>{const p=[];for(let k=8;k<b.length;k+=8)if(b[k-8]>=s&&b[k]<=e)p.push((b[k]-b[k-8])/8);return p.length?pct(p,.95)/Math.max(.01,pct(p,.05))-1:0};
+// how the song steps at time t: before and after, near and far
+function feel(A){const m=A.loud.length,en=new Float32Array(m);for(let i=0;i<m;i++)en[i]=.5*A.loud[i]+.35*A.low[i]+.15*A.high[i];const P=pre(en),PL=pre(A.low),PQ=pre(A.loud),s=A.start*CHZ,e=A.end*CHZ,g=(p,a,b)=>{a=Math.max(a,0);b=Math.min(b,m);return b-a>=1?avg(p,a,b):0};
+ const total=avg(P,s,e);return{total,mean:(a,b)=>g(P,a*CHZ,b*CHZ),at:t=>{const c=t*CHZ,a1=g(P,c+1,c+31),b1=g(P,c-31,c-1),a2=t+1>A.end?0:g(P,c+1,Math.min(c+161,Math.max(c+20,e))),b2=t-1<A.start?0:g(P,Math.max(s,c-161),c-1);
+  return{near:a1-b1,far:a2-b2,step:.5*(a1-b1)+.5*(a2-b2),after:a2,after1:a1,before:b2,before1:b1,low:.5*(g(PL,c+1,c+31)-g(PL,c-31,c-1))+.5*(g(PL,c+1,c+121)-g(PL,c-121,c-1)),loud1:g(PQ,c+1,c+31)}}}}
+function bounds(A){const F=feel(A),o=[],b=A.beats,s=[];for(let k=0;k<b.length;k++){if(b[k]<A.start+1.5||b[k]>A.end-1){s.push(0);continue}s.push(F.at(b[k]).step)}
+ for(let k=1;k<b.length-1;k++){const v=Math.abs(s[k]);if(v<.10)continue;let pk=true;for(let j=k-1;j>=0&&b[k]-b[j]<4;j--)if(Math.sign(s[j])==Math.sign(s[k])&&Math.abs(s[j])>v)pk=false;for(let j=k+1;j<b.length&&b[j]-b[k]<4;j++)if(Math.sign(s[j])==Math.sign(s[k])&&Math.abs(s[j])>=v)pk=false;if(!pk)continue;
+  const f=F.at(b[k]);o.push({t:b[k],beat:k,pos:A.pos[k],score:v,up:s[k]>0,after:f.after,before:f.before,low:f.low,kind:s[k]>0?(f.low>.25&&f.after>.75?'drop':f.before1<.3?'return':'arrival'):(f.after1<.3?'hush':'fall')})}
+ o.push({t:A.end,beat:-1,pos:0,score:1,up:false,after:0,before:F.mean(A.end-8,A.end),low:0,kind:'end'});return o}
+// ---------- the film's own shape: what each landmark wants from the music, how loud each stretch expects it, how much it can be stretched
+const LM=[0,8,24,38,40,56,60,68,84,92,96,100,116];
+const WANT=[.35,.55,.42,.62,.95,.10,.42,.60,.66,.12,.45,1.0];  // energy of the stretch that starts at each landmark
+const STIFF=[1,1.1,.45,1.2,1.3,1.5,1.1,.4,1,1.2,1.2,1.4];
+const KIND=['start','arrival','fall','build','drop','hush','return','steady','lift','deep hush','rise','climax','end'];
+const pull=(i,f)=>{const u=Math.max(0,f.step),d=Math.max(0,-f.step),n=Math.max(0,-f.near);switch(i){
+ case 1:return 1.3*u;case 2:return .9*d;case 3:return .35*u;case 4:return 2.4*u*(.4+.6*f.after)+.5*Math.max(0,f.low);
+ case 5:return 2.2*d+.9*n*(1-f.after1)+.35*Math.max(0,.6-f.after1);case 6:return 1.1*u;case 7:return .4*u;case 8:return .6*u;
+ case 9:return 1.5*d+.4*n+.3*Math.max(0,.6-f.after1);case 10:return .5*u;case 11:return 3*u*(.4+.6*f.after)+.5*f.after+.5*Math.max(0,f.low);}return 0};
+function makeMap(A){
+ const len=Math.max(.5,A.end-A.start),flags=[];const F=feel(A),beats=A.beats,NB=beats.length;
+ // ----- short songs: the music ends at one of the film's own silences, and the film goes on without it
+ let E=116;if(len<116*BAR0/1.88)E=len>=92*BAR0/1.75?92:len>=56*BAR0/1.9?56:len>=24*BAR0/1.8?24:len>=8*BAR0/1.7?8:0;const short=E<116;if(short)flags.push('short');
+ const N=LM.indexOf(E),tm=new Float64Array(LM.length).fill(NaN),found=new Float64Array(LM.length);tm[0]=A.start;
+ const base=E*BAR0/len,rlo=Math.min(.35,base*.62),rhi=1.9;if(base<.35)flags.push('long');if(A.beatless)flags.push('beatless');if(A.drift>.12)flags.push('tempo moves');if(A.silent)flags.push('silent');
+ if(N>0){tm[N]=A.end;
+  // where a landmark may stand: the first beat of a bar, or any beat where the song itself steps
+  const c=[];{const ok=new Float32Array(NB).fill(9);for(let k=0;k<NB;k++){if(A.pos[k]==0)ok[k]=0;else if(A.pos[k]==2)ok[k]=.22}for(const q of A.bounds)if(q.beat>=0&&q.score>.14)ok[q.beat]=Math.min(ok[q.beat],Math.max(0,.16-.3*q.score));for(let k=0;k<NB;k++)if(ok[k]<.2&&beats[k]>A.start+1&&beats[k]<A.end-1)c.push({t:beats[k],p:ok[k],f:F.at(beats[k])})}
+  const M=c.length,pay=(i,t0,t1)=>{const L=t1-t0,B=LM[i+1]-LM[i],r=B*BAR0/L;if(L<=.2||r>rhi*1.0001||r<rlo)return 1e9;const m0=Math.pow(base,STIFF[i]>1?.75:1.1),q=ln(r/m0),e=F.mean(t0,t1)-(WANT[i]+(F.total-.62)*.6);return STIFF[i]*q*q*(B+5)/116*3.6+e*e*(B+4)/116*9};
+  // best chain of landmarks from the start to the end
+  let cur=null;const back=[];for(let i=1;i<N;i++){const nx=new Float64Array(M).fill(1e9),bk=new Int32Array(M).fill(-1),B=LM[i]-LM[i-1],near=B*BAR0/rhi*.999,far=B*BAR0/rlo*1.001;let j0=0;
+   for(let k=0;k<M;k++){const own=c[k].p-pull(i,c[k].f);if(i==1){const v=pay(0,A.start,c[k].t);if(v<1e8)nx[k]=v+own;continue}while(j0<k&&c[k].t-c[j0].t>far)j0++;for(let j=j0;j<k&&c[k].t-c[j].t>=near;j++){if(cur[j]>1e8)continue;const v=cur[j]+pay(i-1,c[j].t,c[k].t);if(v<nx[k]){nx[k]=v;bk[k]=j}}if(nx[k]<1e8)nx[k]+=own}
+   back[i]=bk;cur=nx}
+  let b=-1,v=1e8;if(N>1)for(let k=0;k<M;k++){const u=cur[k]+pay(N-1,c[k].t,A.end);if(u<v){v=u;b=k}}
+  if(N>1&&b<0){flags.push('even');for(let i=1;i<N;i++){const t=A.start+LM[i]/base*BAR0;let q=t,d=1e9;for(let k=0;k<NB;k++){const e=Math.abs(beats[k]-t)+(A.pos[k]?.0:-.4);if(e<d&&Math.abs(beats[k]-t)<2/base*.9){d=e;q=beats[k]}}tm[i]=q>tm[i-1]+.2?q:t}}
+  else for(let i=N-1;i>0;i--){tm[i]=c[b].t;found[i]=pull(i,c[b].f);b=back[i][b]}}
+ // ----- the rate: steady between landmarks, with short ramps so the speed never jumps. Bars are the integral of it
+ const kt=[],kb=[],kr=[],K=N>0?N:0,mean=[];for(let i=0;i<K;i++)mean.push((LM[i+1]-LM[i])/(tm[i+1]-tm[i]));const nr=1/BAR0;
+ const at=i=>i==0?mean[0]:i==K?Math.min(nr,mean[K-1]*2.4):Math.min(Math.sqrt(mean[i-1]*mean[i]),2.4*Math.min(mean[i-1],mean[i]));const put=(t,b,r)=>{kt.push(t);kb.push(b);kr.push(r)};
+ if(!K)put(A.start,0,nr);else{put(tm[0],0,at(0));for(let i=0;i<K;i++){const L=tm[i+1]-tm[i],w=Math.min(3,L*.2),a=at(i),z=at(i+1),p=(LM[i+1]-LM[i]-w/2*(a+z))/(L-w);put(tm[i]+w,LM[i]+w*(a+p)/2,p);put(tm[i+1]-w,LM[i+1]-w*(p+z)/2,p);put(tm[i+1],LM[i+1],z)}
+  // settle to the normal pace after the last note
+  const z=at(K);if(Math.abs(z-nr)>1e-9){const t=tm[K],w=2.5;put(t+w,LM[K]+w*(z+nr)/2,nr)}}
+ const map={v:1,name:'song',dur:A.dur,start:A.start,end:A.end,bpm:A.bpm,beatless:A.beatless,short,endBar:E,kt,kb,kr,beats:Array.from(beats),pos:Array.from(A.pos),hz:CHZ,flags};
+ const f=mapFns(map);map.END=f.tOf(116)+CODA;map.marks=[];for(let i=0;i<=K;i++)map.marks.push({bar:LM[i],t:tm[i],kind:KIND[i],found:+found[i].toFixed(3),rate:+(BAR0*(mean[i]??mean[K-1]??nr)).toFixed(3)});
+ if(K>=11&&found[4]<.55&&found[11]<.8)flags.push('no big moments');
+ // which beat is counted as zero: bar 0, on a "one"
+ let q=0;for(let k=0;k<NB;k++)if(Math.abs(beats[k]-A.start)<Math.abs(beats[q]-A.start))q=k;let ref=q;const t8=tm[1];if(t8>=0)for(let k=0;k<NB;k++)if(Math.abs(beats[k]-t8)<Math.abs(beats[ref]-t8))ref=k;map.q0=q-(((q-ref)%4)+4)%4;
+ // loudness for the lights: two seconds wide. And how close to silence it is
+ const n=Math.ceil(A.dur*CHZ/2)+1,L=new Float32Array(n),H=new Float32Array(n),P=pre(A.loud),D=pre(A.db);for(let i=0;i<n;i++){const t=i*2;{const u=cl((t/CHZ-A.end)/4,0,1);L[i]=cl(avg(P,t-CHZ,t+CHZ),0,1)*(1-u)+.5*u}const d=avg(D,t-CHZ/2,t+CHZ/2);H[i]=t+1>=A.loud.length?1:cl((-24-d)/16,0,1)}
+ const r3=a=>Array.from(a,x=>Math.round(x*1e3)/1e3);map.loud=r3(L);map.hush=r3(H);map.lhz=CHZ/2;return map}
+// ---------- the functions the film calls
+function mapFns(m){const{kt,kb,kr,beats}=m,n=kt.length,seg=(a,x)=>{let l=0,h=n-1;while(l<h){const c=(l+h+1)>>1;if(a[c]<=x)l=c;else h=c-1}return l};
+ const rateAt=t=>{if(t<=kt[0])return kr[0];const i=seg(kt,t);return i>=n-1?kr[n-1]:kr[i]+(kr[i+1]-kr[i])*(t-kt[i])/(kt[i+1]-kt[i])};
+ const barOf=t=>{if(t<=kt[0])return kb[0]+(t-kt[0])*kr[0];const i=seg(kt,t),u=t-kt[i];return i>=n-1?kb[n-1]+u*kr[n-1]:kb[i]+u*(kr[i]+.5*(kr[i+1]-kr[i])*u/(kt[i+1]-kt[i]))};
+ const tOf=b=>{if(b<=kb[0])return kt[0]+(b-kb[0])/kr[0];const i=seg(kb,b),x=b-kb[i];if(i>=n-1)return kt[n-1]+x/kr[n-1];const a=(kr[i+1]-kr[i])/(kt[i+1]-kt[i]);return kt[i]+2*x/(kr[i]+Math.sqrt(Math.max(0,kr[i]*kr[i]+2*a*x)))};
+ const N=beats.length,end=(p,q)=>(beats[q]-beats[p])/(q-p),p0=end(0,Math.min(8,N-1)),p1=end(Math.max(0,N-9),N-1);
+ const beatOf=t=>{if(t<=beats[0])return(t-beats[0])/p0;if(t>=beats[N-1])return N-1+(t-beats[N-1])/p1;let l=0,h=N-1;while(l<h){const c=(l+h+1)>>1;if(beats[c]<=t)l=c;else h=c-1}return l+(t-beats[l])/(beats[l+1]-beats[l])};
+ const timeOf=q=>q<=0?beats[0]+q*p0:q>=N-1?beats[N-1]+(q-N+1)*p1:beats[q|0]+(beats[(q|0)+1]-beats[q|0])*(q-(q|0));
+ const look=a=>t=>{const x=cl(t*m.lhz,0,a.length-1.001),i=x|0;return a[i]+((a[i+1]??a[i])-a[i])*(x-i)};
+ return{barOf,tOf,rateAt,q4:b=>beatOf(tOf(b))-m.q0,barAt:q=>barOf(timeOf(q+m.q0)),loud:look(m.loud||[.5,.5]),hush:look(m.hush||[0,0])}}
+// a file that can be played but not read: only its length is known
+const blankSong=dur=>{const m=Math.max(2,Math.ceil(dur*CHZ)),f=v=>new Float32Array(m).fill(v),b=[];for(let t=0;t<=dur+.6;t+=.6)b.push(t);while(b.length<4)b.push(b.length*.6);return{dur,start:0,end:dur,bpm:100,beatless:true,clarity:0,drift:0,beats:Float64Array.from(b),pos:Uint8Array.from(b,(_,i)=>i&3),hz:CHZ,loud:f(.6),low:f(.6),mid:f(.6),high:f(.6),db:f(0),bounds:[],silent:false}};
+return{analyzeSong,makeMap,mapFns,blankSong}}
+const{analyzeSong,makeMap,mapFns,blankSong}=songEngine();
+
 // ---------- song time
-const BPM=127,PH=.05,BEAT=60/BPM,BAR=4*BEAT,SONG=222.07,END=246;
-const barOf=t=>(t-PH)/BAR,tOf=b=>PH+b*BAR;
+// Two clocks. barOf/tOf: where the film is, in its own bars 0-130, however the song stretches them. Q4: beats of the song passed at a film bar;
+// everything that ratchets counts those. Without a song, and for the song the film was made on, bars are bars and Q4(b) is b*4.
+const BPM=127,PH=.05,BEAT=60/BPM,BAR=4*BEAT;                  // the film's own grid: BAR is a film bar at normal pace
+let MAP=null,SONG=222.07,END=246,barOf,tOf,Q4,barAtQ,LOUD,HUSH; // LOUD(t) 0-1 slow loudness (.5 when unknown), HUSH(t) 0-1 near silence
+const filmT=t=>MAP?PH+barOf(t)*BAR:t;                         // the same moment on the film's own clock, in seconds at normal pace
+const gridClock=()=>{MAP=null;SONG=222.07;END=246;barOf=t=>(t-PH)/BAR;tOf=b=>PH+b*BAR;Q4=b=>b*4;barAtQ=q=>q/4;LOUD=()=>.5;HUSH=()=>0};gridClock();
+// lights lean a fifth up or down with the song's loudness, slowly
+const LEVEL=t=>1+.4*(LOUD(t)-.5);
+// a rate written for the film's own grid, in clicks per beat, as clicks per beat of this song: halved or doubled until there are about as many
+// in the stretch a..z as intended, and never more per second than the eye was meant to take
+const gear=(a,z,r)=>{if(!MAP||!r)return r;const q=(Q4(z)-Q4(a))/(z-a),s=(tOf(z)-tOf(a))/(Q4(z)-Q4(a)),top=r>4?12:4.6;let g=r*Math.pow(2,Math.round(Math.log2(4/q)));while(g/s>top)g/=2;return g};
+// beats of the film's own grid over the stretch a..z, geared the same way, for walking and swaying
+const paced=(b,a,z)=>MAP?a*4+(Q4(b)-Q4(a))*gear(a,z,1):b*4;
 // ratchet: x counts clicks; each click moves in the first w of its step and then rests
 const click=(x,w=.6)=>{const f=Math.floor(x);return f+sss(0,w,x-f)};
 // keyed curves. keys: [[x, v...], ...]. Monotone cubic, so nothing overshoots; `free` gives Catmull-Rom flow for paths
@@ -1059,11 +1207,15 @@ const QJ=1.0024;                                           // books sit at R0*QJ
 // page: 3.2 x 2, spine radius 1.1
 const PW=3.2,PHh=2,RS=1.1;
 // ---------- how the machine turns. steps(b): whole pages turned since the start, always resting on the beat
-const RATES=[[0,0],[8,1],[24,.5],[38,1],[39,2],[40,5],[44,2],[56,0],[94,1],[100,2],[112,1],[115.5,0]];   // [bar, pages per beat]
-const RFULL=RATES.map(r=>r[1]),RBASE=RATES.map(()=>0);
+const RATES=[[0,0],[8,1],[12,1],[24,.5],[38,1],[39,2],[40,5],[44,2],[56,0],[94,1],[100,2],[112,1],[115.5,0]];   // [bar, pages per beat]
+let CALM=false,SEG=[];                                       // SEG: [first beat, pages per beat, pages in it, pages before it]
+const setRates=()=>{let base=0;SEG=RATES.map(([b,r],i)=>{const q=MAP?Math.round(Q4(b)):b*4,z=i+1<RATES.length?RATES[i+1][0]:b+1,q1=MAP?Math.round(Q4(z)):z*4;let g=gear(b,z,r);if(CALM||b<24)g=Math.min(1,g);const n=Math.max(0,Math.ceil((q1-q)*g-1e-9)),s=[q,g,n,base,Math.max(1,q1-q)];base+=n;return s})};
 // calm: nothing flips more often than once a beat
-const calmRates=on=>{for(let i=0;i<RATES.length;i++){RATES[i][1]=on?Math.min(1,RFULL[i]):RFULL[i];RBASE[i]=i?RBASE[i-1]+(RATES[i][0]-RATES[i-1][0])*4*RATES[i-1][1]:0}};calmRates(false);
-const steps=b=>{let i=RATES.length-1;while(i>0&&b<RATES[i][0])i--;const x=Math.max(0,b-RATES[i][0])*4*RATES[i][1];return RBASE[i]+(RATES[i][1]>4?x:click(x,.72))};
+const calmRates=on=>{CALM=on;setRates();if(typeof setTurns=='function'){setTurns();if(MAP&&TBL)buildPath()}};setRates();
+const steps=b=>{const q=Q4(b);let i=SEG.length-1;while(i>0&&q<SEG[i][0])i--;const[q0,r,n,base,len]=SEG[i],x=Math.max(0,q-q0)*r;if(!r)return base;if(r>4)return base+x*n/(len*r);
+ const f=Math.floor(x);return f>=n?base+n:base+f+sss(0,.72*Math.min(1,len*r-f),x-f)};
+// lay the film over a song (a map from 19_song), or null for the film's own grid. Costs one rebuild of the camera path, nothing on the GPU
+function setSong(m){if(!m)gridClock();else{const f=mapFns(m);MAP=m;SONG=m.dur;END=m.END;barOf=f.barOf;tOf=f.tOf;Q4=f.q4;barAtQ=f.barAt;LOUD=f.loud;HUSH=f.hush}setRates();setTurns();if(TBL)buildPath()}
 // ---------- GLSL: stacked paper at any distance. s = coordinate across the sheets in world units, w = its pixel footprint.
 // Line spacing stays between about 7 and 14 pixels by crossfading octaves, so there is always fine structure and never moire.
 // returns x: sheet-edge line 0..1, y: tone of this sheet 0..1, z: tone of the bundle it belongs to
@@ -1571,15 +1723,19 @@ function sheetInit(){
  const G=grid(28,28);selfM=mesh({attrs:[{data:G.uv,size:2}],idx:G.idx})}
 
 // ---------- the journey: one camera, no cuts. Each region gives a raw pose in its own local terms; the whole thing is then
-// sampled at 120 Hz and smoothed, so joins, ratchets and hand-offs come out as momentum rather than corners.
+// sampled 120 times a second of the film's own clock and smoothed there, so joins, ratchets and hand-offs come out as momentum rather than corners.
 // pose: {p: world position, f: forward, u: rough up, tn: tan(half fov)}
 const bump_=(b,c,w)=>Math.exp(-Math.pow((b-c)/w,2));
 const V3=(...k)=>curve(k,true);                               // flowing path through [bar,x,y,z] keys
 const toDir=(p,q)=>nrm(sub(q,p));
 // ----- the home book, turned by hand at first and then by the machine
 const HN_=48,HD_=TAU/HN_;
-const TURNS=[[8,.72],[9,.5],[9.5,.45],[10,.24],[10.25,.24],[10.5,.24],[10.75,.24],[11,.24],[11.25,.24],[11.5,.24],[11.75,.3]];
-const homeTurn=b=>{let n=0;for(const[a,d]of TURNS)n+=sss(a,a+d,b);return n+Math.max(0,b>=12?steps(b)-16:0)};
+const TURNS0=[[8,.72],[9,.5],[9.5,.45],[10,.24],[10.25,.24],[10.5,.24],[10.75,.24],[11,.24],[11.25,.24],[11.5,.24],[11.75,.3]];
+let TURNS=TURNS0;                                              // on this song's beats, or its half-beats where the film runs fast. Calm: once a beat, two sheets as one if it must
+const setTurns=()=>{if(!MAP)return void(TURNS=TURNS0);const n=TURNS0.length,Z=Math.round(Q4(12)),g=!CALM&&Z-Q4(8)<12?.5:1,q=TURNS0.map(([a])=>Math.round(Q4(a)/g)*g);
+ if(CALM)for(let k=0;k<n;k++)q[k]=Math.min(q[k],k<n-1?Z-2:Z-1);else{for(let k=1;k<n;k++)q[k]=Math.max(q[k],q[k-1]+g);for(let k=n-1,z=Z;k>=0;k--)z=q[k]=Math.min(q[k],z-g)}
+ TURNS=q.map((x,k)=>{const a=barAtQ(x),e=barAtQ(q.find(y=>y>x)??Z);return[a,Math.max(.02,Math.min(TURNS0[k][1],(e-a)*.96))]})};
+const homeTurn=b=>{let n=0;for(const[a,d]of TURNS)n+=sss(a,a+d,b);return n+Math.max(0,steps(b)-SEG[2][3])};
 // by hand, a page is turned from its free edge: it lifts, rolls back over itself and wipes the next one into view. turn progress 0..1 of page k, or -1
 const rollU=(k,b)=>{if(k>9||b<8)return -1;const[a,d]=TURNS[k],u=(b-a)/d;return u>0&&u<1?.85*u+.15*sss(0,1,u):-1};
 const homeExp=curve([[8,.25],[12,.27],[16,.36],[24,.55]]);
@@ -1623,7 +1779,7 @@ const handAt=curve([[60,0,0,0],[84.6,0,0,0],[85.4,-1.5,9,3],[86.3,-7,62,-8],[87.
 const HAND0=()=>beltW(41600);
 // ----- raw regions
 const REG=[
- [-99,b=>{const s=SEAT(),h=HEAD(b),br=Math.sin(b*BAR*1.35)*.006;const yaw=h[3],pt=h[4];const f=add(add(mul(s.N,-Math.cos(yaw)*Math.cos(pt)),s.e,Math.sin(yaw)*Math.cos(pt)),HA,Math.sin(pt));
+ [-99,b=>{const s=SEAT(),h=HEAD(b),br=Math.sin((tOf(b)-PH)*1.35)*.006;const yaw=h[3],pt=h[4];const f=add(add(mul(s.N,-Math.cos(yaw)*Math.cos(pt)),s.e,Math.sin(yaw)*Math.cos(pt)),HA,Math.sin(pt));
    const pull=ss(10.2,12,b);return{p:add(add(add(s.p,s.e,h[0]-pull*.55),HA,h[1]+br),s.N,h[2]-pull*.42),f:nrm(add(f,s.e,-pull*.35)),u:HA,tn:.62}}],
  [11.7,b=>{ // caught in the wedge between two pages, carried round, then out along the axle into the gap between books
    const c=ss(11.55,11.88,b),ka=(pageA(10,b)+pageA(9,b))/2+.0,x=curveAX(b),rho=curveRho(b),orb=ss(15.6,21.4,b);const A=mix(mix(-.70,ka,c),TAU,sss(15.4,21.2,b));const p=POL(A,rho,x);
@@ -1633,7 +1789,7 @@ const REG=[
  [23.2,b=>{const p=FIELDP(b),t=FIELDL(b);return{p,f:toDir(p,t),u:HN,tn:.70}}],
  [31.2,b=>{ // held
    const c=carrier(b),r=ss(36.2,37.6,b),insp=Math.sin(ss(30.8,32.2,b)*Math.PI*2)*.16;const head=add(c.base,HN,6.35);const d=mix(1.95,3.1,r),h=mix(4.55,6.9,r);
-   const bob=Math.sin(b*TAU)*.05*ss(32.6,33.2,b)*(1-ss(35.8,36.2,b));const p=add(add(c.base,c.fwd,d-.35*ss(30.6,31.4,b)*(1-ss(31.6,32.2,b))),HN,h+bob);
+   const bob=Math.sin(paced(b,32,37)*TAU/4)*.05*ss(32.6,33.2,b)*(1-ss(35.8,36.2,b));const p=add(add(c.base,c.fwd,d-.35*ss(30.6,31.4,b)*(1-ss(31.6,32.2,b))),HN,h+bob);
    const upw=ss(33.0,33.8,b)*(1-ss(34.7,35.5,b));let f=toDir(p,add(add(head,HN,upw*1.25),cross(HN,c.fwd),upw*.45));
    // swung round by its hands to face the wheels
    const sw=sss(35.9,37.15,b);f=rotv(f,HN,-Math.PI*sw);f=nrm([f[0],f[1],mix(f[2],-.75,sw)]);return{p,f:nrm(f),u:rotv(HN,f,insp),tn:mix(.70,.80,upw)}}],
@@ -1665,7 +1821,7 @@ const REG=[
  [107.6,b=>{ // into the other eye
    const T=mirW(homeC()),d=DIVE(b);const n=nrm(mixv([.10,-.18,1],[HA[0]*-1*-.35,-.30,1],ss(110.6,112.2,b)));const p=add(add(T,n,d),[0,0,0]);const up=nrm(mixv([0,1,0],mirD(HA),ss(110.8,112.4,b)));return{p,f:toDir(p,add(T,[0,0,1],d*.0)),u:up,tn:mix(.62,.80,ss(108,109.4,b))}}],
  [113.2,b=>{const s=SEAT();const d=lcurveSeat(b);const p=add(add(s.p,s.N,d),HA,-.3*d),off=1-ss(113.4,115,b);const f=toDir(p,add(s.c,HA,-d*.1));return{p:mirW(p),f:mirD(f),u:mirD(HA),tn:mix(.76,.62,ss(113.6,115.2,b))}}],
- [115.6,b=>{const s=SEAT(),h=HOMEHEAD(b),br=Math.sin(b*BAR*1.1)*.005;const f=add(add(mul(s.N,-Math.cos(h[3])*Math.cos(h[4])),s.e,Math.sin(h[3])*Math.cos(h[4])),HA,Math.sin(h[4]));return{p:mirW(add(add(add(s.p,s.e,h[0]),HA,h[1]+br),s.N,h[2])),f:mirD(nrm(f)),u:mirD(HA),tn:.62}}],
+ [115.6,b=>{const s=SEAT(),h=HOMEHEAD(b),br=Math.sin((tOf(b)-PH)*1.1)*.005;const f=add(add(mul(s.N,-Math.cos(h[3])*Math.cos(h[4])),s.e,Math.sin(h[3])*Math.cos(h[4])),HA,Math.sin(h[4]));return{p:mirW(add(add(add(s.p,s.e,h[0]),HA,h[1]+br),s.N,h[2])),f:mirD(nrm(f)),u:mirD(HA),tn:.62}}],
 ];
 const WID=[0,.8,1.6,1.3,1.2,.5,.6,1.4,1.2,1.3,1.4,1.0,1.5,.9,1.1,.8];           // width in bars of each hand-over
 const AIMY=curve([[86.2,-125],[86.9,-96],[87.5,-68],[88,-57],[88.5,-47.5],[89,-38],[89.6,-30]]);   // keeps her face above the top of the frame while we climb her front
@@ -1690,11 +1846,11 @@ const rawPose=b=>{let i=REG.length-1;while(i>0&&b<REG[i][0]-WID[i]/2)i--;let P=R
 // ----- sample, smooth, play back
 const HZ=120,TB0=-.5;let TBL=null,NS=0;
 const SMOOTH=curve([[-1,.16],[7.2,.16],[8,.10],[11,.12],[13,.10],[24,.30],[38,.22],[40,.13],[44,.20],[50,.26],[58,.42],[63,.16],[65,.14],[68,.16],[77,.26],[84,.34],[89,.26],[92,.30],[96,.34],[100,.40],[108,.34],[112,.18],[115,.10],[116,.14],[131,.16]]);
-function buildPath(){NS=Math.ceil((END+1.5)*HZ);const R=new Float64Array(NS*8),O=new Float64Array(NS*8);let last=null;
- for(let i=0;i<NS;i++){const s=rawPose(barOf(TB0+i/HZ));let q=s.q;if(last&&q[0]*last[0]+q[1]*last[1]+q[2]*last[2]+q[3]*last[3]<0)q=q.map(x=>-x);last=q;R.set([s.p[0],s.p[1],s.p[2],q[0],q[1],q[2],q[3],s.tn],i*8)}
- for(let i=0;i<NS;i++){const sg=SMOOTH(barOf(TB0+i/HZ))*HZ,K=Math.ceil(sg*2.6);let W=0;const a=[0,0,0,0,0,0,0,0],i8=i*8;for(let k=-K;k<=K;k++){const j=cl(i+k,0,NS-1)*8,w=Math.exp(-.5*k*k/(sg*sg));W+=w;for(let c=0;c<3;c++)a[c]+=w*(R[j+c]-R[i8+c]);for(let c=3;c<8;c++)a[c]+=w*R[j+c]}
+function buildPath(){NS=Math.ceil((246+1.5)*HZ);const R=new Float64Array(NS*8),O=new Float64Array(NS*8);let last=null;
+ for(let i=0;i<NS;i++){const s=rawPose((TB0+i/HZ-PH)/BAR);let q=s.q;if(last&&q[0]*last[0]+q[1]*last[1]+q[2]*last[2]+q[3]*last[3]<0)q=q.map(x=>-x);last=q;R.set([s.p[0],s.p[1],s.p[2],q[0],q[1],q[2],q[3],s.tn],i*8)}
+ for(let i=0;i<NS;i++){const sg=SMOOTH((TB0+i/HZ-PH)/BAR)*HZ,K=Math.ceil(sg*2.6);let W=0;const a=[0,0,0,0,0,0,0,0],i8=i*8;for(let k=-K;k<=K;k++){const j=cl(i+k,0,NS-1)*8,w=Math.exp(-.5*k*k/(sg*sg));W+=w;for(let c=0;c<3;c++)a[c]+=w*(R[j+c]-R[i8+c]);for(let c=3;c<8;c++)a[c]+=w*R[j+c]}
   for(let c=0;c<3;c++)O[i8+c]=R[i8+c]+a[c]/W;const l=Math.hypot(a[3],a[4],a[5],a[6])||1;for(let c=3;c<7;c++)O[i8+c]=a[c]/l;O[i8+7]=a[7]/W}TBL=O}
-const camAt=(t,o)=>{const x=cl((t-TB0)*HZ,1,NS-3),i=x|0,u=x-i,T=TBL,u2=u*u,u3=u2*u;const w0=-.5*u3+u2-.5*u,w1=1.5*u3-2.5*u2+1,w2=-1.5*u3+2*u2+.5*u,w3=.5*u3-.5*u2;
+const camAt=(t,o)=>{const x=cl((filmT(t)-TB0)*HZ,1,NS-3),i=x|0,u=x-i,T=TBL,u2=u*u,u3=u2*u;const w0=-.5*u3+u2-.5*u,w1=1.5*u3-2.5*u2+1,w2=-1.5*u3+2*u2+.5*u,w3=.5*u3-.5*u2;
  for(let c=0;c<8;c++)o[c]=w0*T[(i-1)*8+c]+w1*T[i*8+c]+w2*T[(i+1)*8+c]+w3*T[(i+2)*8+c];const l=Math.hypot(o[3],o[4],o[5],o[6]);for(let c=3;c<7;c++)o[c]/=l;return o};
 
 // ---------- what is where at bar b. Everything below is a function of the song's position and nothing else
@@ -1725,11 +1881,11 @@ const HV=d=>add(add(mul(HX,d[0]),HY,d[1]),HZr,d[2]),HP=p=>add(HPIV,HV(sub(p,HPIV
 const headM=(o,k,org,sx=1)=>mBasis(o,mul(HX,k*sx),mul(HY,k),mul(HZr,k),sub(HP(org),E));
 // ----- the home book
 const LAY=[0,1,2,3,4,5,9,2,4,10,11,7,2,5,3,9,4,1,10,8,2,9,11,5,3,7,1,4,10,9,2,5,8,1,3,11,4,9,10,2,7,5,1,9,3,8,4,10];
-const finalTurn=b=>b<112?18:Math.max(0,click((115.02-b)*4,.92));
+const finalTurn=b=>b<112?18:Math.max(0,click(MAP?Math.min(18,(Math.round(Q4(115.02))+.08-Q4(b))*gear(112,115,1)):(115.02-b)*4,.92));
 function homeBook(b,from){const ex=MIR?mix(.30,.25,ss(113,114.6,b)):homeExp(b),T=MIR?finalTurn:homeTurn,t=T(b),t0=T(b-.03),C=homeC(),Y=dirw(HA);let shd=0;rollM.n=0;
  for(let k=from;k<HN_;k++){const ru=MIR?(b>113&&t>k&&t<k+1?t-k:-1):rollU(k,b);if(ru>=0){const Ar=homeA(-.5,ex),e=HD(0,Math.sin(Ar),Math.cos(Ar)),s0=mix(1,-ROLLW-.02,ru),F=mix(Math.PI*1.04,-2*Ar,ss(.45,1,ru));shd=-Math.max(.001,s0+ROLLW*.5);
    PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,F,MIR&&!k?12:LAY[k],LAY[(k*7+3)%48],MIR?mix(.75,.88,ss(114.6,115.7,b)):mix(.88,.42,ss(7.2,13,b)),1,10+s0,0,1,0,rollM);continue}
-  const A=homeA(t-k-.5,ex),A1=homeA(t0-k-.5,ex);let v=A-A1;if(Math.abs(v)>2)v=0;v/=.03*BAR;const bend=cl(-v*.17,-1.25,1.25)+(k?Math.sin(k*2.4)*.07*ss(8,12,b):0),e=HD(0,Math.sin(A),Math.cos(A));
+  const A=homeA(t-k-.5,ex),A1=homeA(t0-k-.5,ex);let v=A-A1;if(Math.abs(v)>2)v=0;v/=tOf(b)-tOf(b-.03);const bend=cl(-v*.17,-1.25,1.25)+(k?Math.sin(k*2.4)*.07*ss(8,12,b):0),e=HD(0,Math.sin(A),Math.cos(A));
   const g=MIR?mix(mix(.75,.88,ss(114.6,115.7,b)),.35,ss(1,8,Math.abs(k-t))):mix(.88,.42,ss(7.2,13,b));PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,bend,MIR&&!k?12:LAY[k],k%5==0?-1:LAY[(k*7+3)%48],g,1,bend*.35,H(k)*.6*ss(8,10,b),1,shd);shd=0}}
 // meshing books round the viewer
 function nearBooks(b,R){const c=sub(EL,irisC(-1)),alt=c[2],r=Math.hypot(c[0],c[1]),ph=Math.atan2(c[1],c[0]);book0.n=book1.n=0;if(alt>R||alt<-20||r>RL+R||r<RP-R)return;const hx=HA[0]*R0,hy=HA[1]*R0,j0=Math.round(Math.log(r/R0)/Math.log(QJ)),nj=Math.ceil(R/3)+1;let gc=(ph-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);
@@ -1740,7 +1896,7 @@ function nearBooks(b,R){const c=sub(EL,irisC(-1)),alt=c[2],r=Math.hypot(c[0],c[1
 let CLR=null;const CLEAR=(g,J)=>{if(!CLR){CLR=new Set();for(let b=43.6;b<49;b+=.002){const p=OUT(b),c=irisC(-1),x=p[0]-c[0],y=p[1]-c[1],r=Math.hypot(x,y),q=r/R0;if(p[2]-c[2]>8*q)continue;let v=(Math.atan2(y,x)-PHI0-AISLE/R0)/GP;v-=GROUPS*Math.floor(v/GROUPS+.5);const n=Math.round(v);if(Math.abs(v-n)*GP*r>2.6*q)continue;const j=Math.round(Math.log(q)/.0088);CLR.add(((n%GROUPS)+GROUPS)%GROUPS*4096+j+2048)}}return CLR.has(g*4096+J+2048)};
 let UPW=0;                                                   // all of them stop and look up
 function crowd(b,R,dens=.62){const c=sub(EL,irisC(-1)),r=Math.hypot(c[0],c[1]),ph=Math.atan2(c[1],c[0]),q=r/R0,al=c[2];if(al>R*1.5)return;let gc=(ph-PHI0-AISLE/R0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);const g0=Math.round(gc),ng=Math.min(16,Math.ceil(R/(GP*r)));
- const x4=b*4,bt=Math.floor(x4),fr=x4-bt,LJ=.0088,j0=Math.round(Math.log(q)/LJ);
+ const x4=Q4(b),bt=Math.floor(x4),fr=x4-bt,LJ=.0088,j0=Math.round(Math.log(q)/LJ);
  for(let g=-ng;g<=ng;g++){const G=g0+g,gm=((G%GROUPS)+GROUPS)%GROUPS,d=G*GP+AISLE/R0,A=PHI0+d;let dp=A-ph;dp-=TAU*Math.floor(dp/TAU+.5);const lat=dp*r;if(Math.abs(lat)>R)continue;const nj=Math.ceil(Math.sqrt(R*R-lat*lat)/(LJ*r));
   for(let j=-nj;j<=nj;j++){const J=j0+j,id=gm*977+J*3.1,h1_=H(id*.371+1.1),h2=H(id*.713+4.2);if(h2>dens||CLEAR(gm,J))continue;if(!gm&&J*LJ*R0>-6&&J*LJ*R0<90)continue; // the carrier has this aisle to itself here
    const h3=H(id*1.31),kind=h1_<.5?0:h1_<.72?1:h1_<.86?2:3,s=h3<.5?-1:1;let rr=R0*Math.exp(J*LJ+(h3-.5)*.004),pace=0;if(kind==2){const w=b*.55+h2*20;rr*=Math.exp(.0035*Math.sin(w));pace=Math.cos(w)}
@@ -1755,14 +1911,14 @@ function crowd(b,R,dens=.62){const c=sub(EL,irisC(-1)),r=Math.hypot(c[0],c[1]),p
    figs.push({p:P,up:HN,fwd:dirw(fwd),h:hgt,lean:dirw(lean),look:L,tilt:(see*.14+.05)*(h2>.3?1:-1),col:h2<.27?0:h2<.56?1:2,armL:MIR?aR:aL,armR:MIR?aL:aR,grip,glow:0})}}}
 // the one that finds us
 function keeper(b){if(b<22||b>50)return;const c=carrier(b),P=rel(c.base),see=ss(29.6,30.5,b)*(1-ss(33.0,33.6,b))+ss(35.0,35.4,b)*(1-ss(35.7,36.0,b)),toV=nrm(mul(add(P,HN,5.6),-1)),hold=ss(30.9,31.6,b)*(1-ss(37.6,38.4,b));let look=nrm(add(c.fwd,HN,-.45*(1-hold)));look=nrm(mixv(look,toV,cl(see)));look=nrm(mixv(look,[0,.3,1],UPW*.95));
- const r=AX.r,u=AX.u,f=mul(AX.b,-1),e=s=>add(add(mul(r,s*mix(1.16,1.0,ss(35.6,36.2,b))),u,-.58),f,.95),walk=Math.sin(b*TAU*2)*.06*ss(32.6,33.2,b)*(1-ss(35.8,36.2,b));
+ const r=AX.r,u=AX.u,f=mul(AX.b,-1),e=s=>add(add(mul(r,s*mix(1.16,1.0,ss(35.6,36.2,b))),u,-.58),f,.95),walk=Math.sin(paced(b,32,37)*TAU/2)*.06*ss(32.6,33.2,b)*(1-ss(35.8,36.2,b));
  figs.push({p:P,up:nrm([HB[0]*walk,HB[1]*walk,1]),fwd:c.fwd,h:6.6,lean:mul(c.fwd,mix(.15,.45,hold)),look,tilt:.20*Math.sin(ss(30.6,32.6,b)*TAU)+.05,col:0,armL:hold>.01?[...e(-1),hold]:null,armR:hold>.01?[...e(1),hold]:null,grip:1,lod:0})}
 // lashes: hers
 function lashes(side,o,from){for(let u=0;u<2;u++)for(let i=0;i<(u?NLO:NU);i++){const l=lash(side,o,i,!u),p=sub(HP(l.p),E),d=len(add(p,l.up,l.h*.8)),near=from?ss(4200,1500,d):0,up=HV(l.up),fw=HV(l.fwd);let look=nrm(add(fw,up,-.55));if(near)look=nrm(mixv(look,nrm(mul(add(p,up,l.h*.88),-1)),near));
  figs.push({p,up,fwd:fw,h:l.h,lean:mul(fw,l.h*(.10+.05*Math.sin(B_*.7+i))),look,tilt:.05*Math.sin(i*5),col:i%6==2&&!u?0:1})}}
 // people on her: a file of them going down one pleat of her lap, others along the edge of her book. This is how big she is
 function pilgrims(b){const at=(u,s)=>{const p=garPt(u,s);return[p[0]*1000,p[1]*1000,p[2]*1000]};
- for(let r=0;r<3;r++){const u=(2*[-5,3,14][r]+1)/PL,n=[46,34,30][r];for(let i=0;i<n;i++){const x=(i+H(i*3+r)*.5)/n+(b-100)*.0045,s=mix(.60,.94,x-Math.floor(x)),p=at(u,s),q=at(u,s+.006),h=2300+700*H(i*7+r*31);figs.push({glow:.22,p:sub(p,E),up:[0,1,0],fwd:nrm(sub(q,p)),h,look:nrm(sub(q,p)),tilt:.06*Math.sin(b*TAU+i),col:0})}}
+ for(let r=0;r<3;r++){const u=(2*[-5,3,14][r]+1)/PL,n=[46,34,30][r];for(let i=0;i<n;i++){const x=(i+H(i*3+r)*.5)/n+(b-100)*.0045,s=mix(.60,.94,x-Math.floor(x)),p=at(u,s),q=at(u,s+.006),h=2300+700*H(i*7+r*31);figs.push({glow:.22,p:sub(p,E),up:[0,1,0],fwd:nrm(sub(q,p)),h,look:nrm(sub(q,p)),tilt:.06*Math.sin(paced(b,97,110)*TAU/4+i),col:0})}}
  for(let i=0;i<30;i++){const x=(i/29-.5)*74,p=LB(x,2.2,15.6);figs.push({p:sub(p,E),up:LBY,fwd:mul(LBZ,-1),h:2200+400*H(i*9),glow:.22,look:nrm([0,-.5,-1]),tilt:.1*Math.sin(i*4+b),col:i%5?1:2})}}
 // ----- places
 const eyeM=(o,side)=>headM(o,1,irisC(side),side<0?1:-1);      // iris space of either eye; the other eye is the mirror image
@@ -1824,7 +1980,7 @@ function press(b){const s0=BELTS(b);pageM.n=0;figs.begin();rolM.n=0;
   for(const sd of[-1,1]){const P=sub(add(add(p,BZ,sd*22.5),UP,-1.6),E),ax=sub(add(add(p,BZ,sd*20),UP,r+.6),E),cr=s0/r*.5+i,ha=add(add(ax,BX,Math.cos(cr)*1.6),UP,Math.sin(cr)*1.6),hb=add(add(ax,BX,-Math.cos(cr)*1.6),UP,-Math.sin(cr)*1.6),see=ss(26,12,Math.abs(s-s0-4)),hgt=r*1.25+3.4;
    figs.push({p:P,up:UP,fwd:mul(BZ,-sd),h:hgt,lean:mul(BX,Math.sin(cr)*.5),look:nrm(mixv(nrm(add(mul(BZ,-sd),UP,-.35)),nrm(mul(add(P,UP,hgt*.88),-1)),see)),tilt:.12*sd*see,col:(i+(sd>0?1:0))%3,armL:[...ha,1],armR:[...hb,1],grip:1})}});
  // sorters along the belt
- for(let i=0;i<34;i++){const s=8+i*13.5+H(i)*5,sd=i%2?1:-1;if(PRESS.some(x=>Math.abs(x-s)<9))continue;const P=sub(add(add(beltW(s),BZ,sd*19),UP,-1.7),E),h=6.2+H(i*3)*.9,see=ss(24,10,len(P))*(H(i*7)>.3?1:0),w=click(b*4+i*.5,.6)%1,t=sub(add(add(add(beltW(s),BZ,sd*(16.4-w)),UP,1.7+.8*Math.sin(w*Math.PI)),BX,.6),E),t2=add(t,BX,-1.3);
+ for(let i=0;i<34;i++){const s=8+i*13.5+H(i)*5,sd=i%2?1:-1;if(PRESS.some(x=>Math.abs(x-s)<9))continue;const P=sub(add(add(beltW(s),BZ,sd*19),UP,-1.7),E),h=6.2+H(i*3)*.9,see=ss(24,10,len(P))*(H(i*7)>.3?1:0),w=click(Q4(b)+i*.5,.6)%1,t=sub(add(add(add(beltW(s),BZ,sd*(16.4-w)),UP,1.7+.8*Math.sin(w*Math.PI)),BX,.6),E),t2=add(t,BX,-1.3);
   figs.push({p:P,up:UP,fwd:mul(BZ,-sd),h,lean:mul(BZ,-sd*1.5),look:nrm(mixv(nrm(add(mul(BZ,-sd),UP,-.9)),nrm(mul(add(P,UP,h*.88),-1)),see)),tilt:.1*sd,col:(i*5)%3,armL:[...t,1],armR:[...t2,1],grip:.7})}
  // pages that fell here before us
  if(b<78)for(let i=0;i<170;i++){const a=H(i*1.7)*TAU,r=4.5+Math.pow(H(i*2.9),1.6)*(i<90?34:230),x=Math.cos(a)*r,z=Math.sin(a)*r;if(b>67&&x>-2&&Math.abs(z)<17.5&&x<560)continue;const y=.10+.5*H(i*4.1),t=H(i*5.3)*TAU,X=nrm([Math.cos(t),(H(i*7.7)-.5)*.5,Math.sin(t)]),Y=nrm(cross([.12*(H(i*3.3)-.5),1,.1],X)),k=r>40?2.2:1,m=add(add(add(LAP(),BX,x),BZ,z),UP,y+(Math.sin(x*.021)*Math.cos(z*.017+1)*2.2+Math.sin(x*.07+z*.05)*.5)*ss(14,90,r));PG(sub(m,E),X,3.2*k,Y,2*k,(H(i*6.1)-.5)*1.3,LAY[i%48],i%4?-1:6,.10,.9,(H(i*8.3)-.3)*.6,0)}
@@ -1843,14 +1999,15 @@ function skyDraw(b,tn,asp){const{r,u,b:bk}=AX,big=ss(99,101,b)*(1-ss(108.5,110,b
  gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST)}
 // ----- the room, first and last
 const ROOMF=curve([[0,0],[4.6,0],[5.6,.35],[6.6,.985],[7,1],[8,1]]),PAPR=curve([[0,0],[3.6,0],[4.6,.12],[6.4,.42],[8,.42]]),BODP=curve([[0,0],[4.8,0],[6.6,1],[8,1]]);
+const TICK=()=>MAP?tOf(6.3233):12;                            // the second hand stops at 34 here, on the way out, and starts from there on the way back
 function roomDraw(b,t){roomM(M1,SEAT(),E,MIR);
- if(!MIR)room.draw({M:M1,flat:ROOMF(b),stripe:b<1.9?0:Math.min(9,click((b-1.9)*4,.5)),paper:PAPR(b),body:BODP(b),clock:Math.min(34,Math.floor(t)+22),sway:Math.sin(t*.9)*.010,lamp:1-.05*bump(b,2.0,.05),day:0,turn:sss(2.95,3.7,b),blink:0,chair:0});
- else{const u=t-tOf(116);room.draw({M:M1,flat:1-ss(115.95,118.2,b),stripe:9,paper:.42*(1-ss(116.2,119.2,b)),body:mix(1,.34,ss(117,120.8,b)),clock:((34-Math.floor(Math.max(0,u)))%60+60)%60,sway:Math.sin(t*.9)*.010,lamp:1,day:0,turn:1-sss(127.15,127.95,b),blink:sss(124.42,124.58,b)*(1-sss(124.80,125.02,b)),chair:1})}}
+ if(!MIR)room.draw({M:M1,flat:ROOMF(b),stripe:b<1.9?0:Math.min(9,click(MAP?(Q4(b)-Math.round(Q4(1.9)))*gear(1.9,4.2,1):(b-1.9)*4,.5)),paper:PAPR(b),body:BODP(b),clock:((34-Math.max(0,Math.ceil(TICK()-t)))%60+60)%60,sway:Math.sin(t*.9)*.010,lamp:LEVEL(t)*(1-.05*bump(b,2.0,.05)),day:0,turn:sss(2.95,3.7,b),blink:0,chair:0});
+ else{const u=t-tOf(116);room.draw({M:M1,flat:1-ss(115.95,118.2,b),stripe:9,paper:.42*(1-ss(116.2,119.2,b)),body:mix(1,.34,ss(117,120.8,b)),clock:((34-Math.floor(Math.max(0,u)))%60+60)%60,sway:Math.sin(t*.9)*.010,lamp:LEVEL(t),day:0,turn:1-sss(127.15,127.95,b),blink:sss(124.42,124.58,b)*(1-sss(124.80,125.02,b)),chair:1})}}
 // ----- one frame
-function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);E=[CAM[0],CAM[1],CAM[2]];EL=MIR?mirW(E):E;const q=[CAM[3],CAM[4],CAM[5],CAM[6]],tn=CAM[7],asp=W/Hh,o=LIDO(b),K=KEYS(b);AX=qAxes(q);headSet(b);UPW=ss(33.1,33.9,b)*(1-ss(35.4,36.1,b));
+function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);E=[CAM[0],CAM[1],CAM[2]];EL=MIR?mirW(E):E;const q=[CAM[3],CAM[4],CAM[5],CAM[6]],tn=CAM[7],asp=W/Hh,o=LIDO(b),LV=LEVEL(t),K=KEYS(b)*LV;AX=qAxes(q);headSet(b);UPW=ss(33.1,33.9,b)*(1-ss(35.4,36.1,b));
  // under the falling lid the key light goes out
  const blk=b>32&&b<37,lidY=blk?face.lidUpper(-(EL[0]/1000)-8.4,o)*1000:0,shade=blk?mix(1,.16,ss(-150,260,EL[1]-lidY)):1,kd=nrm([-.55,.5,.65]),am=mix(.35,1,ss(0,.6,K)),rm=RIMS(b);
- const lp=b<60||MIR?rel(add(homeC(),nrm(add(HN,HA,.2)),6)):[0,0,0],lpK=b>7&&b<49||b>111?.75*ss(7,11,b)*(1-ss(114.8,115.7,b)):0;
+ const lp=b<60||MIR?rel(add(homeC(),nrm(add(HN,HA,.2)),6)):[0,0,0],lpK=b>7&&b<49||b>111?.75*LV*ss(7,11,b)*(1-ss(114.8,115.7,b)):0;
  const P=(n,f,fd,near=true)=>{frame.fog.set([.030,.006,.010,fd]);frame.key.set([kd[0],kd[1],kd[2],K*(near?shade:b<49?mix(.10,.40,o):1)]);frame.keyC.set([1,.80,.60,.16]);frame.amb.set([.12*am,.042*am,.052*am,1]);const rf=near||b>49?rm:rm*mix(.12,.75,o);frame.rim.set([.5*rf,.05*rf,.07*rf,GLNT(b)]);const fl=b>87&&b<95.5?1.05*ss(87.6,89.4,b)*(1-ss(91.6,93,b)*.62)*(1-ss(94.4,95.4,b)):0;frame.lampC.set([1,fl?.55:.62,fl?.36:.28,fl?mix(7800,5200,ss(91.4,92.4,b)):7]);frame.mode.set([1,Hh/(2*tn),0,0]);frame.res.set([W,Hh,asp,t]);
   if(fl)frame.lamp.set([(AX.u[0]*.9-AX.r[0]*1.2+AX.b[0]*.5)*1000,(AX.u[1]*.9-AX.r[1]*1.2+AX.b[1]*.5)*1000,(AX.u[2]*.9-AX.r[2]*1.2+AX.b[2]*.5)*1000,fl]);else frame.lamp.set([lp[0],lp[1],lp[2],near?lpK:0]);mPV(frame.PV,q,tn,asp,n,f);frame.push();gl.clear(gl.DEPTH_BUFFER_BIT)};
  // relight without clearing: her skin can stay dark while her eyes are lit
@@ -1924,7 +2081,7 @@ const draw=()=>{if(!ready||lost)return;const s=STEPS[Q.i],on=gt.begin();renderAt
 const songLen=()=>hasSong&&isFinite(audio.duration)?audio.duration-off:0;
 const loop=now=>{requestAnimationFrame(loop);if(!ready||lost)return;const dt=now-last;last=now;gt.poll();if(!playing)return;pace(dt);T+=Math.min(.25,dt/1000);veil=Math.min(1,veil+dt/900);
  if(hasSong&&!audio.paused&&audio.readyState>2){const e=audio.currentTime-off-T;T=Math.abs(e)>.12?audio.currentTime-off:T+e*.07}
- if(T>=END){T=END;pause();draw();ended();return}
+ if(T>=END){T=END;pause();draw();uiT=-1;ui();ended();return}
  draw();ui()};
 const mmss=t=>(t/60|0)+':'+String(Math.floor(t%60)).padStart(2,'0');let uiT=-1,drag=false;
 const ui=()=>{const k=Math.floor(T*4);if(k==uiT)return;uiT=k;if(!drag)$('seek').value=T;$('clock').textContent=mmss(Math.max(0,T))+' / '+mmss(END)};
@@ -1935,27 +2092,36 @@ const play=async()=>{if(!ready)return;if(T>=END-.05)return seek(0),veil=0,play()
  playing=true;last=performance.now();wake();try{wakeL=await navigator.wakeLock?.request('screen')}catch(e){}};
 const pause=()=>{playing=false;audio.pause();$('pp').textContent=T>=END-.05?'Watch again':'Play';wake();wakeL?.release?.().catch(()=>{});wakeL=null};
 const seek=t=>{T=cl(t,0,END);uiT=-1;if(hasSong){if(T<songLen()-.05){audio.currentTime=Math.max(0,T+off);if(playing&&audio.paused)audio.play().catch(()=>{})}else audio.pause()}if(!playing)$('pp').textContent=T>=END-.05?'Watch again':started?'Play':'Pause';draw();ui()};
-// ----- the file. Its loudness over time is compared with the copy the film was timed to, so extra silence at the front does not matter
-const align=async file=>{const ref=new Uint8Array(ASSET.env),n=ref.length/3,C=new OfflineAudioContext(1,1,8000),b=await C.decodeAudioData(await file.arrayBuffer()),x=b.getChannelData(0),y=b.numberOfChannels>1?b.getChannelData(1):x,hop=40,m=Math.floor(x.length/hop),a=new Float32Array(m),l=new Float32Array(m);let lp=0,lq=0;
- for(let i=0;i<m;i++){let s=0,u=0;for(let k=0;k<hop;k++){const v=(x[i*hop+k]+y[i*hop+k])*.5;lp+=(v-lp)*.11;lq+=(lp-lq)*.11;s+=v*v;u+=lq*lq}a[i]=s;l[i]=u}
+// ----- the file. It is read once, small and in mono, and listened to in a Worker so the page stays alive
+const decode=async(file,SR)=>{const C=new OfflineAudioContext(1,1,SR),b=await C.decodeAudioData(await file.arrayBuffer()),n=b.numberOfChannels,x=b.getChannelData(0);if(n<2)return x;
+ // full-scale left and right in opposite phase would cancel to nothing; then one side is enough
+ const y=b.getChannelData(1);let sx=0,sm=0;for(let i=0;i<x.length;i+=16){sx+=x[i]*x[i]+y[i]*y[i];sm+=(x[i]+y[i])**2}if(sm<sx*.04)return x;for(let i=0;i<x.length;i++)x[i]=(x[i]+y[i])*.5;return x};
+// the song the film was made on is recognised by its loudness over time, compared with a stored curve, so extra silence at the front does not matter
+const align=v=>{const ref=new Uint8Array(ASSET.env),n=ref.length/3,hop=80,m=Math.floor(v.length/hop),a=new Float32Array(m),l=new Float32Array(m);if(Math.abs(v.length/16000-222)>12)return null;let lp=0,lq=0;
+ for(let i=0;i<m;i++){let s=0,u=0;for(let k=0;k<hop;k+=2){const w=(v[i*hop+k]+v[i*hop+k+1])*.5;lp+=(w-lp)*.11;lq+=(lp-lq)*.11;s+=w*w;u+=lq*lq}a[i]=s;l[i]=u}
  const box=v=>{const o=new Float32Array(m);let s=0;for(let i=0;i<m;i++){s+=v[i];if(i>=8)s-=v[i-8];o[i]=Math.pow(Math.max(0,s),.25)}return o},A=box(a),B=box(l),ra=new Float32Array(n),rb=new Float32Array(n);for(let i=0;i<n;i++){ra[i]=ref[i*3]+ref[i*3+1]+ref[i*3+2];rb[i]=ref[i*3]}
  const cor=(r,v,g)=>{let sr=0,sv=0,rr=0,vv=0,rv=0,c=0;for(let i=0;i<n;i++){const j=i*8+7+g;if(j<0||j>=m)continue;const p=r[i],q=v[j];sr+=p;sv+=q;rr+=p*p;vv+=q*q;rv+=p*q;c++}const d=Math.sqrt((c*rr-sr*sr)*(c*vv-sv*sv));return d>0?(c*rv-sr*sv)/d:0};
  const at=g=>.5*cor(ra,A,g)+.5*cor(rb,B,g);let best=0,bv=-1;for(let g=-500;g<=500;g+=4){const v=at(g);if(v>bv){bv=v;best=g}}for(let g=best-4,c=best;g<=c+4;g++){const v=at(g);if(v>bv){bv=v;best=g}}return{lag:best/200,match:bv,zero:at(0)}};
-const load=async file=>{if(!file)return;if(!ready){wait=file;say('Preparing the room…');return}if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);off=0;hasSong=false;pause();$('pp').textContent='Play';say('Listening to the file…');note('');
- const ok=await new Promise(r=>{const f=v=>{audio.onloadedmetadata=audio.onerror=null;r(v)};audio.onloadedmetadata=()=>f(true);audio.onerror=()=>f(false);audio.src=url;audio.load()});
- if(!ok){say('That file would not play here. Try an MP3, FLAC, WAV or M4A copy.');if(started)note('That file would not play here. Try an MP3, FLAC, WAV or M4A copy.');return}
- hasSong=true;let info=null;try{info=await align(file)}catch(e){}API.match=info;
- if(info&&info.match>.6&&Math.abs(info.lag)>.03&&info.match-info.zero>.02)off=info.lag;
- if(Math.abs(audio.duration-off-SONG)>6)note(`This file runs ${mmss(audio.duration)}. The film is timed to the ${mmss(SONG)} version, so they will not line up.`,14000);
- say('');T=0;veil=1;await play();if(!playing)draw()};
-const silent=()=>{if(!ready){wait=1;return}hasSong=false;audio.removeAttribute('src');T=0;say('');play()};
+const here=(x,SR)=>{const e=songEngine();return e.makeMap(e.analyzeSong(x,SR))};
+const listen=(x,SR)=>new Promise(done=>{let w=null,u='',over=false;const end=m=>{if(over)return;over=true;w?.terminate();URL.revokeObjectURL(u);done(m)},plan=()=>{if(over)return;setTimeout(()=>{if(over)return;let m=null;try{m=here(x,SR)}catch(e){console.error(e)}end(m)},30)};
+ try{u=URL.createObjectURL(new Blob([`const E=(${songEngine})();onmessage=e=>{const[x,r]=e.data;postMessage(E.makeMap(E.analyzeSong(x,r)))}`],{type:'text/javascript'}));w=new Worker(u);API.worker=true;w.onmessage=e=>end(e.data);w.onerror=e=>{e.preventDefault?.();API.worker=false;plan()};w.postMessage([x,SR])}catch(e){API.worker=false;plan()}});
+const lay=m=>{setSong(m);API.map=m;$('seek').max=END;uiT=-1};let job=0;
+const load=async file=>{if(!file)return;if(!ready){wait=file;say('Preparing the room…');return}const me=++job,tell=m=>{say(m);if(started)note(m,1e8)},old=()=>me!=job;
+ if(playing)pause();hasSong=false;audio.removeAttribute('src');if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);off=0;$('pp').textContent='Play';tell('Opening the song…');
+ const ok=await new Promise(r=>{const f=v=>{audio.onloadedmetadata=audio.onerror=null;r(v)};audio.onloadedmetadata=()=>f(true);audio.onerror=()=>f(false);audio.src=url;audio.load()});if(old())return;
+ if(!ok){audio.removeAttribute('src');tell('That file would not play here. Try an MP3, FLAC, WAV or M4A copy.');return}
+ let x=null,info=null,m=null;const SR=audio.duration>1800?8000:16000;tell('Listening to the song…');await new Promise(r=>setTimeout(r,30));try{x=await decode(file,SR);if(old())return;info=SR>8000?align(x):null}catch(e){}if(old())return;API.match=info;
+ if(info&&info.match>.6){if(Math.abs(info.lag)>.03&&info.match-info.zero>.02)off=info.lag}
+ else{tell('Finding its beat and its big moments…');if(x)m=await listen(x,SR);if(old())return;const d=isFinite(audio.duration)?audio.duration:x?x.length/SR:240;if(!m)m=makeMap(blankSong(d))}
+ tell('Setting the film to it…');await new Promise(r=>setTimeout(r,30));if(old())return;lay(m);hasSong=true;tell('');T=0;veil=1;await play();if(!playing)draw()};
+const silent=()=>{if(!ready){wait=1;return}job++;hasSong=false;audio.removeAttribute('src');lay(null);T=0;say('');play()};
 // ----- controls
 $('file').addEventListener('change',e=>load(e.target.files[0]));$('mute').addEventListener('click',silent);$('pp').addEventListener('click',()=>playing?pause():play());
 $('seek').addEventListener('input',e=>{drag=true;seek(+e.target.value)});$('seek').addEventListener('change',()=>{drag=false;wake()});
 const full=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>note('Full screen is not available here.'));$('fs').addEventListener('click',full);
 document.addEventListener('fullscreenchange',()=>{$('fs').textContent=document.fullscreenElement?'Exit full screen':'Full screen'});
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();load(e.dataTransfer.files[0])});
-addEventListener('keydown',e=>{if(!started||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,btn=e.target.tagName=='BUTTON';if(k==' '&&!btn){e.preventDefault();playing?pause():play()}else if(k=='ArrowRight'||k=='ArrowLeft'){e.preventDefault();seek(T+(k=='ArrowRight'?5:-5));wake()}else if(k=='f'||k=='F')full();else if(k=='Home'){e.preventDefault();seek(0);wake()}});
+addEventListener('keydown',e=>{if(!started||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,btn=e.target.tagName=='BUTTON';if(k==' '&&!btn){e.preventDefault();playing?pause():play()}else if(k=='ArrowRight'||k=='ArrowLeft'){e.preventDefault();seek(T+(k=='ArrowRight'?5:-5));wake()}else if(k=='f'||k=='F')full();else if(k=='Home'||k=='End'){e.preventDefault();seek(k=='Home'?0:END);wake()}});
 for(const n of['pointermove','pointerdown'])addEventListener(n,wake);cv.addEventListener('dblclick',full);addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{last=performance.now();Q.ema=0;Q.slow=0});
 const setCalm=v=>{calmRates(v);$('calm').checked=v;if(!playing)draw()};$('calm').addEventListener('change',e=>setCalm(e.target.checked));
@@ -1968,7 +2134,7 @@ cv.addEventListener('webglcontextrestored',()=>{clearTimeout(lostT);try{build();
 // ----- for tests and stills: window.leaf, and window.__manual=true before load to stop the clock running by itself
 const API=window.leaf={play,pause,seek,load,silent,full,losses:0,match:null,get time(){return T},get bar(){return barOf(T)},get playing(){return playing},get ready(){return ready},get offset(){return off},get drift(){return hasSong&&!audio.paused?audio.currentTime-off-T:0},get calm(){return $('calm').checked},set calm(v){setCalm(!!v)},
  seekBar:b=>seek(tOf(b)),draw:t=>{T=cl(t,0,END);veil=1;draw()},still:b=>API.draw(tOf(b)),quality:i=>{if(i==null){Q.auto=true;return}Q.auto=false;Q.i=cl(i,0,STEPS.length-1);if(!playing)draw()},
- get stats(){const s=STEPS[Q.i];return{step:Q.i,scale:s[0],samples:s[1],frame:+Q.ema.toFixed(2),gpu:+Q.gpu.toFixed(2),width:cv.width,height:cv.height,low:LOW,losses:API.losses}},get gl(){return gl},DURATION:END,SONG,BPM};
+ get stats(){const s=STEPS[Q.i];return{step:Q.i,scale:s[0],samples:s[1],frame:+Q.ema.toFixed(2),gpu:+Q.gpu.toFixed(2),width:cv.width,height:cv.height,low:LOW,losses:API.losses}},get gl(){return gl},map:null,worker:null,get DURATION(){return END},get SONG(){return SONG},BPM};
 (async()=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)setCalm(true);
  if(!context()){fail('This browser has no WebGL 2, so the film cannot run here.');return}
  if(typeof DecompressionStream=='undefined'){fail('This browser is too old for the film. Current Chrome, Edge, Firefox or Safari will play it.');return}

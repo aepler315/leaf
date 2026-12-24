@@ -1,0 +1,17 @@
+// What the film makes of a song.  node tools/songtest.mjs <files or folders...>    prints tempo, landmarks, rates and flags
+// OUT=<folder> also writes each map as json. PLOT=1 prints the loudness with the landmarks under it. LIST=<text file> reads one path per line.
+import fs from 'fs';import path from 'path';import {spawnSync} from 'child_process';import {engine,decode,SR,toJSON} from './song.mjs';
+const X=engine(),files=[],walk=p=>{const s=fs.statSync(p);if(s.isDirectory())fs.readdirSync(p).forEach(f=>walk(path.join(p,f)));else if(/\.(flac|mp3|m4a|wav|ogg|opus|aac|wma)$/i.test(p))files.push(p)};
+process.argv.slice(2).forEach(walk);if(process.env.LIST)fs.readFileSync(process.env.LIST,'utf8').split(/\r?\n/).filter(Boolean).forEach(walk);
+const ms=t=>(t/60|0)+':'+(t%60).toFixed(1).padStart(4,'0'),out=[];let bad=0;
+for(const f of files){let line;try{const x=decode(f),t0=performance.now(),A=X.analyzeSong(x,SR),t1=performance.now(),m=X.makeMap(A),t2=performance.now(),F=X.mapFns(m),err=[];
+ // what must hold for every song
+ let last=-1e9,lr=null,hop=0,lo=9,hi=0;for(let t=-1;t<m.END+1;t+=.02){const b=F.barOf(t),r=F.rateAt(t)*240/127;if(!(b>last))err.push('not increasing at '+t.toFixed(2));last=b;if(Math.abs(F.tOf(b)-t)>1e-5)err.push('inverse off at '+t.toFixed(2));if(lr!=null)hop=Math.max(hop,Math.abs(r-lr));lr=r;if(t>m.start&&t<m.end){lo=Math.min(lo,r);hi=Math.max(hi,r)}}
+ if(hop>.12)err.push('speed jumps '+hop.toFixed(2));if(!m.short&&Math.abs(F.barOf(m.end)-116)>1e-6)err.push('end is not bar 116');if(hi>2.25)err.push('fast '+hi.toFixed(2));if(Math.abs(m.END-F.tOf(116)-(246-.05-116*240/127))>.01)err.push('coda '+(m.END-F.tOf(116)));for(let i=1;i<m.beats.length;i++)if(!(m.beats[i]>m.beats[i-1]+.15)){err.push('beats out of order');break}
+ const tag=spawnSync('ffprobe',['-v','error','-show_entries','format_tags','-of','json',f],{encoding:'utf8'}).stdout,tb=(tag.match(/"(?:TBPM|BPM|tempo)[^"]*"\s*:\s*"([\d.]+)/i)||[])[1];
+ line=`${path.basename(f)}\n  ${ms(A.dur)} heard ${ms(A.start)}-${ms(A.end)}  ${A.bpm.toFixed(1)} BPM${tb?' (tag '+tb+')':''} clear ${A.clarity.toFixed(2)} drift ${(A.drift*100).toFixed(0)}%  speed ${lo.toFixed(2)}-${hi.toFixed(2)}  END ${ms(m.END)}  [${m.flags.join(', ')}]  ${(t1-t0).toFixed(0)}+${(t2-t1).toFixed(0)} ms\n  `+m.marks.map(k=>`${k.bar}@${ms(k.t)}${k.found?'('+k.found.toFixed(2)+')':''}x${k.rate}`).join('  ')+(err.length?'\n  !! '+err.slice(0,4).join('; '):'');bad+=!!err.length;
+ if(process.env.PLOT){const n=150,ch=' .:-=+*#%@',row=c=>{let s='';for(let i=0;i<n;i++){const a=Math.floor(i/n*c.length),b=Math.max(a+1,Math.floor((i+1)/n*c.length));let v=0;for(let j=a;j<b;j++)v+=c[j]/(b-a);s+=ch[Math.min(9,Math.max(0,Math.floor(v*9.5)))]}return s},mk=Array(n+4).fill(' ');for(const k of m.marks){const i=Math.min(n-1,Math.floor(k.t/A.dur*n));[...String(k.bar)].forEach((c,j)=>mk[i+j]=c)}line+=`\n  loud|${row(A.loud)}|\n  low |${row(A.low)}|\n  high|${row(A.high)}|\n  bar |${mk.join('')}\n  `+A.bounds.map(b=>b.kind+'@'+ms(b.t)+':'+b.score.toFixed(2)+(b.pos?'/'+b.pos:'')).join(' ')}
+ if(process.env.OUT){fs.mkdirSync(process.env.OUT,{recursive:true});fs.writeFileSync(path.join(process.env.OUT,path.basename(f).replace(/\.\w+$/,'')+'.json'),toJSON(m))}
+ out.push({f,bpm:A.bpm,beats:m.beats})}catch(e){bad++;line=path.basename(f)+'  FAILED '+e.stack.slice(0,400)}console.log(line)}
+if(process.env.BEATS)fs.writeFileSync(process.env.BEATS,JSON.stringify(out));
+console.log(files.length+' songs, '+bad+' with problems');process.exit(bad?1:0);

@@ -26,11 +26,11 @@ const HV=d=>add(add(mul(HX,d[0]),HY,d[1]),HZr,d[2]),HP=p=>add(HPIV,HV(sub(p,HPIV
 const headM=(o,k,org,sx=1)=>mBasis(o,mul(HX,k*sx),mul(HY,k),mul(HZr,k),sub(HP(org),E));
 // ----- the home book
 const LAY=[0,1,2,3,4,5,9,2,4,10,11,7,2,5,3,9,4,1,10,8,2,9,11,5,3,7,1,4,10,9,2,5,8,1,3,11,4,9,10,2,7,5,1,9,3,8,4,10];
-const finalTurn=b=>b<112?18:Math.max(0,click((115.02-b)*4,.92));
+const finalTurn=b=>b<112?18:Math.max(0,click(MAP?Math.min(18,(Math.round(Q4(115.02))+.08-Q4(b))*gear(112,115,1)):(115.02-b)*4,.92));
 function homeBook(b,from){const ex=MIR?mix(.30,.25,ss(113,114.6,b)):homeExp(b),T=MIR?finalTurn:homeTurn,t=T(b),t0=T(b-.03),C=homeC(),Y=dirw(HA);let shd=0;rollM.n=0;
  for(let k=from;k<HN_;k++){const ru=MIR?(b>113&&t>k&&t<k+1?t-k:-1):rollU(k,b);if(ru>=0){const Ar=homeA(-.5,ex),e=HD(0,Math.sin(Ar),Math.cos(Ar)),s0=mix(1,-ROLLW-.02,ru),F=mix(Math.PI*1.04,-2*Ar,ss(.45,1,ru));shd=-Math.max(.001,s0+ROLLW*.5);
    PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,F,MIR&&!k?12:LAY[k],LAY[(k*7+3)%48],MIR?mix(.75,.88,ss(114.6,115.7,b)):mix(.88,.42,ss(7.2,13,b)),1,10+s0,0,1,0,rollM);continue}
-  const A=homeA(t-k-.5,ex),A1=homeA(t0-k-.5,ex);let v=A-A1;if(Math.abs(v)>2)v=0;v/=.03*BAR;const bend=cl(-v*.17,-1.25,1.25)+(k?Math.sin(k*2.4)*.07*ss(8,12,b):0),e=HD(0,Math.sin(A),Math.cos(A));
+  const A=homeA(t-k-.5,ex),A1=homeA(t0-k-.5,ex);let v=A-A1;if(Math.abs(v)>2)v=0;v/=tOf(b)-tOf(b-.03);const bend=cl(-v*.17,-1.25,1.25)+(k?Math.sin(k*2.4)*.07*ss(8,12,b):0),e=HD(0,Math.sin(A),Math.cos(A));
   const g=MIR?mix(mix(.75,.88,ss(114.6,115.7,b)),.35,ss(1,8,Math.abs(k-t))):mix(.88,.42,ss(7.2,13,b));PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,bend,MIR&&!k?12:LAY[k],k%5==0?-1:LAY[(k*7+3)%48],g,1,bend*.35,H(k)*.6*ss(8,10,b),1,shd);shd=0}}
 // meshing books round the viewer
 function nearBooks(b,R){const c=sub(EL,irisC(-1)),alt=c[2],r=Math.hypot(c[0],c[1]),ph=Math.atan2(c[1],c[0]);book0.n=book1.n=0;if(alt>R||alt<-20||r>RL+R||r<RP-R)return;const hx=HA[0]*R0,hy=HA[1]*R0,j0=Math.round(Math.log(r/R0)/Math.log(QJ)),nj=Math.ceil(R/3)+1;let gc=(ph-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);
@@ -41,7 +41,7 @@ function nearBooks(b,R){const c=sub(EL,irisC(-1)),alt=c[2],r=Math.hypot(c[0],c[1
 let CLR=null;const CLEAR=(g,J)=>{if(!CLR){CLR=new Set();for(let b=43.6;b<49;b+=.002){const p=OUT(b),c=irisC(-1),x=p[0]-c[0],y=p[1]-c[1],r=Math.hypot(x,y),q=r/R0;if(p[2]-c[2]>8*q)continue;let v=(Math.atan2(y,x)-PHI0-AISLE/R0)/GP;v-=GROUPS*Math.floor(v/GROUPS+.5);const n=Math.round(v);if(Math.abs(v-n)*GP*r>2.6*q)continue;const j=Math.round(Math.log(q)/.0088);CLR.add(((n%GROUPS)+GROUPS)%GROUPS*4096+j+2048)}}return CLR.has(g*4096+J+2048)};
 let UPW=0;                                                   // all of them stop and look up
 function crowd(b,R,dens=.62){const c=sub(EL,irisC(-1)),r=Math.hypot(c[0],c[1]),ph=Math.atan2(c[1],c[0]),q=r/R0,al=c[2];if(al>R*1.5)return;let gc=(ph-PHI0-AISLE/R0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);const g0=Math.round(gc),ng=Math.min(16,Math.ceil(R/(GP*r)));
- const x4=b*4,bt=Math.floor(x4),fr=x4-bt,LJ=.0088,j0=Math.round(Math.log(q)/LJ);
+ const x4=Q4(b),bt=Math.floor(x4),fr=x4-bt,LJ=.0088,j0=Math.round(Math.log(q)/LJ);
  for(let g=-ng;g<=ng;g++){const G=g0+g,gm=((G%GROUPS)+GROUPS)%GROUPS,d=G*GP+AISLE/R0,A=PHI0+d;let dp=A-ph;dp-=TAU*Math.floor(dp/TAU+.5);const lat=dp*r;if(Math.abs(lat)>R)continue;const nj=Math.ceil(Math.sqrt(R*R-lat*lat)/(LJ*r));
   for(let j=-nj;j<=nj;j++){const J=j0+j,id=gm*977+J*3.1,h1_=H(id*.371+1.1),h2=H(id*.713+4.2);if(h2>dens||CLEAR(gm,J))continue;if(!gm&&J*LJ*R0>-6&&J*LJ*R0<90)continue; // the carrier has this aisle to itself here
    const h3=H(id*1.31),kind=h1_<.5?0:h1_<.72?1:h1_<.86?2:3,s=h3<.5?-1:1;let rr=R0*Math.exp(J*LJ+(h3-.5)*.004),pace=0;if(kind==2){const w=b*.55+h2*20;rr*=Math.exp(.0035*Math.sin(w));pace=Math.cos(w)}
@@ -56,14 +56,14 @@ function crowd(b,R,dens=.62){const c=sub(EL,irisC(-1)),r=Math.hypot(c[0],c[1]),p
    figs.push({p:P,up:HN,fwd:dirw(fwd),h:hgt,lean:dirw(lean),look:L,tilt:(see*.14+.05)*(h2>.3?1:-1),col:h2<.27?0:h2<.56?1:2,armL:MIR?aR:aL,armR:MIR?aL:aR,grip,glow:0})}}}
 // the one that finds us
 function keeper(b){if(b<22||b>50)return;const c=carrier(b),P=rel(c.base),see=ss(29.6,30.5,b)*(1-ss(33.0,33.6,b))+ss(35.0,35.4,b)*(1-ss(35.7,36.0,b)),toV=nrm(mul(add(P,HN,5.6),-1)),hold=ss(30.9,31.6,b)*(1-ss(37.6,38.4,b));let look=nrm(add(c.fwd,HN,-.45*(1-hold)));look=nrm(mixv(look,toV,cl(see)));look=nrm(mixv(look,[0,.3,1],UPW*.95));
- const r=AX.r,u=AX.u,f=mul(AX.b,-1),e=s=>add(add(mul(r,s*mix(1.16,1.0,ss(35.6,36.2,b))),u,-.58),f,.95),walk=Math.sin(b*TAU*2)*.06*ss(32.6,33.2,b)*(1-ss(35.8,36.2,b));
+ const r=AX.r,u=AX.u,f=mul(AX.b,-1),e=s=>add(add(mul(r,s*mix(1.16,1.0,ss(35.6,36.2,b))),u,-.58),f,.95),walk=Math.sin(paced(b,32,37)*TAU/2)*.06*ss(32.6,33.2,b)*(1-ss(35.8,36.2,b));
  figs.push({p:P,up:nrm([HB[0]*walk,HB[1]*walk,1]),fwd:c.fwd,h:6.6,lean:mul(c.fwd,mix(.15,.45,hold)),look,tilt:.20*Math.sin(ss(30.6,32.6,b)*TAU)+.05,col:0,armL:hold>.01?[...e(-1),hold]:null,armR:hold>.01?[...e(1),hold]:null,grip:1,lod:0})}
 // lashes: hers
 function lashes(side,o,from){for(let u=0;u<2;u++)for(let i=0;i<(u?NLO:NU);i++){const l=lash(side,o,i,!u),p=sub(HP(l.p),E),d=len(add(p,l.up,l.h*.8)),near=from?ss(4200,1500,d):0,up=HV(l.up),fw=HV(l.fwd);let look=nrm(add(fw,up,-.55));if(near)look=nrm(mixv(look,nrm(mul(add(p,up,l.h*.88),-1)),near));
  figs.push({p,up,fwd:fw,h:l.h,lean:mul(fw,l.h*(.10+.05*Math.sin(B_*.7+i))),look,tilt:.05*Math.sin(i*5),col:i%6==2&&!u?0:1})}}
 // people on her: a file of them going down one pleat of her lap, others along the edge of her book. This is how big she is
 function pilgrims(b){const at=(u,s)=>{const p=garPt(u,s);return[p[0]*1000,p[1]*1000,p[2]*1000]};
- for(let r=0;r<3;r++){const u=(2*[-5,3,14][r]+1)/PL,n=[46,34,30][r];for(let i=0;i<n;i++){const x=(i+H(i*3+r)*.5)/n+(b-100)*.0045,s=mix(.60,.94,x-Math.floor(x)),p=at(u,s),q=at(u,s+.006),h=2300+700*H(i*7+r*31);figs.push({glow:.22,p:sub(p,E),up:[0,1,0],fwd:nrm(sub(q,p)),h,look:nrm(sub(q,p)),tilt:.06*Math.sin(b*TAU+i),col:0})}}
+ for(let r=0;r<3;r++){const u=(2*[-5,3,14][r]+1)/PL,n=[46,34,30][r];for(let i=0;i<n;i++){const x=(i+H(i*3+r)*.5)/n+(b-100)*.0045,s=mix(.60,.94,x-Math.floor(x)),p=at(u,s),q=at(u,s+.006),h=2300+700*H(i*7+r*31);figs.push({glow:.22,p:sub(p,E),up:[0,1,0],fwd:nrm(sub(q,p)),h,look:nrm(sub(q,p)),tilt:.06*Math.sin(paced(b,97,110)*TAU/4+i),col:0})}}
  for(let i=0;i<30;i++){const x=(i/29-.5)*74,p=LB(x,2.2,15.6);figs.push({p:sub(p,E),up:LBY,fwd:mul(LBZ,-1),h:2200+400*H(i*9),glow:.22,look:nrm([0,-.5,-1]),tilt:.1*Math.sin(i*4+b),col:i%5?1:2})}}
 // ----- places
 const eyeM=(o,side)=>headM(o,1,irisC(side),side<0?1:-1);      // iris space of either eye; the other eye is the mirror image
@@ -125,7 +125,7 @@ function press(b){const s0=BELTS(b);pageM.n=0;figs.begin();rolM.n=0;
   for(const sd of[-1,1]){const P=sub(add(add(p,BZ,sd*22.5),UP,-1.6),E),ax=sub(add(add(p,BZ,sd*20),UP,r+.6),E),cr=s0/r*.5+i,ha=add(add(ax,BX,Math.cos(cr)*1.6),UP,Math.sin(cr)*1.6),hb=add(add(ax,BX,-Math.cos(cr)*1.6),UP,-Math.sin(cr)*1.6),see=ss(26,12,Math.abs(s-s0-4)),hgt=r*1.25+3.4;
    figs.push({p:P,up:UP,fwd:mul(BZ,-sd),h:hgt,lean:mul(BX,Math.sin(cr)*.5),look:nrm(mixv(nrm(add(mul(BZ,-sd),UP,-.35)),nrm(mul(add(P,UP,hgt*.88),-1)),see)),tilt:.12*sd*see,col:(i+(sd>0?1:0))%3,armL:[...ha,1],armR:[...hb,1],grip:1})}});
  // sorters along the belt
- for(let i=0;i<34;i++){const s=8+i*13.5+H(i)*5,sd=i%2?1:-1;if(PRESS.some(x=>Math.abs(x-s)<9))continue;const P=sub(add(add(beltW(s),BZ,sd*19),UP,-1.7),E),h=6.2+H(i*3)*.9,see=ss(24,10,len(P))*(H(i*7)>.3?1:0),w=click(b*4+i*.5,.6)%1,t=sub(add(add(add(beltW(s),BZ,sd*(16.4-w)),UP,1.7+.8*Math.sin(w*Math.PI)),BX,.6),E),t2=add(t,BX,-1.3);
+ for(let i=0;i<34;i++){const s=8+i*13.5+H(i)*5,sd=i%2?1:-1;if(PRESS.some(x=>Math.abs(x-s)<9))continue;const P=sub(add(add(beltW(s),BZ,sd*19),UP,-1.7),E),h=6.2+H(i*3)*.9,see=ss(24,10,len(P))*(H(i*7)>.3?1:0),w=click(Q4(b)+i*.5,.6)%1,t=sub(add(add(add(beltW(s),BZ,sd*(16.4-w)),UP,1.7+.8*Math.sin(w*Math.PI)),BX,.6),E),t2=add(t,BX,-1.3);
   figs.push({p:P,up:UP,fwd:mul(BZ,-sd),h,lean:mul(BZ,-sd*1.5),look:nrm(mixv(nrm(add(mul(BZ,-sd),UP,-.9)),nrm(mul(add(P,UP,h*.88),-1)),see)),tilt:.1*sd,col:(i*5)%3,armL:[...t,1],armR:[...t2,1],grip:.7})}
  // pages that fell here before us
  if(b<78)for(let i=0;i<170;i++){const a=H(i*1.7)*TAU,r=4.5+Math.pow(H(i*2.9),1.6)*(i<90?34:230),x=Math.cos(a)*r,z=Math.sin(a)*r;if(b>67&&x>-2&&Math.abs(z)<17.5&&x<560)continue;const y=.10+.5*H(i*4.1),t=H(i*5.3)*TAU,X=nrm([Math.cos(t),(H(i*7.7)-.5)*.5,Math.sin(t)]),Y=nrm(cross([.12*(H(i*3.3)-.5),1,.1],X)),k=r>40?2.2:1,m=add(add(add(LAP(),BX,x),BZ,z),UP,y+(Math.sin(x*.021)*Math.cos(z*.017+1)*2.2+Math.sin(x*.07+z*.05)*.5)*ss(14,90,r));PG(sub(m,E),X,3.2*k,Y,2*k,(H(i*6.1)-.5)*1.3,LAY[i%48],i%4?-1:6,.10,.9,(H(i*8.3)-.3)*.6,0)}
@@ -144,14 +144,15 @@ function skyDraw(b,tn,asp){const{r,u,b:bk}=AX,big=ss(99,101,b)*(1-ss(108.5,110,b
  gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST)}
 // ----- the room, first and last
 const ROOMF=curve([[0,0],[4.6,0],[5.6,.35],[6.6,.985],[7,1],[8,1]]),PAPR=curve([[0,0],[3.6,0],[4.6,.12],[6.4,.42],[8,.42]]),BODP=curve([[0,0],[4.8,0],[6.6,1],[8,1]]);
+const TICK=()=>MAP?tOf(6.3233):12;                            // the second hand stops at 34 here, on the way out, and starts from there on the way back
 function roomDraw(b,t){roomM(M1,SEAT(),E,MIR);
- if(!MIR)room.draw({M:M1,flat:ROOMF(b),stripe:b<1.9?0:Math.min(9,click((b-1.9)*4,.5)),paper:PAPR(b),body:BODP(b),clock:Math.min(34,Math.floor(t)+22),sway:Math.sin(t*.9)*.010,lamp:1-.05*bump(b,2.0,.05),day:0,turn:sss(2.95,3.7,b),blink:0,chair:0});
- else{const u=t-tOf(116);room.draw({M:M1,flat:1-ss(115.95,118.2,b),stripe:9,paper:.42*(1-ss(116.2,119.2,b)),body:mix(1,.34,ss(117,120.8,b)),clock:((34-Math.floor(Math.max(0,u)))%60+60)%60,sway:Math.sin(t*.9)*.010,lamp:1,day:0,turn:1-sss(127.15,127.95,b),blink:sss(124.42,124.58,b)*(1-sss(124.80,125.02,b)),chair:1})}}
+ if(!MIR)room.draw({M:M1,flat:ROOMF(b),stripe:b<1.9?0:Math.min(9,click(MAP?(Q4(b)-Math.round(Q4(1.9)))*gear(1.9,4.2,1):(b-1.9)*4,.5)),paper:PAPR(b),body:BODP(b),clock:((34-Math.max(0,Math.ceil(TICK()-t)))%60+60)%60,sway:Math.sin(t*.9)*.010,lamp:LEVEL(t)*(1-.05*bump(b,2.0,.05)),day:0,turn:sss(2.95,3.7,b),blink:0,chair:0});
+ else{const u=t-tOf(116);room.draw({M:M1,flat:1-ss(115.95,118.2,b),stripe:9,paper:.42*(1-ss(116.2,119.2,b)),body:mix(1,.34,ss(117,120.8,b)),clock:((34-Math.floor(Math.max(0,u)))%60+60)%60,sway:Math.sin(t*.9)*.010,lamp:LEVEL(t),day:0,turn:1-sss(127.15,127.95,b),blink:sss(124.42,124.58,b)*(1-sss(124.80,125.02,b)),chair:1})}}
 // ----- one frame
-function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);E=[CAM[0],CAM[1],CAM[2]];EL=MIR?mirW(E):E;const q=[CAM[3],CAM[4],CAM[5],CAM[6]],tn=CAM[7],asp=W/Hh,o=LIDO(b),K=KEYS(b);AX=qAxes(q);headSet(b);UPW=ss(33.1,33.9,b)*(1-ss(35.4,36.1,b));
+function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);E=[CAM[0],CAM[1],CAM[2]];EL=MIR?mirW(E):E;const q=[CAM[3],CAM[4],CAM[5],CAM[6]],tn=CAM[7],asp=W/Hh,o=LIDO(b),LV=LEVEL(t),K=KEYS(b)*LV;AX=qAxes(q);headSet(b);UPW=ss(33.1,33.9,b)*(1-ss(35.4,36.1,b));
  // under the falling lid the key light goes out
  const blk=b>32&&b<37,lidY=blk?face.lidUpper(-(EL[0]/1000)-8.4,o)*1000:0,shade=blk?mix(1,.16,ss(-150,260,EL[1]-lidY)):1,kd=nrm([-.55,.5,.65]),am=mix(.35,1,ss(0,.6,K)),rm=RIMS(b);
- const lp=b<60||MIR?rel(add(homeC(),nrm(add(HN,HA,.2)),6)):[0,0,0],lpK=b>7&&b<49||b>111?.75*ss(7,11,b)*(1-ss(114.8,115.7,b)):0;
+ const lp=b<60||MIR?rel(add(homeC(),nrm(add(HN,HA,.2)),6)):[0,0,0],lpK=b>7&&b<49||b>111?.75*LV*ss(7,11,b)*(1-ss(114.8,115.7,b)):0;
  const P=(n,f,fd,near=true)=>{frame.fog.set([.030,.006,.010,fd]);frame.key.set([kd[0],kd[1],kd[2],K*(near?shade:b<49?mix(.10,.40,o):1)]);frame.keyC.set([1,.80,.60,.16]);frame.amb.set([.12*am,.042*am,.052*am,1]);const rf=near||b>49?rm:rm*mix(.12,.75,o);frame.rim.set([.5*rf,.05*rf,.07*rf,GLNT(b)]);const fl=b>87&&b<95.5?1.05*ss(87.6,89.4,b)*(1-ss(91.6,93,b)*.62)*(1-ss(94.4,95.4,b)):0;frame.lampC.set([1,fl?.55:.62,fl?.36:.28,fl?mix(7800,5200,ss(91.4,92.4,b)):7]);frame.mode.set([1,Hh/(2*tn),0,0]);frame.res.set([W,Hh,asp,t]);
   if(fl)frame.lamp.set([(AX.u[0]*.9-AX.r[0]*1.2+AX.b[0]*.5)*1000,(AX.u[1]*.9-AX.r[1]*1.2+AX.b[1]*.5)*1000,(AX.u[2]*.9-AX.r[2]*1.2+AX.b[2]*.5)*1000,fl]);else frame.lamp.set([lp[0],lp[1],lp[2],near?lpK:0]);mPV(frame.PV,q,tn,asp,n,f);frame.push();gl.clear(gl.DEPTH_BUFFER_BIT)};
  // relight without clearing: her skin can stay dark while her eyes are lit

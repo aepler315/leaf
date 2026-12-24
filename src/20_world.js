@@ -1,6 +1,17 @@
 // ---------- song time
-const BPM=127,PH=.05,BEAT=60/BPM,BAR=4*BEAT,SONG=222.07,END=246;
-const barOf=t=>(t-PH)/BAR,tOf=b=>PH+b*BAR;
+// Two clocks. barOf/tOf: where the film is, in its own bars 0-130, however the song stretches them. Q4: beats of the song passed at a film bar;
+// everything that ratchets counts those. Without a song, and for the song the film was made on, bars are bars and Q4(b) is b*4.
+const BPM=127,PH=.05,BEAT=60/BPM,BAR=4*BEAT;                  // the film's own grid: BAR is a film bar at normal pace
+let MAP=null,SONG=222.07,END=246,barOf,tOf,Q4,barAtQ,LOUD,HUSH; // LOUD(t) 0-1 slow loudness (.5 when unknown), HUSH(t) 0-1 near silence
+const filmT=t=>MAP?PH+barOf(t)*BAR:t;                         // the same moment on the film's own clock, in seconds at normal pace
+const gridClock=()=>{MAP=null;SONG=222.07;END=246;barOf=t=>(t-PH)/BAR;tOf=b=>PH+b*BAR;Q4=b=>b*4;barAtQ=q=>q/4;LOUD=()=>.5;HUSH=()=>0};gridClock();
+// lights lean a fifth up or down with the song's loudness, slowly
+const LEVEL=t=>1+.4*(LOUD(t)-.5);
+// a rate written for the film's own grid, in clicks per beat, as clicks per beat of this song: halved or doubled until there are about as many
+// in the stretch a..z as intended, and never more per second than the eye was meant to take
+const gear=(a,z,r)=>{if(!MAP||!r)return r;const q=(Q4(z)-Q4(a))/(z-a),s=(tOf(z)-tOf(a))/(Q4(z)-Q4(a)),top=r>4?12:4.6;let g=r*Math.pow(2,Math.round(Math.log2(4/q)));while(g/s>top)g/=2;return g};
+// beats of the film's own grid over the stretch a..z, geared the same way, for walking and swaying
+const paced=(b,a,z)=>MAP?a*4+(Q4(b)-Q4(a))*gear(a,z,1):b*4;
 // ratchet: x counts clicks; each click moves in the first w of its step and then rests
 const click=(x,w=.6)=>{const f=Math.floor(x);return f+sss(0,w,x-f)};
 // keyed curves. keys: [[x, v...], ...]. Monotone cubic, so nothing overshoots; `free` gives Catmull-Rom flow for paths
@@ -33,11 +44,15 @@ const QJ=1.0024;                                           // books sit at R0*QJ
 // page: 3.2 x 2, spine radius 1.1
 const PW=3.2,PHh=2,RS=1.1;
 // ---------- how the machine turns. steps(b): whole pages turned since the start, always resting on the beat
-const RATES=[[0,0],[8,1],[24,.5],[38,1],[39,2],[40,5],[44,2],[56,0],[94,1],[100,2],[112,1],[115.5,0]];   // [bar, pages per beat]
-const RFULL=RATES.map(r=>r[1]),RBASE=RATES.map(()=>0);
+const RATES=[[0,0],[8,1],[12,1],[24,.5],[38,1],[39,2],[40,5],[44,2],[56,0],[94,1],[100,2],[112,1],[115.5,0]];   // [bar, pages per beat]
+let CALM=false,SEG=[];                                       // SEG: [first beat, pages per beat, pages in it, pages before it]
+const setRates=()=>{let base=0;SEG=RATES.map(([b,r],i)=>{const q=MAP?Math.round(Q4(b)):b*4,z=i+1<RATES.length?RATES[i+1][0]:b+1,q1=MAP?Math.round(Q4(z)):z*4;let g=gear(b,z,r);if(CALM||b<24)g=Math.min(1,g);const n=Math.max(0,Math.ceil((q1-q)*g-1e-9)),s=[q,g,n,base,Math.max(1,q1-q)];base+=n;return s})};
 // calm: nothing flips more often than once a beat
-const calmRates=on=>{for(let i=0;i<RATES.length;i++){RATES[i][1]=on?Math.min(1,RFULL[i]):RFULL[i];RBASE[i]=i?RBASE[i-1]+(RATES[i][0]-RATES[i-1][0])*4*RATES[i-1][1]:0}};calmRates(false);
-const steps=b=>{let i=RATES.length-1;while(i>0&&b<RATES[i][0])i--;const x=Math.max(0,b-RATES[i][0])*4*RATES[i][1];return RBASE[i]+(RATES[i][1]>4?x:click(x,.72))};
+const calmRates=on=>{CALM=on;setRates();if(typeof setTurns=='function'){setTurns();if(MAP&&TBL)buildPath()}};setRates();
+const steps=b=>{const q=Q4(b);let i=SEG.length-1;while(i>0&&q<SEG[i][0])i--;const[q0,r,n,base,len]=SEG[i],x=Math.max(0,q-q0)*r;if(!r)return base;if(r>4)return base+x*n/(len*r);
+ const f=Math.floor(x);return f>=n?base+n:base+f+sss(0,.72*Math.min(1,len*r-f),x-f)};
+// lay the film over a song (a map from 19_song), or null for the film's own grid. Costs one rebuild of the camera path, nothing on the GPU
+function setSong(m){if(!m)gridClock();else{const f=mapFns(m);MAP=m;SONG=m.dur;END=m.END;barOf=f.barOf;tOf=f.tOf;Q4=f.q4;barAtQ=f.barAt;LOUD=f.loud;HUSH=f.hush}setRates();setTurns();if(TBL)buildPath()}
 // ---------- GLSL: stacked paper at any distance. s = coordinate across the sheets in world units, w = its pixel footprint.
 // Line spacing stays between about 7 and 14 pixels by crossfading octaves, so there is always fine structure and never moire.
 // returns x: sheet-edge line 0..1, y: tone of this sheet 0..1, z: tone of the bundle it belongs to

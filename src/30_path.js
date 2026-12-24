@@ -1,13 +1,17 @@
 // ---------- the journey: one camera, no cuts. Each region gives a raw pose in its own local terms; the whole thing is then
-// sampled at 120 Hz and smoothed, so joins, ratchets and hand-offs come out as momentum rather than corners.
+// sampled 120 times a second of the film's own clock and smoothed there, so joins, ratchets and hand-offs come out as momentum rather than corners.
 // pose: {p: world position, f: forward, u: rough up, tn: tan(half fov)}
 const bump_=(b,c,w)=>Math.exp(-Math.pow((b-c)/w,2));
 const V3=(...k)=>curve(k,true);                               // flowing path through [bar,x,y,z] keys
 const toDir=(p,q)=>nrm(sub(q,p));
 // ----- the home book, turned by hand at first and then by the machine
 const HN_=48,HD_=TAU/HN_;
-const TURNS=[[8,.72],[9,.5],[9.5,.45],[10,.24],[10.25,.24],[10.5,.24],[10.75,.24],[11,.24],[11.25,.24],[11.5,.24],[11.75,.3]];
-const homeTurn=b=>{let n=0;for(const[a,d]of TURNS)n+=sss(a,a+d,b);return n+Math.max(0,b>=12?steps(b)-16:0)};
+const TURNS0=[[8,.72],[9,.5],[9.5,.45],[10,.24],[10.25,.24],[10.5,.24],[10.75,.24],[11,.24],[11.25,.24],[11.5,.24],[11.75,.3]];
+let TURNS=TURNS0;                                              // on this song's beats, or its half-beats where the film runs fast. Calm: once a beat, two sheets as one if it must
+const setTurns=()=>{if(!MAP)return void(TURNS=TURNS0);const n=TURNS0.length,Z=Math.round(Q4(12)),g=!CALM&&Z-Q4(8)<12?.5:1,q=TURNS0.map(([a])=>Math.round(Q4(a)/g)*g);
+ if(CALM)for(let k=0;k<n;k++)q[k]=Math.min(q[k],k<n-1?Z-2:Z-1);else{for(let k=1;k<n;k++)q[k]=Math.max(q[k],q[k-1]+g);for(let k=n-1,z=Z;k>=0;k--)z=q[k]=Math.min(q[k],z-g)}
+ TURNS=q.map((x,k)=>{const a=barAtQ(x),e=barAtQ(q.find(y=>y>x)??Z);return[a,Math.max(.02,Math.min(TURNS0[k][1],(e-a)*.96))]})};
+const homeTurn=b=>{let n=0;for(const[a,d]of TURNS)n+=sss(a,a+d,b);return n+Math.max(0,steps(b)-SEG[2][3])};
 // by hand, a page is turned from its free edge: it lifts, rolls back over itself and wipes the next one into view. turn progress 0..1 of page k, or -1
 const rollU=(k,b)=>{if(k>9||b<8)return -1;const[a,d]=TURNS[k],u=(b-a)/d;return u>0&&u<1?.85*u+.15*sss(0,1,u):-1};
 const homeExp=curve([[8,.25],[12,.27],[16,.36],[24,.55]]);
@@ -51,7 +55,7 @@ const handAt=curve([[60,0,0,0],[84.6,0,0,0],[85.4,-1.5,9,3],[86.3,-7,62,-8],[87.
 const HAND0=()=>beltW(41600);
 // ----- raw regions
 const REG=[
- [-99,b=>{const s=SEAT(),h=HEAD(b),br=Math.sin(b*BAR*1.35)*.006;const yaw=h[3],pt=h[4];const f=add(add(mul(s.N,-Math.cos(yaw)*Math.cos(pt)),s.e,Math.sin(yaw)*Math.cos(pt)),HA,Math.sin(pt));
+ [-99,b=>{const s=SEAT(),h=HEAD(b),br=Math.sin((tOf(b)-PH)*1.35)*.006;const yaw=h[3],pt=h[4];const f=add(add(mul(s.N,-Math.cos(yaw)*Math.cos(pt)),s.e,Math.sin(yaw)*Math.cos(pt)),HA,Math.sin(pt));
    const pull=ss(10.2,12,b);return{p:add(add(add(s.p,s.e,h[0]-pull*.55),HA,h[1]+br),s.N,h[2]-pull*.42),f:nrm(add(f,s.e,-pull*.35)),u:HA,tn:.62}}],
  [11.7,b=>{ // caught in the wedge between two pages, carried round, then out along the axle into the gap between books
    const c=ss(11.55,11.88,b),ka=(pageA(10,b)+pageA(9,b))/2+.0,x=curveAX(b),rho=curveRho(b),orb=ss(15.6,21.4,b);const A=mix(mix(-.70,ka,c),TAU,sss(15.4,21.2,b));const p=POL(A,rho,x);
@@ -61,7 +65,7 @@ const REG=[
  [23.2,b=>{const p=FIELDP(b),t=FIELDL(b);return{p,f:toDir(p,t),u:HN,tn:.70}}],
  [31.2,b=>{ // held
    const c=carrier(b),r=ss(36.2,37.6,b),insp=Math.sin(ss(30.8,32.2,b)*Math.PI*2)*.16;const head=add(c.base,HN,6.35);const d=mix(1.95,3.1,r),h=mix(4.55,6.9,r);
-   const bob=Math.sin(b*TAU)*.05*ss(32.6,33.2,b)*(1-ss(35.8,36.2,b));const p=add(add(c.base,c.fwd,d-.35*ss(30.6,31.4,b)*(1-ss(31.6,32.2,b))),HN,h+bob);
+   const bob=Math.sin(paced(b,32,37)*TAU/4)*.05*ss(32.6,33.2,b)*(1-ss(35.8,36.2,b));const p=add(add(c.base,c.fwd,d-.35*ss(30.6,31.4,b)*(1-ss(31.6,32.2,b))),HN,h+bob);
    const upw=ss(33.0,33.8,b)*(1-ss(34.7,35.5,b));let f=toDir(p,add(add(head,HN,upw*1.25),cross(HN,c.fwd),upw*.45));
    // swung round by its hands to face the wheels
    const sw=sss(35.9,37.15,b);f=rotv(f,HN,-Math.PI*sw);f=nrm([f[0],f[1],mix(f[2],-.75,sw)]);return{p,f:nrm(f),u:rotv(HN,f,insp),tn:mix(.70,.80,upw)}}],
@@ -93,7 +97,7 @@ const REG=[
  [107.6,b=>{ // into the other eye
    const T=mirW(homeC()),d=DIVE(b);const n=nrm(mixv([.10,-.18,1],[HA[0]*-1*-.35,-.30,1],ss(110.6,112.2,b)));const p=add(add(T,n,d),[0,0,0]);const up=nrm(mixv([0,1,0],mirD(HA),ss(110.8,112.4,b)));return{p,f:toDir(p,add(T,[0,0,1],d*.0)),u:up,tn:mix(.62,.80,ss(108,109.4,b))}}],
  [113.2,b=>{const s=SEAT();const d=lcurveSeat(b);const p=add(add(s.p,s.N,d),HA,-.3*d),off=1-ss(113.4,115,b);const f=toDir(p,add(s.c,HA,-d*.1));return{p:mirW(p),f:mirD(f),u:mirD(HA),tn:mix(.76,.62,ss(113.6,115.2,b))}}],
- [115.6,b=>{const s=SEAT(),h=HOMEHEAD(b),br=Math.sin(b*BAR*1.1)*.005;const f=add(add(mul(s.N,-Math.cos(h[3])*Math.cos(h[4])),s.e,Math.sin(h[3])*Math.cos(h[4])),HA,Math.sin(h[4]));return{p:mirW(add(add(add(s.p,s.e,h[0]),HA,h[1]+br),s.N,h[2])),f:mirD(nrm(f)),u:mirD(HA),tn:.62}}],
+ [115.6,b=>{const s=SEAT(),h=HOMEHEAD(b),br=Math.sin((tOf(b)-PH)*1.1)*.005;const f=add(add(mul(s.N,-Math.cos(h[3])*Math.cos(h[4])),s.e,Math.sin(h[3])*Math.cos(h[4])),HA,Math.sin(h[4]));return{p:mirW(add(add(add(s.p,s.e,h[0]),HA,h[1]+br),s.N,h[2])),f:mirD(nrm(f)),u:mirD(HA),tn:.62}}],
 ];
 const WID=[0,.8,1.6,1.3,1.2,.5,.6,1.4,1.2,1.3,1.4,1.0,1.5,.9,1.1,.8];           // width in bars of each hand-over
 const AIMY=curve([[86.2,-125],[86.9,-96],[87.5,-68],[88,-57],[88.5,-47.5],[89,-38],[89.6,-30]]);   // keeps her face above the top of the frame while we climb her front
@@ -118,9 +122,9 @@ const rawPose=b=>{let i=REG.length-1;while(i>0&&b<REG[i][0]-WID[i]/2)i--;let P=R
 // ----- sample, smooth, play back
 const HZ=120,TB0=-.5;let TBL=null,NS=0;
 const SMOOTH=curve([[-1,.16],[7.2,.16],[8,.10],[11,.12],[13,.10],[24,.30],[38,.22],[40,.13],[44,.20],[50,.26],[58,.42],[63,.16],[65,.14],[68,.16],[77,.26],[84,.34],[89,.26],[92,.30],[96,.34],[100,.40],[108,.34],[112,.18],[115,.10],[116,.14],[131,.16]]);
-function buildPath(){NS=Math.ceil((END+1.5)*HZ);const R=new Float64Array(NS*8),O=new Float64Array(NS*8);let last=null;
- for(let i=0;i<NS;i++){const s=rawPose(barOf(TB0+i/HZ));let q=s.q;if(last&&q[0]*last[0]+q[1]*last[1]+q[2]*last[2]+q[3]*last[3]<0)q=q.map(x=>-x);last=q;R.set([s.p[0],s.p[1],s.p[2],q[0],q[1],q[2],q[3],s.tn],i*8)}
- for(let i=0;i<NS;i++){const sg=SMOOTH(barOf(TB0+i/HZ))*HZ,K=Math.ceil(sg*2.6);let W=0;const a=[0,0,0,0,0,0,0,0],i8=i*8;for(let k=-K;k<=K;k++){const j=cl(i+k,0,NS-1)*8,w=Math.exp(-.5*k*k/(sg*sg));W+=w;for(let c=0;c<3;c++)a[c]+=w*(R[j+c]-R[i8+c]);for(let c=3;c<8;c++)a[c]+=w*R[j+c]}
+function buildPath(){NS=Math.ceil((246+1.5)*HZ);const R=new Float64Array(NS*8),O=new Float64Array(NS*8);let last=null;
+ for(let i=0;i<NS;i++){const s=rawPose((TB0+i/HZ-PH)/BAR);let q=s.q;if(last&&q[0]*last[0]+q[1]*last[1]+q[2]*last[2]+q[3]*last[3]<0)q=q.map(x=>-x);last=q;R.set([s.p[0],s.p[1],s.p[2],q[0],q[1],q[2],q[3],s.tn],i*8)}
+ for(let i=0;i<NS;i++){const sg=SMOOTH((TB0+i/HZ-PH)/BAR)*HZ,K=Math.ceil(sg*2.6);let W=0;const a=[0,0,0,0,0,0,0,0],i8=i*8;for(let k=-K;k<=K;k++){const j=cl(i+k,0,NS-1)*8,w=Math.exp(-.5*k*k/(sg*sg));W+=w;for(let c=0;c<3;c++)a[c]+=w*(R[j+c]-R[i8+c]);for(let c=3;c<8;c++)a[c]+=w*R[j+c]}
   for(let c=0;c<3;c++)O[i8+c]=R[i8+c]+a[c]/W;const l=Math.hypot(a[3],a[4],a[5],a[6])||1;for(let c=3;c<7;c++)O[i8+c]=a[c]/l;O[i8+7]=a[7]/W}TBL=O}
-const camAt=(t,o)=>{const x=cl((t-TB0)*HZ,1,NS-3),i=x|0,u=x-i,T=TBL,u2=u*u,u3=u2*u;const w0=-.5*u3+u2-.5*u,w1=1.5*u3-2.5*u2+1,w2=-1.5*u3+2*u2+.5*u,w3=.5*u3-.5*u2;
+const camAt=(t,o)=>{const x=cl((filmT(t)-TB0)*HZ,1,NS-3),i=x|0,u=x-i,T=TBL,u2=u*u,u3=u2*u;const w0=-.5*u3+u2-.5*u,w1=1.5*u3-2.5*u2+1,w2=-1.5*u3+2*u2+.5*u,w3=.5*u3-.5*u2;
  for(let c=0;c<8;c++)o[c]=w0*T[(i-1)*8+c]+w1*T[i*8+c]+w2*T[(i+1)*8+c]+w3*T[(i+2)*8+c];const l=Math.hypot(o[3],o[4],o[5],o[6]);for(let c=3;c<7;c++)o[c]/=l;return o};
