@@ -9,7 +9,7 @@ void main(){if(f4.w>0.&&h1(gl_FragCoord.xy*.71)<f4.w)discard;
  float ed=1.-min(smoothstep(.006+w.x*.4,.012+w.x*1.2,e.x),smoothstep(.006+w.y*.4,.012+w.y*1.2,e.y));ed*=clamp(.030/max(w.x,w.y),.22,1.);
  float nr=smoothstep(.0045,.0016,max(w.x,w.y));if(nr>0.&&L>-.5){vec2 h=mat2(.8,.6,-.6,.8)*q.xy*vec2(3.2,2.)/.0095;float lm=dot(c,vec3(.4,.4,.2)),r=.18+.52*sqrt(clamp(lm*1.3,0.,1.)),d=length(fract(h)-.5);c=mix(c,mix(c*.62,c*1.28+.012,smoothstep(r+.09,r-.09,d)),nr*.42);c*=1.+nr*(h1(floor(q.xy*vec2(1100.,700.)))-.5)*.10;}
  float ao=f3.w*mix(1.,mix(.22,1.,smoothstep(0.,.32,q.x)),gut);
- if(f4.w<0.)ao*=1.-.72*smoothstep(-.34,.02,q.x+f4.w)*smoothstep(.62,.10,q.x+f4.w); // the shadow a turning page throws on the one it uncovers
+ if(f4.w<0.){float z=q.x+(f4.w<-4.?f4.w+8.:f4.w);ao*=1.-.72*smoothstep(-.34,.02,z)*smoothstep(.62,.10,z);} // the shadow a turning page throws on the one it uncovers
  vec3 k=lit(c,n,P,ao)+c*f3.z*mix(.35,1.,ao);k=mix(k,(CU*.46*key.w+rim.rgb*.2+.03)*mix(.35,1.,f3.w)+CU*f3.z*.25,ed*f4.z);
  o=vec4(fogged(k,P),1.);}`;
 function pagesInit(){

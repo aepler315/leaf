@@ -98,7 +98,7 @@ function makeMap(A){
  if(N>0){tm[N]=A.end;
   // where a landmark may stand: the first beat of a bar, or any beat where the song itself steps
   const c=[];{const ok=new Float32Array(NB).fill(9);for(let k=0;k<NB;k++){if(A.pos[k]==0)ok[k]=0;else if(A.pos[k]==2)ok[k]=.22}for(const q of A.bounds)if(q.beat>=0&&q.score>.14)ok[q.beat]=Math.min(ok[q.beat],Math.max(0,.16-.3*q.score));for(let k=0;k<NB;k++)if(ok[k]<.2&&beats[k]>A.start+1&&beats[k]<A.end-1)c.push({t:beats[k],p:ok[k],f:F.at(beats[k])})}
-  const M=c.length,pay=(i,t0,t1)=>{const L=t1-t0,B=LM[i+1]-LM[i],r=B*BAR0/L;if(L<=.2||r>rhi*1.0001||r<rlo)return 1e9;const m0=Math.pow(base,STIFF[i]>1?.75:1.1),q=ln(r/m0),e=F.mean(t0,t1)-(WANT[i]+(F.total-.62)*.6);return STIFF[i]*q*q*(B+5)/116*3.6+e*e*(B+4)/116*9};
+  const M=c.length,pay=(i,t0,t1)=>{const L=t1-t0,B=LM[i+1]-LM[i],r=B*BAR0/L;if(L<=.2||r>rhi*1.0001||r<rlo)return 1e9;const m0=Math.pow(base,STIFF[i]>1?.75:1.1),q=ln(r/m0),e=F.mean(t0,t1)-(WANT[i]+(F.total-.62)*.6);const h=Math.max(0,r-1.4);return STIFF[i]*q*q*(B+5)/116*3.6+e*e*(B+4)/116*9+(i==1||i==4||i==8?12:4)*h*h*B/116};
   // best chain of landmarks from the start to the end
   let cur=null;const back=[];for(let i=1;i<N;i++){const nx=new Float64Array(M).fill(1e9),bk=new Int32Array(M).fill(-1),B=LM[i]-LM[i-1],near=B*BAR0/rhi*.999,far=B*BAR0/rlo*1.001;let j0=0;
    for(let k=0;k<M;k++){const own=c[k].p-pull(i,c[k].f);if(i==1){const v=pay(0,A.start,c[k].t);if(v<1e8)nx[k]=v+own;continue}while(j0<k&&c[k].t-c[j0].t>far)j0++;for(let j=j0;j<k&&c[k].t-c[j].t>=near;j++){if(cur[j]>1e8)continue;const v=cur[j]+pay(i-1,c[j].t,c[k].t);if(v<nx[k]){nx[k]=v;bk[k]=j}}if(nx[k]<1e8)nx[k]+=own}

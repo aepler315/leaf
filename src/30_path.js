@@ -122,9 +122,10 @@ const rawPose=b=>{let i=REG.length-1;while(i>0&&b<REG[i][0]-WID[i]/2)i--;let P=R
 // ----- sample, smooth, play back
 const HZ=120,TB0=-.5;let TBL=null,NS=0;
 const SMOOTH=curve([[-1,.16],[7.2,.16],[8,.10],[11,.12],[13,.10],[24,.30],[38,.22],[40,.13],[44,.20],[50,.26],[58,.42],[63,.16],[65,.14],[68,.16],[77,.26],[84,.34],[89,.26],[92,.30],[96,.34],[100,.40],[108,.34],[112,.18],[115,.10],[116,.14],[131,.16]]);
+// where the film runs fast the view turns over a wider window, so a glance stays a glance; the position keeps its line, it has things to miss
 function buildPath(){NS=Math.ceil((246+1.5)*HZ);const R=new Float64Array(NS*8),O=new Float64Array(NS*8);let last=null;
  for(let i=0;i<NS;i++){const s=rawPose((TB0+i/HZ-PH)/BAR);let q=s.q;if(last&&q[0]*last[0]+q[1]*last[1]+q[2]*last[2]+q[3]*last[3]<0)q=q.map(x=>-x);last=q;R.set([s.p[0],s.p[1],s.p[2],q[0],q[1],q[2],q[3],s.tn],i*8)}
- for(let i=0;i<NS;i++){const sg=SMOOTH((TB0+i/HZ-PH)/BAR)*HZ,K=Math.ceil(sg*2.6);let W=0;const a=[0,0,0,0,0,0,0,0],i8=i*8;for(let k=-K;k<=K;k++){const j=cl(i+k,0,NS-1)*8,w=Math.exp(-.5*k*k/(sg*sg));W+=w;for(let c=0;c<3;c++)a[c]+=w*(R[j+c]-R[i8+c]);for(let c=3;c<8;c++)a[c]+=w*R[j+c]}
-  for(let c=0;c<3;c++)O[i8+c]=R[i8+c]+a[c]/W;const l=Math.hypot(a[3],a[4],a[5],a[6])||1;for(let c=3;c<7;c++)O[i8+c]=a[c]/l;O[i8+7]=a[7]/W}TBL=O}
+ for(let i=0;i<NS;i++){const bi=(TB0+i/HZ-PH)/BAR,sg=SMOOTH(bi)*HZ,sq=sg*Math.max(1,speedAt(bi)),K=Math.ceil(sq*2.6);let W=0,Wq=0;const a=[0,0,0,0,0,0,0,0],i8=i*8;for(let k=-K;k<=K;k++){const j=cl(i+k,0,NS-1)*8,w=Math.exp(-.5*k*k/(sg*sg)),v=sq>sg?Math.exp(-.5*k*k/(sq*sq)):w;W+=w;Wq+=v;for(let c=0;c<3;c++)a[c]+=w*(R[j+c]-R[i8+c]);for(let c=3;c<8;c++)a[c]+=v*R[j+c]}
+  for(let c=0;c<3;c++)O[i8+c]=R[i8+c]+a[c]/W;const l=Math.hypot(a[3],a[4],a[5],a[6])||1;for(let c=3;c<7;c++)O[i8+c]=a[c]/l;O[i8+7]=a[7]/Wq}TBL=O}
 const camAt=(t,o)=>{const x=cl((filmT(t)-TB0)*HZ,1,NS-3),i=x|0,u=x-i,T=TBL,u2=u*u,u3=u2*u;const w0=-.5*u3+u2-.5*u,w1=1.5*u3-2.5*u2+1,w2=-1.5*u3+2*u2+.5*u,w3=.5*u3-.5*u2;
  for(let c=0;c<8;c++)o[c]=w0*T[(i-1)*8+c]+w1*T[i*8+c]+w2*T[(i+1)*8+c]+w3*T[(i+2)*8+c];const l=Math.hypot(o[3],o[4],o[5],o[6]);for(let c=3;c<7;c++)o[c]/=l;return o};

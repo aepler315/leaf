@@ -5,6 +5,7 @@ const BPM=127,PH=.05,BEAT=60/BPM,BAR=4*BEAT;                  // the film's own 
 let MAP=null,SONG=222.07,END=246,barOf,tOf,Q4,barAtQ,LOUD,HUSH; // LOUD(t) 0-1 slow loudness (.5 when unknown), HUSH(t) 0-1 near silence
 const filmT=t=>MAP?PH+barOf(t)*BAR:t;                         // the same moment on the film's own clock, in seconds at normal pace
 const gridClock=()=>{MAP=null;SONG=222.07;END=246;barOf=t=>(t-PH)/BAR;tOf=b=>PH+b*BAR;Q4=b=>b*4;barAtQ=q=>q/4;LOUD=()=>.5;HUSH=()=>0};gridClock();
+const speedAt=b=>MAP?.1*BAR/(tOf(b+.05)-tOf(b-.05)):1;         // how fast the film runs here: 1 is normal
 // lights lean a fifth up or down with the song's loudness, slowly
 const LEVEL=t=>1+.4*(LOUD(t)-.5);
 // a rate written for the film's own grid, in clicks per beat, as clicks per beat of this song: halved or doubled until there are about as many

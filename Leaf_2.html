@@ -1124,7 +1124,7 @@ function makeMap(A){
  if(N>0){tm[N]=A.end;
   // where a landmark may stand: the first beat of a bar, or any beat where the song itself steps
   const c=[];{const ok=new Float32Array(NB).fill(9);for(let k=0;k<NB;k++){if(A.pos[k]==0)ok[k]=0;else if(A.pos[k]==2)ok[k]=.22}for(const q of A.bounds)if(q.beat>=0&&q.score>.14)ok[q.beat]=Math.min(ok[q.beat],Math.max(0,.16-.3*q.score));for(let k=0;k<NB;k++)if(ok[k]<.2&&beats[k]>A.start+1&&beats[k]<A.end-1)c.push({t:beats[k],p:ok[k],f:F.at(beats[k])})}
-  const M=c.length,pay=(i,t0,t1)=>{const L=t1-t0,B=LM[i+1]-LM[i],r=B*BAR0/L;if(L<=.2||r>rhi*1.0001||r<rlo)return 1e9;const m0=Math.pow(base,STIFF[i]>1?.75:1.1),q=ln(r/m0),e=F.mean(t0,t1)-(WANT[i]+(F.total-.62)*.6);return STIFF[i]*q*q*(B+5)/116*3.6+e*e*(B+4)/116*9};
+  const M=c.length,pay=(i,t0,t1)=>{const L=t1-t0,B=LM[i+1]-LM[i],r=B*BAR0/L;if(L<=.2||r>rhi*1.0001||r<rlo)return 1e9;const m0=Math.pow(base,STIFF[i]>1?.75:1.1),q=ln(r/m0),e=F.mean(t0,t1)-(WANT[i]+(F.total-.62)*.6);const h=Math.max(0,r-1.4);return STIFF[i]*q*q*(B+5)/116*3.6+e*e*(B+4)/116*9+(i==1||i==4||i==8?12:4)*h*h*B/116};
   // best chain of landmarks from the start to the end
   let cur=null;const back=[];for(let i=1;i<N;i++){const nx=new Float64Array(M).fill(1e9),bk=new Int32Array(M).fill(-1),B=LM[i]-LM[i-1],near=B*BAR0/rhi*.999,far=B*BAR0/rlo*1.001;let j0=0;
    for(let k=0;k<M;k++){const own=c[k].p-pull(i,c[k].f);if(i==1){const v=pay(0,A.start,c[k].t);if(v<1e8)nx[k]=v+own;continue}while(j0<k&&c[k].t-c[j0].t>far)j0++;for(let j=j0;j<k&&c[k].t-c[j].t>=near;j++){if(cur[j]>1e8)continue;const v=cur[j]+pay(i-1,c[j].t,c[k].t);if(v<nx[k]){nx[k]=v;bk[k]=j}}if(nx[k]<1e8)nx[k]+=own}
@@ -1168,6 +1168,7 @@ const BPM=127,PH=.05,BEAT=60/BPM,BAR=4*BEAT;                  // the film's own 
 let MAP=null,SONG=222.07,END=246,barOf,tOf,Q4,barAtQ,LOUD,HUSH; // LOUD(t) 0-1 slow loudness (.5 when unknown), HUSH(t) 0-1 near silence
 const filmT=t=>MAP?PH+barOf(t)*BAR:t;                         // the same moment on the film's own clock, in seconds at normal pace
 const gridClock=()=>{MAP=null;SONG=222.07;END=246;barOf=t=>(t-PH)/BAR;tOf=b=>PH+b*BAR;Q4=b=>b*4;barAtQ=q=>q/4;LOUD=()=>.5;HUSH=()=>0};gridClock();
+const speedAt=b=>MAP?.1*BAR/(tOf(b+.05)-tOf(b-.05)):1;         // how fast the film runs here: 1 is normal
 // lights lean a fifth up or down with the song's loudness, slowly
 const LEVEL=t=>1+.4*(LOUD(t)-.5);
 // a rate written for the film's own grid, in clicks per beat, as clicks per beat of this song: halved or doubled until there are about as many
@@ -1236,7 +1237,7 @@ void main(){if(f4.w>0.&&h1(gl_FragCoord.xy*.71)<f4.w)discard;
  float ed=1.-min(smoothstep(.006+w.x*.4,.012+w.x*1.2,e.x),smoothstep(.006+w.y*.4,.012+w.y*1.2,e.y));ed*=clamp(.030/max(w.x,w.y),.22,1.);
  float nr=smoothstep(.0045,.0016,max(w.x,w.y));if(nr>0.&&L>-.5){vec2 h=mat2(.8,.6,-.6,.8)*q.xy*vec2(3.2,2.)/.0095;float lm=dot(c,vec3(.4,.4,.2)),r=.18+.52*sqrt(clamp(lm*1.3,0.,1.)),d=length(fract(h)-.5);c=mix(c,mix(c*.62,c*1.28+.012,smoothstep(r+.09,r-.09,d)),nr*.42);c*=1.+nr*(h1(floor(q.xy*vec2(1100.,700.)))-.5)*.10;}
  float ao=f3.w*mix(1.,mix(.22,1.,smoothstep(0.,.32,q.x)),gut);
- if(f4.w<0.)ao*=1.-.72*smoothstep(-.34,.02,q.x+f4.w)*smoothstep(.62,.10,q.x+f4.w); // the shadow a turning page throws on the one it uncovers
+ if(f4.w<0.){float z=q.x+(f4.w<-4.?f4.w+8.:f4.w);ao*=1.-.72*smoothstep(-.34,.02,z)*smoothstep(.62,.10,z);} // the shadow a turning page throws on the one it uncovers
  vec3 k=lit(c,n,P,ao)+c*f3.z*mix(.35,1.,ao);k=mix(k,(CU*.46*key.w+rim.rgb*.2+.03)*mix(.35,1.,f3.w)+CU*f3.z*.25,ed*f4.z);
  o=vec4(fogged(k,P),1.);}`;
 function pagesInit(){
@@ -1846,10 +1847,11 @@ const rawPose=b=>{let i=REG.length-1;while(i>0&&b<REG[i][0]-WID[i]/2)i--;let P=R
 // ----- sample, smooth, play back
 const HZ=120,TB0=-.5;let TBL=null,NS=0;
 const SMOOTH=curve([[-1,.16],[7.2,.16],[8,.10],[11,.12],[13,.10],[24,.30],[38,.22],[40,.13],[44,.20],[50,.26],[58,.42],[63,.16],[65,.14],[68,.16],[77,.26],[84,.34],[89,.26],[92,.30],[96,.34],[100,.40],[108,.34],[112,.18],[115,.10],[116,.14],[131,.16]]);
+// where the film runs fast the view turns over a wider window, so a glance stays a glance; the position keeps its line, it has things to miss
 function buildPath(){NS=Math.ceil((246+1.5)*HZ);const R=new Float64Array(NS*8),O=new Float64Array(NS*8);let last=null;
  for(let i=0;i<NS;i++){const s=rawPose((TB0+i/HZ-PH)/BAR);let q=s.q;if(last&&q[0]*last[0]+q[1]*last[1]+q[2]*last[2]+q[3]*last[3]<0)q=q.map(x=>-x);last=q;R.set([s.p[0],s.p[1],s.p[2],q[0],q[1],q[2],q[3],s.tn],i*8)}
- for(let i=0;i<NS;i++){const sg=SMOOTH((TB0+i/HZ-PH)/BAR)*HZ,K=Math.ceil(sg*2.6);let W=0;const a=[0,0,0,0,0,0,0,0],i8=i*8;for(let k=-K;k<=K;k++){const j=cl(i+k,0,NS-1)*8,w=Math.exp(-.5*k*k/(sg*sg));W+=w;for(let c=0;c<3;c++)a[c]+=w*(R[j+c]-R[i8+c]);for(let c=3;c<8;c++)a[c]+=w*R[j+c]}
-  for(let c=0;c<3;c++)O[i8+c]=R[i8+c]+a[c]/W;const l=Math.hypot(a[3],a[4],a[5],a[6])||1;for(let c=3;c<7;c++)O[i8+c]=a[c]/l;O[i8+7]=a[7]/W}TBL=O}
+ for(let i=0;i<NS;i++){const bi=(TB0+i/HZ-PH)/BAR,sg=SMOOTH(bi)*HZ,sq=sg*Math.max(1,speedAt(bi)),K=Math.ceil(sq*2.6);let W=0,Wq=0;const a=[0,0,0,0,0,0,0,0],i8=i*8;for(let k=-K;k<=K;k++){const j=cl(i+k,0,NS-1)*8,w=Math.exp(-.5*k*k/(sg*sg)),v=sq>sg?Math.exp(-.5*k*k/(sq*sq)):w;W+=w;Wq+=v;for(let c=0;c<3;c++)a[c]+=w*(R[j+c]-R[i8+c]);for(let c=3;c<8;c++)a[c]+=v*R[j+c]}
+  for(let c=0;c<3;c++)O[i8+c]=R[i8+c]+a[c]/W;const l=Math.hypot(a[3],a[4],a[5],a[6])||1;for(let c=3;c<7;c++)O[i8+c]=a[c]/l;O[i8+7]=a[7]/Wq}TBL=O}
 const camAt=(t,o)=>{const x=cl((filmT(t)-TB0)*HZ,1,NS-3),i=x|0,u=x-i,T=TBL,u2=u*u,u3=u2*u;const w0=-.5*u3+u2-.5*u,w1=1.5*u3-2.5*u2+1,w2=-1.5*u3+2*u2+.5*u,w3=.5*u3-.5*u2;
  for(let c=0;c<8;c++)o[c]=w0*T[(i-1)*8+c]+w1*T[i*8+c]+w2*T[(i+1)*8+c]+w3*T[(i+2)*8+c];const l=Math.hypot(o[3],o[4],o[5],o[6]);for(let c=3;c<7;c++)o[c]/=l;return o};
 
@@ -1881,11 +1883,11 @@ const HV=d=>add(add(mul(HX,d[0]),HY,d[1]),HZr,d[2]),HP=p=>add(HPIV,HV(sub(p,HPIV
 const headM=(o,k,org,sx=1)=>mBasis(o,mul(HX,k*sx),mul(HY,k),mul(HZr,k),sub(HP(org),E));
 // ----- the home book
 const LAY=[0,1,2,3,4,5,9,2,4,10,11,7,2,5,3,9,4,1,10,8,2,9,11,5,3,7,1,4,10,9,2,5,8,1,3,11,4,9,10,2,7,5,1,9,3,8,4,10];
-const finalTurn=b=>b<112?18:Math.max(0,click(MAP?Math.min(18,(Math.round(Q4(115.02))+.08-Q4(b))*gear(112,115,1)):(115.02-b)*4,.92));
+const finalTurn=b=>b<112?18:Math.max(0,click(MAP?Math.min(18,(Math.round(Q4(115.02))+.08-Q4(b))*Math.min(1,gear(112,115,1))):(115.02-b)*4,.92));
 function homeBook(b,from){const ex=MIR?mix(.30,.25,ss(113,114.6,b)):homeExp(b),T=MIR?finalTurn:homeTurn,t=T(b),t0=T(b-.03),C=homeC(),Y=dirw(HA);let shd=0;rollM.n=0;
- for(let k=from;k<HN_;k++){const ru=MIR?(b>113&&t>k&&t<k+1?t-k:-1):rollU(k,b);if(ru>=0){const Ar=homeA(-.5,ex),e=HD(0,Math.sin(Ar),Math.cos(Ar)),s0=mix(1,-ROLLW-.02,ru),F=mix(Math.PI*1.04,-2*Ar,ss(.45,1,ru));shd=-Math.max(.001,s0+ROLLW*.5);
+ for(let k=from;k<HN_;k++){const ru=MIR?(b>113&&t>k&&t<k+1?t-k:-1):rollU(k,b);if(ru>=0){const Ar=homeA(-.5,ex),e=HD(0,Math.sin(Ar),Math.cos(Ar)),s0=mix(1,-ROLLW-.02,ru),F=mix(Math.PI*1.04,-2*Ar,ss(.45,1,ru));shd=-Math.max(.001,s0+ROLLW*.5);if(MAP&&s0+ROLLW*.5<0)shd=-8-(s0+ROLLW*.5)*3; // on a slow song the shadow is seen leaving
    PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,F,MIR&&!k?12:LAY[k],LAY[(k*7+3)%48],MIR?mix(.75,.88,ss(114.6,115.7,b)):mix(.88,.42,ss(7.2,13,b)),1,10+s0,0,1,0,rollM);continue}
-  const A=homeA(t-k-.5,ex),A1=homeA(t0-k-.5,ex);let v=A-A1;if(Math.abs(v)>2)v=0;v/=tOf(b)-tOf(b-.03);const bend=cl(-v*.17,-1.25,1.25)+(k?Math.sin(k*2.4)*.07*ss(8,12,b):0),e=HD(0,Math.sin(A),Math.cos(A));
+  const A=homeA(t-k-.5,ex),A1=homeA(t0-k-.5,ex);let v=A-A1;if(Math.abs(v)>2)v=0;v/=tOf(b)-tOf(b-.03);const bend=cl(-v*.17,-1.25,1.25)+(k?Math.sin(k*2.4)*.07*ss(8,12,b)*(MAP?ss(0,1,Math.abs(k-t)):1):0),e=HD(0,Math.sin(A),Math.cos(A));
   const g=MIR?mix(mix(.75,.88,ss(114.6,115.7,b)),.35,ss(1,8,Math.abs(k-t))):mix(.88,.42,ss(7.2,13,b));PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,bend,MIR&&!k?12:LAY[k],k%5==0?-1:LAY[(k*7+3)%48],g,1,bend*.35,H(k)*.6*ss(8,10,b),1,shd);shd=0}}
 // meshing books round the viewer
 function nearBooks(b,R){const c=sub(EL,irisC(-1)),alt=c[2],r=Math.hypot(c[0],c[1]),ph=Math.atan2(c[1],c[0]);book0.n=book1.n=0;if(alt>R||alt<-20||r>RL+R||r<RP-R)return;const hx=HA[0]*R0,hy=HA[1]*R0,j0=Math.round(Math.log(r/R0)/Math.log(QJ)),nj=Math.ceil(R/3)+1;let gc=(ph-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);
