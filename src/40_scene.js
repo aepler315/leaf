@@ -1,15 +1,15 @@
 // ---------- what is where at bar b. Everything below is a function of the song's position and nothing else
 const bump=(b,c,w)=>Math.exp(-Math.pow((b-c)/w,2));
 const LIDO=curve([[0,1],[33.1,1],[34.0,.05],[34.4,.04],[35.4,1],[57.22,1],[57.5,.04],[57.62,.04],[58.05,1],[65.6,1],[65.92,.02],[66.24,.02],[66.66,1],[68,1],[69,0],[94.05,0],[95.6,.92],[96,1],[99.0,1],[99.25,.04],[99.35,.04],[99.85,1],[103,.95],[104,.55],[106.4,.55],[107.2,1],[120,1]]);
-const KEYS=curve([[6,0],[7.2,.20],[8.6,.45],[10,.72],[12,.95],[24,1.05],[33.3,1.05],[34,.8],[35.8,1.0],[40,1.1],[50,1.1],[53.5,1],[54.9,.95],[55.5,.70],[55.95,.38],[56.06,.05],[59.4,.05],[61,.75],[62.6,1.05],[66.6,1.0],[67.7,.06],[68.2,.10],[69.4,1.05],[84,1.05],[88,1.1],[91,1.0],[92.4,.42],[94.2,.40],[96,.75],[99,1.1],[104,1.1],[105.4,.62],[106.8,1.1],[110,1.0],[114.6,.95],[115.7,.20],[116,.20]]);
+const KEYS=curve([[6,0],[7.2,.20],[8.6,.45],[10,.72],[12,.95],[24,1.05],[33.3,1.05],[34,.8],[35.8,1.0],[40,1.1],[50,1.1],[53.5,1],[54.9,.95],[55.5,.70],[55.95,.38],[56.06,.05],[57.7,.05],[58.7,.42],[60.0,.80],[62.6,1.05],[66.6,1.0],[67.7,.06],[68.2,.10],[69.4,1.05],[84,1.05],[88,1.1],[91,1.0],[92.4,.42],[94.2,.40],[96,.75],[99,1.1],[104,1.1],[105.4,.62],[106.8,1.1],[110,1.0],[114.6,.95],[115.7,.20],[116,.20]]);
 // the voice in the song: phrases measured on the vocal track, 100.21-101.37, 103.25-103.92, then unbroken from 104.12
 const LIPS=curve([[100.12,0],[100.34,.62],[100.8,.40],[101.05,.50],[101.45,0],[103.2,0],[103.4,.40],[104.0,.15],[104.2,.60],[104.9,.25],[105.2,.55],[105.95,.12],[106.2,.50],[106.75,.12],[107.05,.42],[107.55,.14],[108.05,.60],[108.6,.35],[109.2,.5],[110,0]]);
 const GLNT=curve([[6,.7],[24,1],[52,1],[56,1.25],[60,1.25],[64,1.5],[68,1],[95,.9],[100,1.1],[107,1.25],[112,1],[116,.8]]);     // how brightly the home rooms burn
-const RIMS=curve([[6,.4],[12,1],[52,1],[55.95,.9],[56.06,.12],[59.5,.12],[61.5,1],[92.6,.5],[95,.7],[99,1.1],[114.6,1],[115.7,.45],[120,.45]]);
+const RIMS=curve([[6,.4],[12,1],[52,1],[55.95,.9],[56.06,.30],[57.7,.34],[58.9,1.2],[61.5,1],[92.6,.5],[95,.7],[99,1.1],[114.6,1],[115.7,.45],[120,.45]]);
 // fog density per unit, near pass and far pass; near plane when one pass covers everything
 const FOGN=lcurve([[6,.05],[8,.035],[12,.03],[16,.018],[20,.011],[24,.0058],[27.4,.0042],[30.5,.0065],[34,.0050],[37,.008],[40,.020],[43.4,.014],[45,.0036],[47,.0017],[49,.00075],[51,.00022],[53,4e-5],[56,1.2e-6],[60,1.6e-6],[62,2.4e-6],[62.4,3.2e-6],[63.1,4e-5],[63.6,.00045],[64.05,.0030],[65,.0085],[69,.0085],[76,.0070],[77.3,.0006],[78.4,.00010],[80,2.2e-5],[82,8e-6],[84,5e-6],[86.5,3e-6],[88.5,9e-6],[90,2.6e-5],[92,5e-5],[95,4.5e-5],[97,5e-6],[99,1.1e-6],[107.6,1.1e-6],[109.4,2.5e-6],[111,1.2e-4],[111.3,3.5e-4],[112.4,.0028],[113.3,.012],[115,.02]]);
 const FOGF=lcurve([[6,.00030],[24,.00026],[49,.00026],[62.4,3e-6],[77.3,3e-6],[111.2,9e-5],[116,2e-4]]);
-const NEARN=lcurve([[49,1.0],[50,3],[51,5],[52.5,14],[53.3,60],[54,200],[56,2500],[60,4000],[61.5,900],[62.4,150],[77.3,1.2],[78.4,14],[80,60],[84,110],[85.6,90],[87,400],[89,260],[90,160],[94,130],[96.5,500],[99,5000],[104,5000],[107.6,4000],[109,1200],[110.2,300],[111.3,30]]);
+const NEARN=lcurve([[49,1.0],[50,3],[51,5],[52.5,14],[53.3,60],[54,200],[56,2500],[59,3000],[60.4,2000],[61.4,700],[62.4,120],[77.3,1.2],[78.4,14],[80,60],[84,110],[85.6,90],[87,400],[89,260],[90,160],[94,130],[96.5,500],[99,5000],[104,5000],[107.6,4000],[109,1200],[110.2,300],[111.3,30]]);
 const EXPO=curve([[0,1],[6,1],[9,1.12],[12,1.22],[52,1.22],[56,1.15],[62,1.2],[90,1.2],[97,1.3],[107,1.3],[113,1.15],[115.6,1],[120,1]]);
 const PRNT=curve([[0,0],[3.8,0],[7,.30],[8.5,.6],[12,1],[113,1],[115.8,.7],[118.5,.18],[131,.18]]);       // how much the image itself is a print
 // the viewer's own page: height below the eye, near edge, tilt
@@ -92,15 +92,16 @@ const lapPg=(th,bend,f,k,cu)=>PG(sub(LB(0,1.9,0),E),LD(Math.cos(th),Math.sin(th)
 const HANDO=(ed,x,y,z,q)=>sub(ed,add(add(mul(x,q[0]*1000),y,q[1]*1000),z,q[2]*1000));
 function body(b,o){mBasis(M3,[1000,0,0],[0,1000,0],[0,0,1000],mul(E,-1));const P=hand.POSES;
  clothP.use().m4('M',M3).v4('sway',0,0,0,1).v4('look',.30,1.15,1,.5);garM.draw();
- if(o.head){clothP.v4('look',.55,1.1,.6,.7);ruffM.draw();headM(M5,1000,[0,0,0]);clothP.m4('M',M5).v4('look',.10,1.2,1,.5).v4('sway',b*.5,.7,34,130);hairM.draw();clothP.v4('look',.25,1.25,1,.6).v4('sway',0,0,0,1);haloM.draw()}
+ if(o.head||o.ruff){clothP.v4('look',.55,1.1,.6,.7);ruffM.draw()}
+ if(o.head){headM(M5,1000,[0,0,0]);clothP.m4('M',M5).v4('look',.10,1.2,1,.5).v4('sway',b*.5,.7,34,130);hairM.draw();clothP.v4('look',.25,1.25,1,.6).v4('sway',0,0,0,1);haloM.draw()}
  mBasis(M4,[1000,0,0],mul(LBY,1000),mul(LBZ,1000),sub(LBK,E));clothP.m4('M',M4).v4('look',1,1,.3,.7).v4('sway',0,0,0,1);lapM.draw();
  // its pages carry rooms too
  pageM.n=0;const th=lapTurn(b),v=(lapTurn(b+.04)-lapTurn(b-.04))/.08,k=th/Math.PI;lapPg(.52,-.95,b<104.5?1:0,1,0);lapPg(Math.PI-.52,.95,2,b>106.9?9:4,0);if(th>.01&&th<3.13)lapPg(mix(.54,Math.PI-.54,k),mix(-.95,.95,k)-cl(v*.42,-1.2,1.2),1,9,-.1);
  pageP.use().tex('prints',prints).f('mir',1).f('gut',1);pageM.draw();
  // right hand: five towers, then what lifts us
- if(!PP)PP=hand.pinchPoint(P.pinch);if(b<89.5||b>96.5){const h0=add(HAND0(),FU(HANDP(b))),lay=ss(90,97,b);if(lay)hand.mixPose(P.pinch,P.rest,lay,pose_);else hand.mixPose(P.towers,P.pinch,ss(84.15,85.15,b),pose_);
+ if(!PP)PP=hand.pinchPoint(P.pinch);if((b>77.6&&b<89.5)||b>96.5){const h0=add(HAND0(),FU(HANDP(b))),lay=ss(90,97,b);if(lay)hand.mixPose(P.pinch,P.rest,lay,pose_);else hand.mixPose(P.towers,P.pinch,ss(84.15,85.15,b),pose_);
   let x=HX_,y=HY_,z=HZ_;if(lay){y=nrm(mixv(HY_,[.55,-.18,.80],lay));z=nrm(mixv(HZ_,[.05,-1,-.12],lay));x=nrm(cross(y,z));z=cross(x,y)}const org=HANDO(h0,x,y,z,PP);
-  mBasis(M4,mul(x,1000),mul(y,1000),mul(z,1000),sub(org,E));hand.draw({M:M4,pose:pose_,tint:0,reveal:1,mirror:false});if(o.head){const e=mul(add(org,y,-13000),.001);sleeve([-44,-66,2],[Math.min(-60,e[0]-20),(e[1]-190)*.5,40],e)}}
+  mBasis(M4,mul(x,1000),mul(y,1000),mul(z,1000),sub(org,E));const kk=frame.key[3],dk=mix(mix(.34,1,ss(84.1,84.9,b)),1,ss(90,97,b));if(dk<1){frame.key[3]=kk*dk;frame.push()}hand.draw({M:M4,pose:pose_,tint:0,reveal:ss(77.8,79.8,b),mirror:false});if(dk<1){frame.key[3]=kk;frame.push()}if(o.head){const e=mul(add(org,y,-13000),.001);sleeve([-44,-66,2],[Math.min(-60,e[0]-20),(e[1]-190)*.5,40],e)}}
  // left hand: turns the page
  if(b>98.5){const g=ss(104.0,104.6,b)*(1-ss(106.9,107.6,b)),a=mix(.36,Math.PI-.36,k),ed=LB(Math.cos(a)*36.2,1.3+Math.sin(a)*33+4*(1-g),2-10*(1-g));ed[1]+=9000*ss(106.9,107.6,b);const y=nrm([mix(.10,-.42,k),-.66,.70]),x=nrm(cross(y,[-1,mix(-.35,.25,k),-.1])),z=cross(x,y);
   hand.mixPose(P.reach,P.turnpage,g,posL);const q=hand.pinchPoint(posL),org=HANDO(ed,x,y,z,[-q[0],q[1],q[2]]);mBasis(M4,mul(x,1000),mul(y,1000),mul(z,1000),sub(org,E));hand.draw({M:M4,pose:posL,tint:0,reveal:1,mirror:true});const e=mul(add(org,y,-13000),.001);sleeve([44,-66,2],[(96+e[0]+26)*.5,(e[1]-170)*.5,34],e)}
@@ -111,7 +112,7 @@ function headDraw(b,o){headM(M5,1000,[0,0,0]);const l=LIDO(b);face.draw({M:M5,fo
 const PLAY=[6,7,8,9,0],ROLR=[7,8,9.4,12],plate=s=>{let i=0;for(const p of PRESS)if(s>p)i++;return i};
 const roll_=(p,r,hl,ro,pr)=>{const D=rolM.data,o=rolM.n++*12;D[o]=p[0]-E[0];D[o+1]=p[1]-E[1];D[o+2]=p[2]-E[2];D[o+3]=r;D[o+4]=BZ[0];D[o+5]=BZ[1];D[o+6]=BZ[2];D[o+7]=hl;D[o+8]=ro;D[o+9]=pr;D[o+10]=0;D[o+11]=0},UP=[0,1,0];
 function press(b){const s0=BELTS(b);pageM.n=0;figs.begin();rolM.n=0;
- mBasis(M4,BX,UP,BZ,sub(LAP(),E));gndP.use().m4('M',M4).f('show',ss(62.5,63.05,b)*(1-ss(77.8,78.5,b)));gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gndM.draw();gl.disable(gl.BLEND);
+ mBasis(M4,BX,UP,BZ,sub(LAP(),E));gndP.use().m4('M',M4).v3('show',[ss(63.15,63.95,b)*(1-ss(77.8,78.5,b)),ss(62.45,63.2,b),mix(2.1,1,ss(63.6,65,b))]);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gndM.draw();gl.disable(gl.BLEND);
  if(b>64.6)for(let l=-4;l<=4;l++)for(let i=-14;i<78;i++){const s=s0+.35+i*2.35+(l?H(l*3)*.4:0);if(l==0&&i==0||s<-30||s>1400)continue;PG(sub(add(beltW(s),BZ,l*3.75-1.6),E),BZ,3.2,beltT(s),2.0,Math.sin(s*3.1+l)*.05,PLAY[plate(s)],-1,.16,1,0,0)}
  PRESS.forEach((s,i)=>{const p=beltW(s),r=ROLR[i];roll_(add(p,UP,r+.62),r,19,s0/(TAU*r),PLAY[i+1]);roll_(add(p,UP,-r-.4),r,19,-s0/(TAU*r),7);
   for(const sd of[-1,1]){const P=sub(add(add(p,BZ,sd*22.5),UP,-1.6),E),ax=sub(add(add(p,BZ,sd*20),UP,r+.6),E),cr=s0/r*.5+i,ha=add(add(ax,BX,Math.cos(cr)*1.6),UP,Math.sin(cr)*1.6),hb=add(add(ax,BX,-Math.cos(cr)*1.6),UP,-Math.sin(cr)*1.6),see=ss(26,12,Math.abs(s-s0-4)),hgt=r*1.25+3.4;
@@ -149,7 +150,7 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);E=[CAM[0],CAM[1],CAM[2]]
  const roomy=b<7.25||b>=115.9;if(roomy&&(b<5.6||b>118.3)){roomP(true);return}
  P(1,10,1e-6);skyDraw(b,tn,asp);
  if(b<49){P(30,3e5,FOGF(b),false);headDraw(b,{reveal:mix(.1,.45,o),o2:1});lidWall(-1,o);figs.begin();lashes(-1,o,1);figs.draw();P(.035,9000,FOGN(b));inner(b)}
- else if(b<59.8){const hk=mix(1,.02,ss(55.95,56.06,b)),ek=Math.max(K,.55*ss(55,55.9,b)*(1-ss(58.6,59.7,b)));P(NEARN(b),8e5,FOGN(b));if(b<52.4)inner(b);else{absKey(ek,1);irisFar(-1,b,1)}absKey(ek,1);irisFar(1,b,1);relight(hk,hk);headDraw(b,{reveal:0,o2:o});for(const s of[-1,1]){lidWall(s,o);figs.begin();lashes(s,o,s<0);figs.draw()}}
+ else if(b<61){const hk=mix(1,.02,ss(55.95,56.06,b)),hr=mix(1,1.9,ss(55.95,56.06,b)),ek=Math.max(K*(1-ss(58,59,b)*.5),.78*ss(55,55.9,b)*(1-ss(59.6,60.8,b)*.6));P(NEARN(b),8e5,FOGN(b));if(b<52.4)inner(b);else{absKey(ek,1);irisFar(-1,b,1)}absKey(ek,1);irisFar(1,b,1);if(b>57.5){relight(1,1);body(b,{ruff:1})}relight(mix(hk,.10,ss(58.2,59.4,b)),hr);headDraw(b,{reveal:0,o2:o});for(const s of[-1,1]){lidWall(s,o);figs.begin();lashes(s,o,s<0);figs.draw()}}
  else if(b<62.4){P(NEARN(b),9e5,FOGN(b));body(b,{})}
  else if(b<77.3){P(60,9e5,FOGF(b),false);if(b<69){headDraw(b,{reveal:.55});irisFar(-1,b,1);irisFar(1,b,1)}body(b,{rib:b>74,head:b<69});P(.045,7000,FOGN(b));press(b)}
  else if(b<111.3){P(NEARN(b),9e5,FOGN(b));const wh=b>84.6;if(b<78.6)press(b);body(b,{rib:b<90,head:wh});if(wh){headDraw(b,{lips:LIPS(b)});if(o>.01)for(const s of[-1,1]){if(MIR&&s>0&&b>110)inner(b);else irisFar(s,b,1);lidWall(s,o)}if(b>88){figs.begin();for(const s of[-1,1])lashes(s,o,0);figs.draw()}}}
