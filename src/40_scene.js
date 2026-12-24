@@ -110,7 +110,7 @@ function body(b,o){mBasis(M3,[1000,0,0],[0,1000,0],[0,0,1000],mul(E,-1));const P
  if(b>98.5){const g=ss(104.0,104.6,b)*(1-ss(106.9,107.6,b)),a=mix(.36,Math.PI-.36,k),ed=LB(Math.cos(a)*36.2,1.3+Math.sin(a)*33+4*(1-g),2-10*(1-g));ed[1]+=9000*ss(106.9,107.6,b);const y=nrm([mix(.10,-.42,k),-.66,.70]),x=nrm(cross(y,[-1,mix(-.35,.25,k),-.1])),z=cross(x,y);
   hand.mixPose(P.reach,P.turnpage,g,posL);const q=hand.pinchPoint(posL),org=HANDO(ed,x,y,z,[-q[0],q[1],q[2]]);mBasis(M4,mul(x,1000),mul(y,1000),mul(z,1000),sub(org,E));hand.draw({M:M4,pose:posL,tint:0,reveal:1,mirror:true});const e=mul(add(org,y,-13000),.001);sleeve([44,-66,2],[(96+e[0]+26)*.5,(e[1]-170)*.5,34],e)}
  // threads
- if(o.rib){mBasis(M4,BX,[0,1,0],BZ,sub(LAP(),E));ribP.use().m4('M',M4).f('run',BELTS(Math.min(b,86)));ribM.draw()}}
+ if(o.rib){mBasis(M4,BX,[0,1,0],BZ,sub(LAP(),E));ribP.use().tex('prints',prints).m4('M',M4).v4('tm',b,RIB.run(b),RIB.taut(b),RIB.fog(b)).v4a('lift',RIB.lift(b));ribM.draw()}}
 function headDraw(b,o){headM(M5,1000,[0,0,0]);const l=LIDO(b);face.draw({M:M5,foot:[E[0]*.001,E[1]*.001],open:[l,o.o2==null?l:o.o2],lips:o.lips||0,tint:1,reveal:o.reveal==null?1:o.reveal})}
 // ----- the press: pages on a belt, one roller for each thing you thought was yours
 const PLAY=[6,7,8,9,0],ROLR=[7,8,9.4,12],plate=s=>{let i=0;for(const p of PRESS)if(s>p)i++;return i};
