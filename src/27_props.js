@@ -7,7 +7,7 @@ const HALL=(()=>{
 const LC={T:null};
 let lcR=1;const lr=()=>{lcR=(lcR*16807)%2147483647;return lcR/2147483647},lrr=(a,b)=>a+(b-a)*lr();
 // ---- what holds from V, and nowhere else
-const HOLES=[{a:[-.150,-.100],b:[.780,.285],h:.200,k:.74},{a:[-.400,-.064],b:[-1.080,.235],h:.170,k:.76}]; // inner end, outer end, depth, where it is deepest
+const HOLES=[{a:[-.150,-.100],b:[.780,.285],h:.200,k:.74},{a:[-.400,-.064],b:[-1.080,.235],h:.158,k:.80}]; // inner end, outer end, depth, where it is deepest
 const CU0=-.27;                                                                     // everything runs toward here
 const lcMid=curve([[-2.4,.05],[-1.6,.22],[-1.080,.235],[-.400,-.064],[-.27,-.125],[-.150,-.100],[.780,.285],[1.10,.33],[2.4,.05]]);
 // the edges are roofs below and undersides above, of several lengths, none level with the next
@@ -77,7 +77,7 @@ function lcWheels(){LC.rooms=[];for(let i=0;i<900&&LC.rooms.length<15;i++){const
 // 4. nearer things that stand in front of the two places and have nothing to do with them, the roof, and columns that go all the way up to it
 const lcTower=(u,v,d,w,sw)=>{const y0=-d*1.35-30,y1=v*d,h=(y1-y0)/2,hw=w*d,t=-.75+lrr(-.2,.2),X=[Math.cos(t),0,-Math.sin(t)],Z=[Math.sin(t),0,Math.cos(t)],c=[u*d,y0+h,-d];if(!lcClear([c[0],Math.min(y1,0),c[2]],16+hw))return;
  lcPut(lcB.c,c,mul(X,hw),[0,h,0],mul(Z,hw),8,sw,h);for(const[k,g]of[[0,1.16],[1,.9],[2,.66]])lcBox([c[0],y1+hw*(.10+k*.22),c[2]],mul(X,hw*g),[0,hw*.11,0],mul(Z,hw*g),k==1?0:1,hw*.3)};
-function lcStand(){for(const[u,v,d,w,sw]of[[-.960,.260,128,.024,1.5],[.150,-.215,150,.034,1.9],[.545,.262,175,.014,1.3],[-.900,-.010,96,.030,1.2],[.385,-.190,88,.024,1.1],[-.290,-.215,140,.040,1.8],[-.56,-.27,82,.030,1.2],[-.02,-.33,108,.036,1.5],[.70,-.10,120,.034,1.6],[1.02,.10,130,.05,1.9]])lcTower(u,v,d,w,sw);
+function lcStand(){for(const[u,v,d,w,sw]of[[-.790,.150,128,.022,1.5],[.265,-.080,150,.026,1.9],[.545,.262,175,.014,1.3],[-.900,-.010,96,.030,1.2],[.385,-.190,88,.024,1.1],[-.290,-.215,140,.040,1.8],[-.56,-.27,82,.030,1.2],[-.02,-.33,108,.036,1.5],[.70,-.10,120,.034,1.6],[1.02,.10,130,.05,1.9]])lcTower(u,v,d,w,sw);
  for(let i=0;i<9;i++)lcBox([-30,ROOF+5,-24-i*39],[560,0,0],[0,4.5,0],[0,0,2.2],i%2?0:1,3);for(let i=0;i<15;i++)lcBox([-560+i*76,ROOF+11,-180],[2.2,0,0],[0,4,0],[0,0,168],i%2?1:0,3);
  for(const[x,z]of[[-190,-120],[-250,-230],[205,-140],[290,-250],[-330,-330],[395,-335]]){const h=(ROOF+500)/2;lcPut(lcB.c,[x,-500+h,z],[7,0,0],[0,h,0],[0,0,7],8,2.2,h);for(let k=0;k<5;k++)lcBox([x,ROOF-4-k*46,z],[8.6,0,0],[0,1.3,0],[0,0,8.6],1,1.4)}}
 // 6. great walls full of lit windows, each standing exactly along a line of sight from V: from V a hair, from anywhere else a building

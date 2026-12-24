@@ -19,8 +19,8 @@ const sight=({T,holes,low,up,vault})=>{
  const tone=(u,v)=>{const d=Math.max(0,-dark(u,v)),L=cl(.22+.78*Math.exp(-Math.pow(d/.24,1.4))),e=v>=(top(u)+botS(u))/2?T(u):botS(u),b=.5+.5*Math.cos((v-e*Math.exp(-Math.abs(v-e)/.3))*TAU/.07);return cl(L*(.35+.65*ss(.25,.75,b)))};
  const clear=(u,w)=>{let m=9;for(let k=-1;k<=1.01;k+=.125){const x=u+k*w;if(top(x)-bot(x)>.002)m=Math.min(m,bot(x)-.008)}return m};   // how high a thing w wide may stand there
  return{T,hem,clear,up,top,bot,botS,dark,tone,low,crown}};
-const C1=-.15,C2=.17;                                         // where the two places come nearest to each other: never the middle of the picture
-const S1=sight({T:u=>-.100+(u<C1?.46:.40)*sq(u-C1,.035),holes:[{a:C1-.075,b:-.86,h:.165,k:.74},{a:C1+.080,b:.80,h:.200,k:.70}],low:cuts(-2.4,1.5,.045,.075,.034,.7),vault:true});
+const C1=-.20,C2=.17;                                         // where the two places come nearest to each other: never the middle of the picture
+const S1=sight({T:u=>-.100+(u<C1?.46:.40)*sq(u-C1,.035),holes:[{a:C1-.075,b:-.88,h:.168,k:.78},{a:C1+.085,b:.80,h:.215,k:.68}],low:cuts(-2.4,1.5,.045,.075,.034,.7),vault:true});
 const S2=sight({T:u=>-.085+(u<C2?.40:.50)*sq(u-C2,.02),holes:[{a:C2-.085,b:-.74,h:.205,k:.70},{a:C2+.075,b:.86,h:.165,k:.76}],low:cuts(-1.5,2.3,.018,.036,.034,1.9),up:cuts(-1.5,2.3,.010,.011,.007,4.1)});
 // ---- building. L: lists of instances (cubes, wheels, bays, vaults, shafts), each piece marked with the structure it belongs to
 let L=null,gid=0,hue=-1;                                    // hue: one number for all pieces of one long thing, so its stripes run through
@@ -62,7 +62,7 @@ function stands(){const door=(u,v,w)=>Math.abs(u+.01)<.25+w&&v<-.20;
  S1.low.forEach((r,i)=>{gid++;const m=(r[0]+r[1])/2,h=(r[1]-r[0])/2,d=rr(275,470),w=h*d*.985,y=(S1.crown(r)-h*.9)*d-(S1.botS(m)-.01<=S1.T(m)-.02?0:rr(0,.02)*d);if(Math.abs(m)>1.1&&i%2)return;tower(m*d,-d-w,GROUND,y,w,0,w*.24,0);put('v',[m*d,y,-d-w],[w,0,0],[0,w*.9,0],[0,0,w*1.12],i%3==1?0:1,w*.22,2)});
  {const[X,Y,Z]=DOORB;gid++;box([X,(Y+22+GROUND)/2,Z-9],[33,0,0],[0,(Y+22-GROUND)/2,0],[0,0,7],8,3.2,(Y+22-GROUND)/2);box([X,Y+23.5,Z],[34.5,0,0],[0,1.4,0],[0,0,3],1,1.4);for(const e of[-1,1])tower(X+e*41,Z-7,GROUND,Y+26,8,0,2.2,1)}
  [[.105,330,.0075,.020,1],[.185,235,.009,.026,2],[.29,165,.011,.034,1],[.41,112,.013,.044,2],[.56,78,.014,.055,1]].forEach(([s,d,hw,r,n],k)=>{let u=-1.75+R()*.3;while(u<1.35){const l=rr(.42,.85),a=u,b=Math.min(1.45,u+l),D=d*rr(.82,1.2),y=rr(-.02,.02);u=b+rr(-.10,.09);const A=[a,under(a,s+y)],B=[b,under(b,s+y)];if(D<200&&(door(a,A[1],0)||door(b,B[1],0)||a<-.2&&b>.2))continue;const[p,q]=level(A,B,D);aqueduct(p,q,hw*D,r*D,n,R()<.45?1:0)}});
- for(const[u,v,d,w,c]of[[-.735,.190,200,.018,.0060],[.640,.225,232,.018,.0062],[-.43,-.150,150,.026,.0070],[.92,.02,128,.026,.0068],[.095,-.23,190,.024,.0060],[-.93,.20,120,.030,.0075],[1.06,.24,150,.030,.0075]]){gid++;tower(u*d,-d,GROUND,v*d,w*d,rr(-.7,.7),c*d*1.2,1+(d&1))}
+ for(const[u,v,d,w,c]of[[-.755,.195,200,.018,.0060],[.560,.225,232,.016,.0062],[.300,-.075,185,.022,.0060],[-.43,-.150,150,.026,.0070],[.92,.02,128,.026,.0068],[.095,-.23,190,.024,.0060],[-.93,.20,120,.030,.0075],[1.06,.24,150,.030,.0075]]){gid++;tower(u*d,-d,GROUND,v*d,w*d,rr(-.7,.7),c*d*1.2,1+(d&1))}
  for(const[u,v,d,r,y,k,w]of[[-.83,-.30,72,.105,.5,1,1.25],[-.44,-.36,104,.060,.2,0,1.5],[.62,-.33,92,.085,-.5,1,1.5],[.90,-.20,120,.060,-.3,0,1.25],[-1.12,.02,150,.07,.6,1,1.5],[.30,-.33,140,.045,-.2,0,1.25]])gear_(u,v,d,r,y,k,w);
  farTowers(-1.9,1.3,(u,w)=>Math.min(S1.clear(u,w),Math.abs(u)<1.25?Math.min(S1.T(u)+.02,.4):rr(.1,.6)))}
 // ---- V2: what is let down. A shaft ends at height v and hangs from the roof, which great arches and piers carry
@@ -93,7 +93,7 @@ const YAW=1.66,V2=[190,30,60],HB2=place(V2,[Math.cos(YAW),0,Math.sin(YAW)],[0,1,
 const WHEEL=[1250,350,-1124],WR=1600,PASS=[86.5,857,-1127];             // the great wheel, and where we go between two of its spokes
 const DOORB=[4.5,-118,-158];                                   // where the door out of the hall stands
 const out=(b,k)=>[b,DOORB[0]*(1-k),DOORB[1]*(1-Math.pow(k,1.5)),DOORB[2]*(1-k)];   // backwards from the door: level at first, then up
-const AWAY=[out(98.3,.205),out(98.7,.42),out(99.1,.65),out(99.45,.84),out(99.75,.955),[100,0,0,0],[101.4,.6,.2,.3],[101.9,8,2,4],[102.6,42,8,20],[103.4,92,20,48],[104.2,142,28,63],[104.9,176,30,64],[105.5,189,30,60.5],[105.95,...V2],[106.45,...V2],[106.95,190.3,30.4,59.4],[107.3,178,60,30],[107.7,118,240,-230],[108.1,86,575,-650],[108.55,...PASS]];
+const AWAY=[out(98.3,.205),out(98.7,.42),out(99.1,.65),out(99.45,.84),out(99.75,.955),[100,0,0,0],[101.4,.6,.2,.3],[101.9,8,2,4],[102.6,42,0,20],[103.4,92,-16,48],[104.2,142,-26,63],[104.9,176,-12,64],[105.5,189,26,60.5],[105.95,...V2],[106.45,...V2],[106.95,190.3,30.4,59.4],[107.3,178,60,30],[107.7,118,240,-230],[108.1,86,575,-650],[108.55,...PASS]];
 // which way we look, as an angle to the right of -z
 const TURN=curve([[101.5,0],[102.3,.16],[103.6,.86],[104.8,1.52],[105.5,YAW],[106.95,YAW],[107.35,1.30],[107.95,.10],[108.3,0]]);
 const wayPts=[];{const f=curve(AWAY,true);for(let b=98.3;b<=108.55;b+=.01)wayPts.push(f(b))}
@@ -101,7 +101,7 @@ const wayPts=[];{const f=curve(AWAY,true);for(let b=98.3;b<=108.55;b+=.01)wayPts
 const TW=900,TH=540,toneOf=S=>{const d=new Uint8Array(TW*TH*2);for(let j=0;j<TH;j++)for(let i=0;i<TW;i++){const u=((i+.5)/TW-.5)*3,v=((j+.5)/TH-.5)*1.8,k=(j*TW+i)*2;d[k]=255*S.tone(u,v);d[k+1]=255*cl(.5+S.dark(u,v)*2.5)}return d};
 let D=null,G=null,HZ=null;
 function build(seed,fns,F,S,extra){sd=seed;L={c:[],w:[],a:[],v:[],s:[],r:[],W:[]};gid=0;for(const f of fns)f();if(extra)extra();
- const way=wayPts.map(p=>F?inP(F,p):p),gone=new Set();for(const k in L)for(const r of L[k])if(r[3]<98&&!gone.has(r.g)&&r.g>=0&&way.some(q=>hits(r,q,7)))gone.add(r.g);
+ const way=wayPts.map(p=>F?inP(F,p):p),gone=new Set();for(const k in L)for(const r of L[k])if(r[3]<98&&!gone.has(r.g)&&r.g>=0&&way.some((q,i)=>hits(r,q,wayPts[i][1]>70?30:7)))gone.add(r.g);
  const o={t:toneOf(S)};for(const k in L)o[k]=flat16(L[k].filter(r=>!gone.has(r.g)).sort((a,b)=>a[0]*a[0]+a[1]*a[1]+a[2]*a[2]-b[0]*b[0]-b[1]*b[1]-b[2]*b[2]));o.gone=gone.size;return o}
 const vaultS=()=>{const S=solid(),N=20;for(let i=0;i<N;i++){const a=i/N*Math.PI,b=(i+1)/N*Math.PI,A=[Math.cos(a),Math.sin(a)],B=[Math.cos(b),Math.sin(b)],m=[Math.cos((a+b)/2),Math.sin((a+b)/2),0];S.quad([...A,1],[...B,1],[...B,-1],[...A,-1],m);for(const s of[-1,1])S.quad([0,0,s],[...A,s],[...B,s],[0,0,s],[0,0,s])}return S};
 const shaftS=()=>{const S=solid(),N=10;for(let i=0;i<N;i++){const a=(i-.5)/N*TAU,b=(i+.5)/N*TAU,A=[Math.sin(a),Math.cos(a)],B=[Math.sin(b),Math.cos(b)],m=[Math.sin((a+b)/2),0,Math.cos((a+b)/2)];S.quad([A[0],-1,A[1]],[B[0],-1,B[1]],[B[0],1,B[1]],[A[0],1,A[1]],m);S.quad([0,-1,0],[A[0],-1,A[1]],[B[0],-1,B[1]],[0,-1,0],[0,-1,0])}return S};
@@ -110,7 +110,7 @@ function init(){if(!D)D=[build(222,[slung,stands],null,S1,()=>{gid=-1;const c=Ma
  G=D.map(d=>({T:tex2D(TW,TH,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,d.t),m:Object.keys(m).filter(k=>d[k].length).map(k=>crowdOf(m[k],d[k])),r:d.r.length?crowdOf(m.c,d.r):null,W:d.W.length?crowdOf(m.w,d.W):null}));for(const g of G)HALL.reach(g,g.m,[-620,620,709],[0,0,-370],.66,400,2900);
  HZ=prog('arch haze',`uniform vec4 ray0,rayx,rayy;out vec3 d;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.;d=ray0.xyz+rayx.xyz*p.x+rayy.xyz*p.y;gl_Position=vec4(p,1.,1.);}`,
 `in vec3 d;out vec4 o;uniform sampler2D tone;uniform vec2 amt;void main(){vec3 v=normalize(d);float x=atan(v.x,-v.z)*5.5,w=fwidth(x),k=1.;if(v.z<0.){vec2 p=v.xy/-v.z;if(abs(p.x)<1.5&&abs(p.y)<.9)k=1.-amt.y*smoothstep(-.004,.0,(textureLod(tone,p/vec2(3.,1.8)+.5,0.).g-.5)*.4);}
- o=vec4(vec3(.40,.29,.20)*amt.x*(1.-.42*strp(x,w))*mix(1.,.45,smoothstep(.0,.9,v.y))*k,k);}`)}
+ o=vec4(vec3(.25,.165,.115)*amt.x*(1.-.30*strp(x,w))*mix(1.,.45,smoothstep(.0,.9,v.y))*k,k);}`)}
 // ---- one frame. EV: the eye in the city's coordinates; z: the lightning; dim: how light the place is without it; which: bit 1 the first half, 2 the second
 const ST=[0,1,0,0],near=e=>1-ss(12,42,len(e));
 function draw(k,e,q,z,dim,far){ST[0]=z;ST[1]=dim;ST[2]=near(e);HALL.skin(e,q,ST,G[k]);for(const m of G[k].m)m.draw();if(G[k].r)G[k].r.draw();if(far&&G[k].W)G[k].W.draw()}

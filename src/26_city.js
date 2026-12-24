@@ -11,8 +11,8 @@ const OVER=[[50.3,1150,92],[50.8,800,140],[51.3,500,96],[51.7,340,42]].map(([b,l
 const LA={UR:1.25,VR:.72,FW:500,FH:288};
 // ---------- the grain: floors that run across the whole picture, low in the middle and high at the sides, and part round two places where there is
 // nothing at all. MID is the line they follow; UP and LO are where they stop, above and below. The two are not alike.
-const HOLES=[{a:[-.200,-.070],b:[-.930,.205],h:.185,k:.86},{a:[.085,-.030],b:[.620,.195],h:.135,k:.74}];
-const MID=curve([[-1.5,.18],[-1.15,.225],[-.930,.205],[-.200,-.070],[-.055,-.100],[.085,-.030],[.620,.195],[.90,.23],[1.5,.10]]);
+const HOLES=[{a:[-.200,-.070],b:[-.930,.205],h:.195,k:.84},{a:[.085,-.040],b:[.690,.225],h:.165,k:.72}];
+const MID=curve([[-1.5,.18],[-1.15,.225],[-.930,.205],[-.200,-.070],[-.055,-.100],[.085,-.040],[.690,.225],[.95,.25],[1.5,.10]]);
 // the lower edge is a skyline: roofs of several widths, none level with the next
 const ROOFS=(()=>{const r=[];let u=-1.3;for(let i=0;u<1.3;i++){const w=.022+.050*H(i*2.31+.7);r.push([u,u+w,(H(i*4.7+.3)-.35)*.050,H(i*1.9)]);u+=w}return r})();
 const UP=u=>{for(const{a,b}of HOLES){const x=(u-a[0])/(b[0]-a[0]);if(x>0&&x<1)return mix(a[1],b[1],x)+.010*Math.sin(x*Math.PI)+(ROOFS.find(r=>u<r[1])[3]-.5)*.012*ss(0,.15,x)*ss(1,.85,x)}return MID(u)};
@@ -25,7 +25,7 @@ const FIELD=(u,v)=>{const g=(x,s)=>Math.exp(-x*x/(s*s)),up=UP(u),lo=LO(u),below=
  let d=9;for(const du of[-.05,-.035,-.02,-.01,0,.01,.02,.035,.05]){const U=u+du;if(in_)d=Math.min(d,Math.hypot(du,Math.max(0,Math.min(UP(U)-v,v-LO(U)))));else if(UP(U)-LO(U)>.004)d=Math.min(d,Math.hypot(du,Math.max(0,v-UP(U),LO(U)-v)))}
  const w=in_||below?v-LO0(u)*(.35+.65*Math.exp(-o/.30)):v-up*Math.exp(-o/.42),P=.056+.020*cl(o*2),near=Math.exp(-Math.pow(Math.min(in_?0:d,9)/.27,1.5));
  let L=.24+.34*g(u+.22,.80)*g(v+.10,.50)+.40*near-.22*ss(.45,1.0,u);L=cl(L);
- const b=.5+.5*Math.cos((w/P+.12)*TAU),k=.24+.60*L,s=ss(1-k-.2,1-k+.2,b);return[cl(mix(.40+.20*L,mix(.05,.44+.56*L,s),.42+.58*near)),in_?d:-d]};
+ const b=.5+.5*Math.cos((w/P+.12)*TAU),k=.24+.60*L,s=ss(1-k-.2,1-k+.2,b);return[cl(mix(.40+.20*L,mix(.05,.44+.56*L,s),.16+.84*near)),in_?d:-d]};
 const LA_VS=`layout(location=0) in vec3 g;layout(location=1) in vec3 n;layout(location=2) in vec4 i0;layout(location=3) in vec4 i1;layout(location=4) in vec4 i2;layout(location=5) in vec4 i3;
 uniform vec3 E;uniform float rot;out vec3 W;out vec3 P;flat out vec3 aU;flat out vec3 aV;flat out vec2 dim;out vec2 st;out vec3 N;flat out vec4 f;out vec3 l;flat out vec3 hub;flat out vec3 hx;flat out vec3 hy;
 void main(){vec3 G=g,M=n;f=vec4(i0.w,i1.w,i2.w,i3.w);l=g;hub=i0.xyz;hx=i1.xyz;hy=i2.xyz;
@@ -143,11 +143,11 @@ const LA_build=()=>{let sd=7;const R=()=>{sd=(sd*1664525+1013904223)>>>0;return 
  deal(26,950,1500,.09,.14,.18,.62,.0085,.011);deal(17,420,820,.09,.15,-.02,.60,.0085,.012,.2);deal(12,160,340,.08,.16,-.30,.62,.010,.014,-.2);deal(9,52,120,.07,.14,-.42,.50,.012,.017,.3);
  for(const[u,d,w,top,yw,cc,sty]of[[.31,92,.085,.035,.5,.0125,1],[.47,205,.10,.095,-.4,.011,0],[.60,118,.075,.015,.6,.013,3],[.39,430,.10,.40,.3,.010,2],[.56,640,.12,.45,-.5,.009,1],
   [-.47,78,.075,.045,-.55,.0135,2],[-.33,310,.11,.10,.45,.0105,1],[-.22,150,.07,.16,-.3,.012,0],[-.55,520,.11,.42,.5,.0095,3],[-.36,860,.13,.50,-.2,.009,0]])tower(u*d,-d,w*d/2,w*d*.4,Math.min(top,cap(u,w/2,d))*d,-Math.max(260,d),Math.atan2(-u,1)*.8+yw,d*cc,sty);
- for(const[u,d,w,top,yw,cc,sty]of[[-.700,205,.040,.265,.5,.010,1],[-.430,238,.022,.105,-.4,.008,0],[.092,175,.082,-.075,.7,.012,2],[.395,215,.032,.175,.6,.009,2],[.49,180,.018,.09,-.3,.008,1]])tower(u*d,-d,w*d/2,w*d*.45,top*d,-d,Math.atan2(-u,1)*.8+yw,d*cc,sty);
+ for(const[u,d,w,top,yw,cc,sty]of[[-.700,205,.040,.265,.5,.010,1],[.092,175,.082,-.075,.7,.012,2],[.455,215,.026,.185,.6,.009,2],[.60,180,.018,.09,-.3,.008,1]])tower(u*d,-d,w*d/2,w*d*.45,top*d,-d,Math.atan2(-u,1)*.8+yw,d*cc,sty);
  viaduct(-70,-34,-190,.5,9,14,2,.16);viaduct(150,40,-420,-.35,11,24,2,.15);viaduct(-260,-60,-640,.15,12,34,3,.12);viaduct(30,-31,-92,-.7,7,6,2,.18);
  stairs(...uvAt(-.80,.30,70),.4,4.5,7);stairs(...uvAt(.62,.42,230),-.5,15,7);stairs(...uvAt(-.15,-.22,130),.8,8,5);stairs(...uvAt(.12,.60,560),.2,34,6);
  gantry(...uvAt(-.62,.36,300),.35,170,-400);gantry(...uvAt(.80,.27,270),2.75,140,-400);gantry(...uvAt(-.05,.47,760),-.2,330,-900);
- for(const[u,v,d,r,q]of[[-.93,-.28,64,8,1],[.72,-.40,85,11,-.7],[-.52,-.44,150,17,.5],[.33,-.47,48,5.5,-1],[.95,.42,260,34,.4],[-.98,.46,420,60,-.3],[.05,.50,330,24,.6]]){const p=uvAt(u,v,d);cog(p,add(mul(p,-1),[rr(-.5,.5)*d,rr(-.1,.1)*d,0]),r,R()*6,q);cog(add(p,[r*1.55,r*.62,-r*.5]),add(mul(p,-1),[rr(-.4,.4)*d,0,0]),r*.62,R()*6,-q*1.6)}
+ for(const[u,v,d,r,q]of[[-.93,-.28,64,8,1],[.72,-.40,85,11,-.7],[-.52,-.44,150,17,.5],[.52,-.60,48,5.5,-1],[.95,.42,260,34,.4],[-.98,.46,420,60,-.3],[.05,.50,330,24,.6]]){const p=uvAt(u,v,d);cog(p,add(mul(p,-1),[rr(-.5,.5)*d,rr(-.1,.1)*d,0]),r,R()*6,q);cog(add(p,[r*1.55,r*.62,-r*.5]),add(mul(p,-1),[rr(-.4,.4)*d,0,0]),r*.62,R()*6,-q*1.6)}
 {const p=uvAt(-.66,.30,120);cog(p,add(mul(p,-1),[-10,4,0]),9.4,.2,.6)}
  cable(uvAt(-1.2,.44,75),uvAt(.30,.60,380),22,.16,5);cable(uvAt(1.25,.80,240),uvAt(.1,.52,620),30,.30,4);cable(uvAt(-1.25,-.1,110),uvAt(-.2,.2,900),40,.3,4);
  // the rest of the city: everything V does not see
@@ -161,10 +161,11 @@ const LA_build=()=>{let sd=7;const R=()=>{sd=(sd*1664525+1013904223)>>>0;return 
  const way=[],gone=new Set(),all=[B,A,C,Q],mid=inP(CITYF,irisC(-1));for(let b=50.3;b<52.1;b+=.01)way.push(CITYIN(b));for(let y=8;y>FLOOR;y-=2)way.push([DOWN[0],y,DOWN[2]]);
  for(const L of all)for(const r of L)if(!gone.has(r.g)&&(Math.hypot(r[0]-mid[0],r[2]-mid[2])<2330+Math.hypot(r[4],r[6],r[12],r[14])||way.some(q=>hits(r,q,9))))gone.add(r.g);
  const keep=L=>pack(L.filter(r=>!gone.has(r.g)));return[keep(B),keep(A),keep(C),keep(Q)]};
+// (beside the first city a few stand further out, so that it does not end in one straight edge)
 // ----- what stands round the rest of the plain: far towers and great wheels, seen only as a skyline. Coordinates of the plain, y out of it
 const skyline=()=>{const B=[],C=[],put=(L,p,x,y,z,k,c,s,st)=>L.push([...p,k,...x,c,...y,s,...z,st]),dirC=inP(PLAINF,CITYF.o),ac=Math.atan2(dirC[2],dirC[0]);
- for(let i=0;i<330;i++){const a=i/330*TAU+H(i*1.3)*.02,h0=H(i*2.7),far=2560+h0*h0*2600;let da=a-ac;da-=TAU*Math.floor(da/TAU+.5);if(Math.abs(da)<.42)continue;const x=[-Math.sin(a),0,Math.cos(a)],z=[Math.cos(a),0,Math.sin(a)],w=far*(.012+.026*H(i*3.1)),top=far*(.03+.17*Math.pow(H(i*4.9),2.2)),c=far*.0045,p=[z[0]*far,(top-900)/2,z[2]*far];
-  put(B,p,mul(x,w),[0,(top+900)/2,0],mul(z,w*.7),0,c,H(i*5.3),i%4);put(B,[p[0],top+c,p[2]],mul(x,w*1.1),[0,c,0],mul(z,w*.8),1,c*2,H(i*6.1),0);if(i%3==0)put(B,[p[0],top+w,p[2]],mul(x,w*.55),[0,w,0],mul(z,w*.4),0,c,H(i*7.7),i%3)}
+ for(let i=0;i<330;i++){const a=i/330*TAU+H(i*1.3)*.02,h0=H(i*2.7);let far=2560+h0*h0*2600,da=a-ac,g=900;da-=TAU*Math.floor(da/TAU+.5);if(Math.abs(da)<.42){if(da<.10||i%2)continue;far=4700+h0*1500;g=3600}const x=[-Math.sin(a),0,Math.cos(a)],z=[Math.cos(a),0,Math.sin(a)],w=far*(.012+.026*H(i*3.1)),top=far*(.03+.17*Math.pow(H(i*4.9),2.2)),c=far*.0045,p=[z[0]*far,(top-g)/2,z[2]*far];
+  put(B,p,mul(x,w),[0,(top+g)/2,0],mul(z,w*.7),0,c,H(i*5.3),i%4);put(B,[p[0],top+c,p[2]],mul(x,w*1.1),[0,c,0],mul(z,w*.8),1,c*2,H(i*6.1),0);if(i%3==0)put(B,[p[0],top+w,p[2]],mul(x,w*.55),[0,w,0],mul(z,w*.4),0,c,H(i*7.7),i%3)}
  for(let i=0;i<26;i++){const a=(i+.5*H(i*3.3))/26*TAU,far=2480+900*H(i*1.9),r=far*(.035+.075*H(i*2.3)),z=[Math.cos(a),0,Math.sin(a)],x=[-z[2],0,z[0]];let da=a-ac;da-=TAU*Math.floor(da/TAU+.5);if(Math.abs(da)<.42)continue;put(C,[z[0]*far,r*(.25+.7*H(i*4.1)),z[2]*far],mul(x,r),[0,r,0],mul(z,r*.7),4,r*.1,H(i*5.9),i%2?-1:1)}
  return[flat16(B),flat16(C)]};
 // ----- what stands on the second plain itself: the town in its hub, and great wheels lying flat over the paving on posts, turning against each other.
