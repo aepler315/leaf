@@ -837,6 +837,14 @@ const steps=b=>{const q=Q4(b);let i=SEG.length-1;while(i>0&&q<SEG[i][0])i--;cons
  const f=Math.floor(x);return f>=n?base+n:base+f+sss(0,.72*Math.min(1,len*r-f),x-f)};
 // lay the film over a song (a map from 19_song), or null for the film's own grid. Costs one rebuild of the camera path, nothing on the GPU
 function setSong(m){if(!m)gridClock();else{const f=mapFns(m);MAP=m;SONG=m.dur;END=m.END;barOf=f.barOf;tOf=f.tOf;Q4=f.q4;barAtQ=f.barAt;LOUD=f.loud;HUSH=f.hush}setRates();setTurns();if(TBL)buildPath()}
+// ---------- lightning: how the Lady is seen. STRIKES: the film bars it falls on. In real seconds: one rise, no flicker, a slow fade, and never two within
+// GAP seconds on any song (a strike that would come too soon does not happen). Calm: a slow swell instead, over the same moment
+const STRIKES=[56],GAP=2.4;
+const bolt=x=>CALM?ss(-.6,.6,x)*Math.pow(1-ss(.6,4,x),1.5):ss(0,.12,x)*Math.pow(1-ss(.12,2.3,x),1.7);
+const strikeOn=b=>{let last=-99;for(const s of STRIKES){const q=tOf(s),ok=q-last>=GAP+(CALM?2.6:0);if(s==b)return ok;if(ok)last=q}return false};
+const strike=t=>{let v=0;for(const s of STRIKES){const x=t-tOf(s);if(x>-1&&x<5&&strikeOn(s))v=Math.max(v,bolt(x))}return v};
+// what a strike at bar b leaves behind: before it the place gives little away; afterwards the lights it woke stay on, lower
+const struck=(t,b)=>{const x=t-tOf(b);return mix(.12,mix(1,.78,ss(.3,2.4,x)),CALM?ss(-.6,.6,x):ss(0,.12,x))};
 // ---------- GLSL: stacked paper at any distance. s = coordinate across the sheets in world units, w = its pixel footprint.
 // Line spacing stays between about 7 and 14 pixels by crossfading octaves, so there is always fine structure and never moire.
 // returns x: sheet-edge line 0..1, y: tone of this sheet 0..1, z: tone of the bundle it belongs to
@@ -1251,7 +1259,8 @@ function sheetInit(){
 
 // ---------- the first sighting (bars 49-68): a lamp-lit city at night. Own coordinates: V, the one place where she comes together, is the origin,
 // y up; the picture plane there is u=x/-z, v=y/-z. Every window, tile, step and cog sector asks once, for its own centre, how bright it should be:
-// if V can see it, the answer is one point of FIELD; otherwise it is an ordinary window with an ordinary habit. Nothing else in the city knows about her.
+// if V can see it, the answer is one point of FIELD; otherwise it is an ordinary window with an ordinary habit. Two places far off take no light
+// whatever: she is those, and what stops round them. The lightning at bar 56 shows it (STRIKES in 20_world). Nothing else in the city knows about her.
 const CITY=(()=>{
 const FLOOR=-620;                                             // where its towers stand: the press floor of 23_fabric
 // ----- the way through it. s runs through V at 0, slowest there; [bar, s]
@@ -1259,16 +1268,23 @@ const WAY=curve([[52.1,-4],[53,-2.6],[54,-1.5],[55,-.6],[55.8,0],[57.4,.10],[58.
 // before that, over the roofs from the rim of the plain: [bar, how far back along the line of flight, height]. The first point is in 29_where
 const OVER=[[50.3,1150,92],[50.8,800,140],[51.3,500,96],[51.7,340,42]].map(([b,l,y])=>[b,-.787*l,y,.617*l]);
 const LA={UR:1.25,VR:.72,FW:500,FH:288};
-// ---------- the grain: stripes of lit floors that run across the whole picture and part round two places where nothing is lit
-const FIELD=(u,v)=>{const g=(x,s)=>Math.exp(-x*x/(s*s)),T=-.17,c=Math.cos(T),s=Math.sin(T),x=(u+.01)*c+(v-.06)*s,y=-(u+.01)*s+(v-.06)*c;
- // the grain: arches above, a slower sag below, falling away faster to the right
- const yy=y+(y<0?.06:.22)*x*x+(x>0?.24:.12)*x*x*x*x,P=.088;
- let L=.66*g(x+.16,.85)*g(y+.08,.50)*(1-.34*ss(.45,1.0,x))+.10,ps=yy+.004,ring=0,rr=9,hol=0;
- for(const[cx,cy,w,h,k]of[[-.385,.0,.225,.092,1],[.375,.0,.195,.086,1]]){const X=(x-cx)/w,Y=(yy-cy)/h,r=Math.hypot(X,Y);
-  ps*=r>1?1-1/(r*r):0;if(r<=1){ring=1;rr=(1-r)*h}
-  hol+=k*(.8*Math.exp(-Math.pow(Math.abs(X)/1.3,3)-Math.pow(Math.abs(Y-1.0)/1.5,3))+1.4*ss(1.15,.5,r));L+=.34*k*Math.exp(-X*X/1.8-Math.pow((Y+1.7)/.9,2))}
- L=cl(L-.5*hol);const w1=g(x+.366,.024)*g(yy-.036,.020)+g(x-.394,.021)*g(yy-.018,.020),b=.5+.5*Math.cos((ring?rr:ps)/P*TAU),d=.16+.74*L;
- return cl(mix(.04,.34+.66*L,ss(1-d-.2,1-d+.2,b))*ss(.0,.22,L+.03)+1.0*w1)};
+// ---------- the grain: floors that run across the whole picture, low in the middle and high at the sides, and part round two places where there is
+// nothing at all. MID is the line they follow; UP and LO are where they stop, above and below. The two are not alike.
+const HOLES=[{a:[-.200,-.070],b:[-.930,.205],h:.185,k:.86},{a:[.085,-.030],b:[.620,.195],h:.135,k:.74}];
+const MID=curve([[-1.5,.18],[-1.15,.225],[-.930,.205],[-.200,-.070],[-.055,-.100],[.085,-.030],[.620,.195],[.90,.23],[1.5,.10]]);
+// the lower edge is a skyline: roofs of several widths, none level with the next
+const ROOFS=(()=>{const r=[];let u=-1.3;for(let i=0;u<1.3;i++){const w=.022+.050*H(i*2.31+.7);r.push([u,u+w,(H(i*4.7+.3)-.35)*.050,H(i*1.9)]);u+=w}return r})();
+const UP=u=>{for(const{a,b}of HOLES){const x=(u-a[0])/(b[0]-a[0]);if(x>0&&x<1)return mix(a[1],b[1],x)+.010*Math.sin(x*Math.PI)+(ROOFS.find(r=>u<r[1])[3]-.5)*.026*ss(0,.15,x)*ss(1,.85,x)}return MID(u)};
+const LO=u=>{for(const{a,b,h,k}of HOLES){const x=(u-a[0])/(b[0]-a[0]);if(x>0&&x<1){const q=ROOFS.find(r=>u<r[1]),y=(q[0]+q[1])/2,X=cl((y-a[0])/(b[0]-a[0]),.02,.98),m=mix(a[1],b[1],X)-h*Math.pow(Math.sin(Math.pow(X,k)*Math.PI),.8)+q[2];return Math.min(mix(a[1],b[1],x)+.010*Math.sin(x*Math.PI),m)}}return MID(u)};
+const LO0=u=>{for(const{a,b,h,k}of HOLES){const x=(u-a[0])/(b[0]-a[0]);if(x>0&&x<1)return mix(a[1],b[1],x)-h*Math.pow(Math.sin(Math.pow(x,k)*Math.PI),.8)}return MID(u)}; // the same without roofs, for the floors to follow
+// what stands nearer than this is in front of the holes and is cut down to their lower edge
+const NEAR=250;
+// returns [how light the floor is here, how far inside a hole (outside: negative)]
+const FIELD=(u,v)=>{const g=(x,s)=>Math.exp(-x*x/(s*s)),up=UP(u),lo=LO(u),below=v<(up+lo)/2,e=below?lo:up,o=Math.abs(v-e),in_=v<up&&v>lo;
+ let d=9;for(const du of[-.05,-.035,-.02,-.01,0,.01,.02,.035,.05]){const U=u+du;if(in_)d=Math.min(d,Math.hypot(du,Math.max(0,Math.min(UP(U)-v,v-LO(U)))));else if(UP(U)-LO(U)>.004)d=Math.min(d,Math.hypot(du,Math.max(0,v-UP(U),LO(U)-v)))}
+ const w=in_||below?v-LO0(u)*(.35+.65*Math.exp(-o/.30)):v-up*Math.exp(-o/.42),P=.056+.020*cl(o*2),near=Math.exp(-Math.pow(Math.min(in_?0:d,9)/.27,1.5));
+ let L=.24+.34*g(u+.22,.80)*g(v+.10,.50)+.40*near-.22*ss(.45,1.0,u);L=cl(L);
+ const b=.5+.5*Math.cos((w/P+.12)*TAU),k=.24+.60*L,s=ss(1-k-.2,1-k+.2,b);return[cl(mix(.40+.20*L,mix(.05,.44+.56*L,s),.42+.58*near)),in_?d:-d]};
 const LA_VS=`layout(location=0) in vec3 g;layout(location=1) in vec3 n;layout(location=2) in vec4 i0;layout(location=3) in vec4 i1;layout(location=4) in vec4 i2;layout(location=5) in vec4 i3;
 uniform vec3 E;uniform float rot;out vec3 W;out vec3 P;flat out vec3 aU;flat out vec3 aV;flat out vec2 dim;out vec2 st;out vec3 N;flat out vec4 f;out vec3 l;flat out vec3 hub;flat out vec3 hx;flat out vec3 hy;
 void main(){vec3 G=g,M=n;f=vec4(i0.w,i1.w,i2.w,i3.w);l=g;hub=i0.xyz;hx=i1.xyz;hy=i2.xyz;
@@ -1278,25 +1294,31 @@ void main(){vec3 G=g,M=n;f=vec4(i0.w,i1.w,i2.w,i3.w);l=g;hub=i0.xyz;hx=i1.xyz;hy
  gl_Position=PV*vec4(P,1.);}`;
 // kinds: 0 windows, 1 painted bands along the longer side, 2 plain dark, 3 tiles, 4 cog. f = kind, cell size, seed, style
 const LA_FS=`in vec3 W;in vec3 P;flat in vec3 aU;flat in vec3 aV;flat in vec2 dim;in vec2 st;in vec3 N;flat in vec4 f;in vec3 l;flat in vec3 hub;flat in vec3 hx;flat in vec3 hy;out vec4 o;
-uniform sampler2D field;uniform sampler2D seen;uniform vec3 E;uniform float shut;
+uniform sampler2D field;uniform sampler2D seen;uniform sampler2D shade;uniform mat4 LPV;uniform vec3 LE;uniform vec3 E;uniform vec2 strike; // strike: the lightning now; how much of the grain is lit
 float hh(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
-float own;float tone(vec3 c,vec3 n,vec2 id){own=1.;float a=hh(vec3(id+3.,f.z*917.)),b=hh(vec3(id*1.7+9.,f.z*313.+5.)),z=hh(vec3(floor(id/vec2(3.,4.))+2.,f.z*77.));
- // a house has a habit: it wears stripes of lit windows, level, upright or raked, in its own measure, and here and there a lamp
- float fb=fract(f.z*7.3),k3=fract(f.z*13.7),pr=5.+floor(fract(f.z*23.1)*5.),mt=(k3<.50?id.y:k3<.72?id.x:k3<.86?id.x+id.y:id.y-id.x)+floor(f.z*60.);
- float lv=.13+.85*fb*fb,du=.22+.42*fract(f.z*31.3),qq=fract(mt/pr),r=mix(.05,(.30+.62*lv)*(.72+.4*z),step(qq,du))*(.80+.35*a);if(fb<.22)r=mix(.05+.08*a,.40+.15*a,step(qq,.19));if(b>.990-.03*z)r=.62+.38*a;
- if(n.y<-.5)return .10;float d=-c.z;if(d<2.||dot(n,c)>0.)return r;
+float own=1.,T=.30,hole=0.,edge=0.;
+// is this point of the far city, seen from V, inside one of the two holes
+void holes(vec3 c,float w){float d=-c.z;if(d<250.||w<=0.)return;vec2 p=c.xy/d;if(abs(p.x)>1.25||abs(p.y)>.72)return;float g=(textureLod(field,p/vec2(2.5,1.44)+.5,0.).g-.5)*.4;hole=step(0.,g)*w;edge=smoothstep(-.09,-.01,g)*w;}
+float tone_(vec3 c,vec3 n,vec2 id){float a=hh(vec3(id+3.,f.z*917.)),b=hh(vec3(id*1.7+9.,f.z*313.+5.)),z=hh(vec3(floor(id/vec2(3.,4.))+2.,f.z*77.));
+ // a house has a habit: most are dark with a few lit windows, some wear stripes of lit windows, level, upright or raked, in their own measure
+ float fb=fract(f.z*7.3),k3=fract(f.z*13.7),pr=5.+floor(fract(f.z*23.1)*5.),mt=(k3<.60?id.y:k3<.84?id.x:k3<.92?id.x+id.y:id.y-id.x)+floor(f.z*60.);
+ float lv=.10+.70*fb*fb,du=.20+.36*fract(f.z*31.3),qq=fract(mt/pr),r=mix(.05,(.28+.55*lv)*(.72+.4*z),step(qq,du))*(.84+.28*a);if(fb<.50)r=mix(.05+.05*a,.34+.12*a,step(qq,.13)*step(.35,z));if(b>.992-.02*z)r=.60+.36*a;
+ if(f.x>.5)r=(f.x<1.5?.24:.17)+.16*fb+.05*a; // stone and copper have one colour each
+ holes(c,1.-smoothstep(34.,92.,length(E)));if(n.y<-.5)return .10;float d=-c.z;if(d<2.||dot(n,c)>0.)return r;
  vec2 p=c.xy/d;float w=smoothstep(1.250,1.02,abs(p.x))*smoothstep(.720,.60,abs(p.y));if(w<=0.)return r;
- float far=length(E),h=20.+34.*fract(f.z*91.7)+16.*hh(vec3(id.y+1.,f.z*83.,4.));w*=1.-smoothstep(h,h+6.,far);if(w<=0.)return r;
+ float far=length(E),h=16.+20.*fract(f.z*91.7)+14.*hh(vec3(id.y+1.,f.z*83.,4.));w*=1.-smoothstep(h,h+26.,far);if(w<=0.)return r;
  vec2 t=p/vec2(2.5,1.44)+.5;float k=textureLod(seen,t,0.).r*2.-1.,D=2.*4000.*5./(4005.-k*3995.);own=1.-w;if(d>D*1.02+.6)return mix(r,min(r,.24),w);
- 
- // the shutters: one slow ripple of them runs down the whole view, each house a little early or late
- float q=shut-(.72-p.y)-.22*fb,z2=smoothstep(0.,.22,q)*(1.-smoothstep(.50,.80,q));
- return mix(r,clamp((textureLod(field,t,0.).r*(1.+(a-.5)*.20)+(b-.5)*.03)*(1.-.86*z2),0.,1.),w);}
+ return mix(r,mix(r*.85,(.80+.20*smoothstep(.02,.45,r))*clamp(textureLod(field,t,0.).r*(1.+(a-.5)*.20)+(b-.5)*.03,0.,1.),strike.y),w);}
+float tone(vec3 c,vec3 n,vec2 id){T=tone_(c,n,id);return T*(1.-hole);}
+// the lightning: one hard light from behind us on the left. What stands in its way is found in a depth picture taken once from there
+const vec3 SL=vec3(-.5503,.5503,.6289);
+float open(vec3 w,vec3 n){vec4 s=LPV*vec4(w+n*1.4-LE,1.);vec3 q=s.xyz/s.w*.5+.5;if(s.w<=0.||any(greaterThan(abs(q.xy-.5),vec2(.499))))return 1.;float k=0.;for(int i=0;i<4;i++)k+=step(q.z-.00006,textureLod(shade,q.xy+(vec2(float(i&1),float(i>>1))-.5)*.00036,0.).r);return k*.25;}
+vec3 flash(vec3 n,vec3 wc,float dt){float k=max(0.,dot(n,SL));float o=k>0.?open(W,n):0.;o=max(o,edge*.8);vec3 al=mix(wc*.55+vec3(.030,.012,.012),mix(vec3(1.02,.86,.62),vec3(.74,.17,.13),smoothstep(.66,.80,fract(f.z*5.9))*(1.-edge)*.8),smoothstep(.10,.80,T))*dt;return al*(.10+1.35*ink(k)*o)*strike.x;}
 float bx(float x,float a,float b,float w){w=max(w,.004)*.7;return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x));}
 vec3 ramp(float t,float h){vec3 top=h<.50?vec3(1.10,.94,.66):h<.82?vec3(1.18,.78,.34):vec3(1.10,.86,.58);
  vec3 c=mix(BK*.45,CR*1.0,smoothstep(.06,.27,t));c=mix(c,OX*1.0,smoothstep(.24,.44,t));c=mix(c,mix(OX*1.7,top,.34),smoothstep(.40,.62,t));if(h>.88)c=mix(c,TE*.80,smoothstep(.08,.25,t)*smoothstep(.36,.27,t));return mix(c,top*1.38,smoothstep(.62,.98,t));}
-void main(){vec3 v=normalize(P),n=normalize(N),c;float s=fract(f.z*3.71),K=f.x;vec3 wc=s<.45?CR*1.1:s<.76?BK*2.4:s<.88?TE*.26:OX*.55;float ew=max(0.,(1.-exp(-length(W)*fog.w))),bo=1./(1.-.75*ew);
- if(dot(n,v)>0.)n=-n;
+void main(){vec3 v=normalize(P),n=normalize(N),c;float s=fract(f.z*3.71),K=f.x;float dt=1.;vec3 wc=s<.45?CR*1.1:s<.76?BK*2.4:s<.88?TE*.26:OX*.55;float ew=max(0.,(1.-exp(-length(W)*fog.w))),bo=1./(1.-.75*ew);
+ if(dot(n,v)>0.)n=-n;T=.30;if(K>=1.5&&K<2.5||K>3.5){holes(W,1.-smoothstep(34.,92.,length(E)));}
  if(K<.5){vec2 m=max(vec2(1.),floor(dim/(f.y*vec2(1.,1.3))+.5)),cs=dim/m,q=st/cs,id=floor(q),w=fwidth(q);q=fract(q);vec3 cen=W+aU*((id.x+.5)*cs.x-st.x)+aV*((id.y+.5)*cs.y-st.y);
   float t=tone(cen,N,id),W2=max(w.x,w.y);
   vec2 sl=vec2(dot(v,aU),dot(v,aV))/max(.12,-dot(v,n))*.20*cs.x/cs,lo=vec2(.12,.13),hi=vec2(.88,.90),r=q+clamp(sl,-1.,1.);
@@ -1307,17 +1329,23 @@ void main(){vec3 v=normalize(P),n=normalize(N),c;float s=fract(f.z*3.71),K=f.x;v
   else if(sy<2.5){pane=a*(1.06-.25*p.y);pane=mix(pane,wc*.6,max(band(p.x*2.+.5,.44,.56,pw.x*2.),band(p.y*3.+.5,.44,.56,pw.y*3.)));}
   else{float e=abs(p.x-.5)*2.;pane=mix(a*1.15,ramp(t*.6,s),strp(e*2.2,pw.x*4.4)*.55);pane=mix(pane,d*.5,bx(p.y,.62,.67,pw.y));}
   vec3 wl=mix(wc,wc*2.1,strp((st.x/cs.x)*1.,w.x)*.55);wl=mix(wl,CU*.30,bx(q.y,.055,.10,w.y)*bx(q.x,.06,.94,w.x)*.8);wl=lit(wl,n,P,.8)*(.30+.75*own+1.7*t)+a*.42*t*t;
-  vec3 jm=lit(wc*.8,n,P,.5)*.5+a*.16;c=mix(wl,mix(jm,pane*bo,in1),in0);c=mix(c,(a*.62+wl*.3)*bo,smoothstep(.30,.8,W2));}
+  vec3 jm=lit(wc*.8,n,P,.5)*.5+a*.16;c=mix(wl,mix(jm,pane*bo,in1),in0);dt=mix(1.,.62,in1)*mix(1.,.8,strp((st.x/cs.x)*1.,w.x)*(1.-in0));c=mix(c,(a*.62+wl*.3)*bo,smoothstep(.30,.8,W2));}
  else if(K<1.5||K>2.5&&K<3.5){vec2 m;if(K<2.){m=dim.x>dim.y?vec2(max(1.,floor(dim.x/f.y+.5)),1.):vec2(1.,max(1.,floor(dim.y/f.y+.5)));}else m=max(vec2(1.),floor(dim/f.y+.5));
   vec2 cs=dim/m,q=st/cs,id=floor(q),w=fwidth(q);q=fract(q);vec3 cen=W+aU*((id.x+.5)*cs.x-st.x)+aV*((id.y+.5)*cs.y-st.y);float t=tone(cen,N,id);
-  float e=bx(q.x,.05,.95,w.x)*bx(q.y,.05,.95,w.y),k=strp((dim.x>dim.y?q.x:q.y)*2.,(dim.x>dim.y?w.x:w.y)*2.);vec3 a=ramp(t*.95,fract(f.z*5.3)*.93);a=mix(a,a*.45+OX*.10,k*.55);
-  c=mix(BK*1.4,a,mix(1.,e,smoothstep(.5,.2,max(w.x,w.y))));vec3 L=lit(c,n,P,.9);c=(L*.55+c*.62)*bo;}
- else if(K<3.5){float x=(dim.x>dim.y?st.x:st.y)/f.y,w=fwidth(x);c=lit(mix(BK*2.,f.w>.5?vec3(.30,.17,.10):CR*1.1,strp(x,w)*.8),n,P,.9);}
+  float e=bx(q.x,.05,.95,w.x)*bx(q.y,.05,.95,w.y),k=strp((dim.x>dim.y?q.x:q.y)*2.,(dim.x>dim.y?w.x:w.y)*2.);vec3 a=ramp(t*.95,fract(f.z*5.3)*.87);a=mix(a,a*.45+OX*.10,k*.55);
+  dt=mix(.55,1.,e)*(1.-.45*k);c=mix(BK*1.4,a,mix(1.,e,smoothstep(.5,.2,max(w.x,w.y))));vec3 L=lit(c,n,P,.9);c=(L*.55+c*.62)*bo;}
+ else if(K<3.5){float x=(dim.x>dim.y?st.x:st.y)/f.y,w=fwidth(x);dt=1.-.6*strp(x,w);c=lit(mix(BK*2.,f.w>.5?vec3(.30,.17,.10):CR*1.1,strp(x,w)*.8),n,P,.9);}
  else if(K>4.5){float an=atan(l.z,l.x)/TAU*20.,id=floor(an),A=(id+.5)/20.*TAU,ln=floor(min(l.y,.999)*3.),y=(ln+.5)/3.,q=sqrt(max(0.,1.-y*y));vec3 cen=hub+hx*cos(A)*q+hy*y+normalize(cross(hx,hy))*length(hx)*sin(A)*q;
   float t=tone(cen,normalize(cen-hub),vec2(id,ln)),x=an,w=fwidth(x);vec3 a=ramp(.16+t*.80,fract(f.z*5.3)*.9);c=mix(a,mix(a*.22,OX*.45,.4*min(1.,own+t*2.)),strp(x*.5,w*.5));c=mix(c,a*.25,bx(l.y,.0,.05,fwidth(l.y)));c=(lit(c,n,P,.9)*1.1+c*.30)*bo;}
- else{float R=length(hx),r=length(l.xy),an=atan(l.y,l.x)/TAU*24.,id=floor(an);float A=(id+.5)/24.*TAU,ring=r>.7?.86:r>.3?.43:0.;vec3 cen=hub+(hx*cos(A)+hy*sin(A))*ring;float t=tone(cen,-normalize(cen),vec2(id,ring*9.));t=mix(t,.30+.35*t,own);
-  float x=r*11.,w=fwidth(x);vec3 a=ramp(.24+t*.74,.40+.55*fract(f.z*5.3));c=mix(a,a*.35+OX*.12,strp(x,w)*.7);c=(lit(c,n,P,.9)*.75+c*.45)*bo;}
- o=vec4(fogged(c,P),1.);}`;
+ else{float R=length(hx),r=length(l.xy),an=atan(l.y,l.x)/TAU*24.,id=floor(an);float A=(id+.5)/24.*TAU,ring=r>.7?.86:r>.3?.43:0.;vec3 cen=hub+(hx*cos(A)+hy*sin(A))*ring;float t=tone(cen,-normalize(cen),vec2(id,ring*9.));t=mix(t,.30+.35*t,own);T=.55;
+  float x=r*11.,w=fwidth(x);vec3 a=ramp(.24+t*.74,.40+.46*fract(f.z*5.3));c=mix(a,a*.35+OX*.12,strp(x,w)*.7);c=(lit(c,n,P,.9)*.75+c*.45)*bo;}
+ if(strike.x>0.)c+=flash(n,wc,dt);
+ o=vec4(fogged(c,P)*(1.-hole),1.);}`;
+// the haze behind everything when lightning lights it. It is far away, and it has the same two holes
+const HZ_VS=`uniform vec4 ray0,rayx,rayy;out vec3 d;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.;d=ray0.xyz+rayx.xyz*p.x+rayy.xyz*p.y;gl_Position=vec4(p,1.,1.);}`,
+HZ_FS=`in vec3 d;out vec4 o;uniform sampler2D field;uniform float amt;void main(){vec3 v=normalize(d);float x=atan(v.x,-v.z)*5.5,w=fwidth(x),k=1.;if(v.z<0.){vec2 p=v.xy/-v.z;float g=(textureLod(field,p/vec2(2.5,1.44)+.5,0.).g-.5)*.4;if(abs(p.x)<1.25&&abs(p.y)<.72)k=1.-smoothstep(-.004,.0,g);}
+ o=vec4(vec3(.46,.35,.25)*amt*k*(1.-.38*strp(x,w))*mix(1.,.35,smoothstep(-.05,.8,v.y))*mix(1.,.55,smoothstep(-.6,1.,v.x)),1.);}`;
+
 // one bay of a viaduct: a wall x,y,z in [-1,1] with a round-headed opening
 const LA_arch=()=>{const W=solid(),S=18,h=x=>{const k=x/.80;return Math.abs(k)>=1?-1:.10+.70*Math.sqrt(1-k*k)};const xs=[-1,-.8];for(let i=1;i<S;i++)xs.push(-.8*Math.cos(i/S*Math.PI));xs.push(.8,1);
  for(let i=0;i+1<xs.length;i++){const a=xs[i],b=xs[i+1],side=i==0||i==xs.length-2,ya=side?-1:Math.abs(a)>=.8?.10:h(a),yb=side?-1:Math.abs(b)>=.8?.10:h(b);for(const s of[-1,1])W.quad([a,ya,s],[b,yb,s],[b,1,s],[a,1,s],[0,0,s]);if(!side)W.quad([a,ya,-1],[b,yb,-1],[b,yb,1],[a,ya,1],[0,-1,0])}
@@ -1354,23 +1382,27 @@ const LA_build=()=>{let sd=7;const R=()=>{sd=(sd*1664525+1013904223)>>>0;return 
  const uvAt=(u,v,d)=>[u*d,v*d,-d];
  // an arched viaduct through a, heading yaw, n bays; r = half bay
  const viaduct=(x,y,z,yaw,n,r,lv,k)=>{gid++;const[X,Z]=ax(yaw);for(let i=0;i<n;i++)for(let j=0;j<lv;j++){const o=(i-(n-1)/2)*2*r,p=add([x,y-r*1.25*(1+2*j),z],X,o);push(A,p,mul(X,r),[0,r*1.25,0],mul(Z,r*.42),3,r*k,0)}
+  for(let i=0;i<=n;i++){const p=add([x,0,z],X,(i-n/2)*2*r),h=(y-r*2.5*lv-FLOOR)/2;yb(p[0],FLOOR+h,p[2],r*.2,h,r*.42,yaw,3,r*k)}
   const L=n*r;yb(x,y+r*.10,z,L,r*.10,r*.5,yaw,1,r*.33);for(const s of[-1,1]){const p=add([x,y+r*.42,z],Z,s*r*.46);yb(p[0],p[1],p[2],L,r*.03,r*.03,yaw,2,r*.4,1)}
   for(let i=0;i<=n*2;i++)for(const s of[-1,1]){const p=add(add([x,y+r*.3,z],Z,s*r*.46),X,-L+i*r);yb(p[0],p[1],p[2],r*.025,r*.13,r*.025,yaw,2,r)}};
  // a stair tower: flights folding back on each other between four posts
  const stairs=(x,y,z,yaw,w,fl)=>{gid++;const[X,Z]=ax(yaw),N=11,rise=w*.9;for(let f=0;f<fl;f++)for(let i=0;i<N;i++){const t=(i+.5)/N*2-1,p=add(add([x,y-f*rise-(i+.5)/N*rise,z],X,(f&1?-t:t)*w*.8),Z,(f&1?-1:1)*w*.16);yb(p[0],p[1],p[2],w*.8/N*1.05,rise/N*.55,w*.15,yaw,1,w)}
-  for(const a of[-1,1])for(const b of[-1,1]){const p=add(add([x,y,z],X,a*w),Z,b*w*.36);beam([p[0],y+w*.5,p[2]],[p[0],y-fl*rise-w*8,p[2]],w*.035,2,w*.3)}
+  for(let f=0;f<fl;f++)for(const e of[-1,1]){const q=(t,h)=>add(add([x,y-f*rise-h*rise-w*.05,z],X,(f&1?-t:t)*w*.8),Z,(f&1?-1:1)*w*.16+e*w*.15);beam(q(-1,0),q(1,1),w*.03,2,w)}
+  for(const a of[-1,1])for(const b of[-1,1]){const p=add(add([x,y,z],X,a*w),Z,b*w*.36);beam([p[0],y+w*.5,p[2]],[p[0],FLOOR,p[2]],w*.035,2,w*.3)}
   for(let f=0;f<=fl;f++){const p=add([x,y-f*rise,z],X,(f&1?1:-1)*w*.92);yb(p[0],p[1],p[2],w*.13,w*.03,w*.38,yaw,1,w)}};
  // a gantry: mast, jib, lattice, hanging load
- const gantry=(x,y,z,yaw,L,bot)=>{gid++;const[X]=ax(yaw),w=L*.02;beam([x,bot,z],[x,y+L*.16,z],w*1.6,1,w*2.4);const a=add([x,y,z],X,-L*.35),b=add([x,y,z],X,L);beam(a,b,w,1,w*4);const up=[0,L*.07,0],a2=add(add([x,y,z],X,-L*.05),up),b2=add(add([x,y,z],X,L*.8),up);beam(a2,b2,w*.6,2,w*3,1);
+ const gantry=(x,y,z,yaw,L,bot)=>{gid++;const[X]=ax(yaw),w=L*.02;bot=Math.min(bot,FLOOR);beam([x,bot,z],[x,y+L*.16,z],w*1.6,1,w*2.4);const a=add([x,y,z],X,-L*.35),b=add([x,y,z],X,L);beam(a,b,w,1,w*4);const up=[0,L*.07,0],a2=add(add([x,y,z],X,-L*.05),up),b2=add(add([x,y,z],X,L*.8),up);beam(a2,b2,w*.6,2,w*3,1);
   for(let i=0;i<16;i++){const p=add([x,y,z],X,L*(-.05+i*.053)),q=add(add(p,X,L*.0265),up),r=add(p,X,L*.053);beam(p,q,w*.35,2,w*3);beam(q,r,w*.35,2,w*3)}beam([x,y+L*.16,z],b2,w*.25,2,w*4);beam([x,y+L*.16,z],a,w*.25,2,w*4);
   for(const t of[.45,.78]){const p=add([x,y,z],X,L*t),h=L*rr(.12,.5);beam(p,[p[0],y-h,p[2]],w*.2,2,w*6);yb(p[0],y-h-w*2.5,p[2],w*3,w*2.5,w*2.4,yaw,3,w*1.6)}};
- const cable=(a,b,sag,w,n)=>{gid++;for(let j=0;j<n;j++){let p=null;const o=[(R()-.5)*w*9,(j-(n-1)/2)*w*4,(R()-.5)*w*9],sg=sag*(1+j*.07);for(let i=0;i<=14;i++){const t=i/14,q=add(mixv(a,b,t),o);q[1]-=sg*4*t*(1-t);if(p)beam(p,q,w,2,w*14,j%3==0?1:0);p=q}}};
- const cog=(p,nn,r,ph,rate)=>{gid++;const n=nrm(nn),x=nrm(cross([0,1,0],n)),y=cross(n,x),X=add(mul(x,Math.cos(ph)),y,Math.sin(ph)),Y=cross(n,X);push(C,p,mul(X,r),mul(Y,r),mul(n,r*.9),4,rate,rate);C[C.length-1][7]=r*.1;beam(add(p,n,-r*.3),[p[0]-n[0]*r*.3,Math.min(FLOOR,p[1]-r*8),p[2]-n[2]*r*.3],r*.06,1,r*.3)};
+ const cable=(a,b,sag,w,n)=>{gid++;for(const q of[a,b])beam([q[0],FLOOR,q[2]],add(q,[0,w*n*3,0]),w*6,1,w*30);for(let j=0;j<n;j++){let p=null;const o=[(R()-.5)*w*9,(j-(n-1)/2)*w*4,(R()-.5)*w*9],sg=sag*(1+j*.07);for(let i=0;i<=14;i++){const t=i/14,q=add(mixv(a,b,t),o);q[1]-=sg*4*t*(1-t);if(p)beam(p,q,w,2,w*14,j%3==0?1:0);p=q}}};
+ const cog=(p,nn,r,ph,rate)=>{gid++;const n=nrm(nn),x=nrm(cross([0,1,0],n)),y=cross(n,x),X=add(mul(x,Math.cos(ph)),y,Math.sin(ph)),Y=cross(n,X);push(C,p,mul(X,r),mul(Y,r),mul(n,r*.9),4,rate,rate);C[C.length-1][7]=r*.1;for(const e of[-.2,.2])beam([p[0]+n[0]*r*e,Math.min(FLOOR,p[1]-r*8),p[2]+n[2]*r*e],add(add(p,n,r*e),[0,r*.1,0]),r*.05,1,r*.5);beam(add(p,n,-r*.27),add(p,n,r*.27),r*.045,2,r*.1)};
  // what V sees, nearest to thirty times farther, dealt out so that neighbours in the picture are strangers in the world
- const deal=(n,d0,d1,w0,w1,t0,t1,c0,c1,off=0)=>{for(let i=0;i<n;i++){const u=(i+.5+off+rr(-.3,.3))/n*2.5-1.25,d=d0*Math.pow(d1/d0,R()),w=rr(w0,w1)*d/2,x=u*d,z=-d,hd=w*rr(.6,1.2);if(!clear(x,z,Math.max(w,hd)*1.35))continue;{const gz=Math.abs(Math.abs(u-.02)-.40)<.27;if(gz&&d>380&&R()<.4)continue;tower(x,z,w,hd,(gz&&d<380?Math.min(.05,rr(t0,t1)):rr(t0,t1))*d,-Math.max(260,d*.95),Math.atan2(-x,d)*.8+rr(-.65,.65),d*rr(c0,c1)*(gz?.80:1),pick([0,0,1,1,2,3]))}}};
+ const cap=(u,w,d)=>{if(d>=NEAR*1.25)return 9;let m=9;for(let k=-1.4;k<=1.41;k+=.2){const x=u+k*w;if(UP(x)-LO(x)>.002)m=Math.min(m,LO(x)-.03)}return m};
+ const deal=(n,d0,d1,w0,w1,t0,t1,c0,c1,off=0)=>{for(let i=0;i<n;i++){const u=(i+.5+off+rr(-.3,.3))/n*2.5-1.25,d=d0*Math.pow(d1/d0,R()),w=rr(w0,w1)*d/2,x=u*d,z=-d,hd=w*rr(.6,1.2);if(!clear(x,z,Math.max(w,hd)*1.35))continue;{const gz=Math.abs(Math.abs(u-.02)-.40)<.27;tower(x,z,w,hd,Math.min(cap(u,w/d,d),rr(t0,t1))*d,-Math.max(260,d*.95),Math.atan2(-x,d)*.8+rr(-.65,.65),d*rr(c0,c1)*(gz?.80:1),pick([0,0,1,1,2,3]))}}};
  deal(26,950,1500,.09,.14,.18,.62,.0085,.011);deal(17,420,820,.09,.15,-.02,.60,.0085,.012,.2);deal(12,160,340,.08,.16,-.30,.62,.010,.014,-.2);deal(9,52,120,.07,.14,-.42,.50,.012,.017,.3);
  for(const[u,d,w,top,yw,cc,sty]of[[.31,92,.085,.035,.5,.0125,1],[.47,205,.10,.095,-.4,.011,0],[.60,118,.075,.015,.6,.013,3],[.39,430,.10,.40,.3,.010,2],[.56,640,.12,.45,-.5,.009,1],
-  [-.47,78,.075,.045,-.55,.0135,2],[-.33,310,.11,.10,.45,.0105,1],[-.22,150,.07,.16,-.3,.012,0],[-.55,520,.11,.42,.5,.0095,3],[-.36,860,.13,.50,-.2,.009,0],[.04,175,.09,.21,.7,.012,2]])tower(u*d,-d,w*d/2,w*d*.4,top*d,-Math.max(260,d),Math.atan2(-u,1)*.8+yw,d*cc,sty);
+  [-.47,78,.075,.045,-.55,.0135,2],[-.33,310,.11,.10,.45,.0105,1],[-.22,150,.07,.16,-.3,.012,0],[-.55,520,.11,.42,.5,.0095,3],[-.36,860,.13,.50,-.2,.009,0]])tower(u*d,-d,w*d/2,w*d*.4,Math.min(top,cap(u,w/2,d))*d,-Math.max(260,d),Math.atan2(-u,1)*.8+yw,d*cc,sty);
+ for(const[u,d,w,top,yw,cc,sty]of[[-.700,205,.040,.265,.5,.010,1],[-.430,238,.022,.105,-.4,.008,0],[.092,175,.082,.215,.7,.012,2],[.395,215,.032,.175,.6,.009,2],[.49,180,.018,.09,-.3,.008,1]])tower(u*d,-d,w*d/2,w*d*.45,top*d,-d,Math.atan2(-u,1)*.8+yw,d*cc,sty);
  viaduct(-70,-34,-190,.5,9,14,2,.16);viaduct(150,40,-420,-.35,11,24,2,.15);viaduct(-260,-60,-640,.15,12,34,3,.12);viaduct(30,-31,-92,-.7,7,6,2,.18);
  stairs(...uvAt(-.80,.30,70),.4,4.5,7);stairs(...uvAt(.62,.42,230),-.5,15,7);stairs(...uvAt(-.15,-.22,130),.8,8,5);stairs(...uvAt(.12,.60,560),.2,34,6);
  gantry(...uvAt(-.62,.36,300),.35,170,-400);gantry(...uvAt(.80,.27,270),2.75,140,-400);gantry(...uvAt(-.05,.47,760),-.2,330,-900);
@@ -1383,7 +1415,7 @@ const LA_build=()=>{let sd=7;const R=()=>{sd=(sd*1664525+1013904223)>>>0;return 
   tower(x,z,r,r*rr(.7,1.2),near?rr(-.35,.75)*Math.min(D,130):rr(.16,.74)*D*.9,-Math.max(260,D),rr(0,6),near?rr(1.0,1.9):Math.max(3,D*.010),pick([0,0,1,1,2,3]))}
  for(const[x,y,z,w,n,r]of[[190,-22,-60,1.1,12,11],[260,45,-250,-.6,12,20],[-260,-20,-120,.9,10,14]])viaduct(x,y,z,w,n,r,2,.17);
  for(const[x,y,z,r]of[[120,-14,10,13],[210,20,-90,22],[-120,6,-60,14],[300,-30,-200,40]]){cog([x,y,z],[path[0][0]-x,0,path[0][2]-z],r,1,.6);cog([x+r*1.4,y+r*.8,z-r*.4],[path[0][0]-x,0,path[0][2]-z+60],r*.6,1,-1)}
- const near=(a,b)=>Math.hypot(a[0],a[1]*.3,a[2])-Math.hypot(b[0],b[1]*.3,b[2]),pack=L=>new Float32Array(L.sort(near).flat());
+ const nearer=(a,b)=>Math.hypot(a[0],a[1]*.3,a[2])-Math.hypot(b[0],b[1]*.3,b[2]),pack=L=>new Float32Array(L.sort(nearer).flat());
  // whatever stands in the camera's way over the roofs or down to the floor, or on the plain, was never built
  const way=[],gone=new Set(),all=[B,A,C,Q],mid=inP(CITYF,irisC(-1));for(let b=50.3;b<52.1;b+=.01)way.push(CITYIN(b));for(let y=8;y>FLOOR;y-=2)way.push([DOWN[0],y,DOWN[2]]);
  for(const L of all)for(const r of L)if(!gone.has(r.g)&&(Math.hypot(r[0]-mid[0],r[2]-mid[2])<2330+Math.hypot(r[4],r[6],r[12],r[14])||way.some(q=>hits(r,q,9))))gone.add(r.g);
@@ -1396,20 +1428,24 @@ const skyline=()=>{const B=[],C=[],put=(L,p,x,y,z,k,c,s,st)=>L.push([...p,k,...x
  return[flat16(B),flat16(C)]};
 let D=null,G=null;
 const init=()=>{D=D||{c:LA_build(),s:skyline()};const[b,a,c,q]=D.c,K=cubeS(),W=LA_wheel();
- G={P:prog('city',LA_VS,LA_FS),m:[crowdOf(K,b),crowdOf(LA_arch(),a),crowdOf(W,c),crowdOf(LA_dome(),q)],s:[crowdOf(K,D.s[0]),crowdOf(W,D.s[1])]};const DP=prog('city depth',LA_VS,`in vec3 P;out vec4 o;void main(){o=vec4(1.);}`);
- if(!D.f){const f=D.f=new Uint8Array(LA.FW*LA.FH);for(let j=0;j<LA.FH;j++)for(let i=0;i<LA.FW;i++)f[j*LA.FW+i]=255*FIELD(((i+.5)/LA.FW*2-1)*LA.UR,((j+.5)/LA.FH*2-1)*LA.VR)}
- G.f=tex2D(LA.FW,LA.FH,gl.R8,gl.RED,gl.UNSIGNED_BYTE,D.f);
+ G={P:prog('city',LA_VS,LA_FS),H:prog('city haze',HZ_VS,HZ_FS),m:[crowdOf(K,b),crowdOf(LA_arch(),a),crowdOf(W,c),crowdOf(LA_dome(),q)],s:[crowdOf(K,D.s[0]),crowdOf(W,D.s[1])]};const DP=prog('city depth',LA_VS,`in vec3 P;out vec4 o;void main(){o=vec4(1.);}`);
+ if(!D.f){const f=D.f=new Uint8Array(LA.FW*LA.FH*2);for(let j=0;j<LA.FH;j++)for(let i=0;i<LA.FW;i++){const[t,q]=FIELD(((i+.5)/LA.FW*2-1)*LA.UR,((j+.5)/LA.FH*2-1)*LA.VR),k=(j*LA.FW+i)*2;f[k]=255*t;f[k+1]=255*cl(.5+q*2.5)}}
+ G.f=tex2D(LA.FW,LA.FH,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,D.f);
  // what V can see: one depth picture, taken once
  const w=2500,h=1440;G.z=tex2D(w,h,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null,{filter:gl.NEAREST});const prev=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING),vp=gl.getParameter(gl.VIEWPORT),fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,G.z,0);gl.drawBuffers([gl.NONE]);
  gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.CULL_FACE);mPV(frame.PV,[0,0,0,1],LA.VR,LA.UR/LA.VR,5,4000);frame.push();DP.use().v3('E',[0,0,0]).f('rot',0);for(const k of[0,1,3])G.m[k].draw();
+ // and what the lightning can reach: another, from where it stands
+ const S=2560;G.l=tex2D(S,S,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null,{filter:gl.NEAREST});gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,G.l,0);gl.viewport(0,0,S,S);gl.clear(gl.DEPTH_BUFFER_BIT);
+ G.le=[-561,561,641];mPV(frame.PV,qLook(nrm(sub([40,-40,-420],G.le)),[0,1,0]),.95,1,900,4800);G.lm=frame.PV.slice();frame.push();DP.v3('E',G.le);for(const k of[0,1,3])G.m[k].draw();
  gl.bindFramebuffer(gl.FRAMEBUFFER,prev);gl.viewport(...vp);gl.deleteFramebuffer(fb);gl.deleteProgram(DP.p)};
-// its own light. lv: the song's level
-const light=lv=>{frame.fog.set([.046,.008,.013,.00085]);frame.key.set([-.4472,.5963,.6460,1.15*lv]);frame.keyC.set([1,.80,.60,.16]);frame.amb.set([.12,.042,.052,1]);frame.rim.set([.22,.022,.03,0]);frame.lamp.set([0,0,0,0]);frame.lampC.set([1,.62,.28,7])};
-// e: the eye in the city's coordinates (or the plain's, for the skyline); beats: clicks of its wheels so far, b: the bar (the shutters run at 57.1-58.4)
-const draw=(m,e,beats,b)=>{G.P.use().f('shut',mix(-.1,2.5,cl((b-57.05)/1.35,0,1))).tex('field',G.f).tex('seen',G.z).v3('E',e).f('rot',click(beats,.35)*TAU/48);for(const x of m)x.draw()};
+// its own light. lv: the song's level, k: the lightning
+const light=(lv,k=0)=>{frame.fog.set([.066+.18*k,.011+.137*k,.018+.090*k,.00095]);frame.key.set([-.4472,.5963,.6460,1.15*lv]);frame.keyC.set([1,.80,.60,.16]);frame.amb.set([.12,.042,.052,1]);frame.rim.set([.22,.022,.03,0]);frame.lamp.set([0,0,0,0]);frame.lampC.set([1,.62,.28,7])};
+// e: the eye in the city's coordinates (or the plain's, for the skyline); beats: clicks of its wheels so far; k: the lightning; g: how much of the grain is lit
+const draw=(m,e,beats,k,g)=>{G.P.use().v2('strike',k,g).tex('field',G.f).tex('seen',G.z).tex('shade',G.l).m4('LPV',G.lm).v3('LE',G.le).v3('E',e).f('rot',click(beats,.35)*TAU/48);for(const x of m)x.draw()};
+const haze=(k,{r,u,b},tn,asp)=>{gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);G.H.use().tex('field',G.f).f('amt',k).v4('ray0',-b[0],-b[1],-b[2],0).v4('rayx',r[0]*tn*asp,r[1]*tn*asp,r[2]*tn*asp,0).v4('rayy',u[0]*tn,u[1]*tn,u[2]*tn,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST)};
 // the camera at bar b: position, forward, up
 const way=b=>{const c=LA_cam(WAY(b));return{p:c.p,f:[Math.sin(c.yaw)*Math.cos(c.pit),Math.sin(c.pit),-Math.cos(c.yaw)*Math.cos(c.pit)],u:[Math.sin(c.roll),Math.cos(c.roll),0],tn:.56}};
-return{init,light,way,OVER,DOWN,FLOOR,city:(e,q,b)=>draw(G.m,e,q,b),skyline:(e,q,b)=>draw(G.s,e,q,b)}})();
+return{init,light,way,OVER,DOWN,FLOOR,haze,city:(e,q,k,g)=>draw(G.m,e,q,k,g),skyline:(e,q)=>draw(G.s,e,q,0,0)}})();
 
 // ---------- the second sighting (bars 86-98): a hall of level gangways, plumb posts, rafters, wheels and lit towers, all braced round a long dark
 // that nothing enters. Own coordinates: V is the origin, y up; a direction from V is (u,v) = (x/-z, y/-z). Nothing here is curved and nothing is drawn:
@@ -1950,8 +1986,8 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);EW=[CAM[0],CAM[1],CAM[2]
  // the film's common light, in the place we are in
  const common=fd=>{frame.fog.set([.030,.006,.010,fd]);frame.key.set([-.5571,.5064,.6583,K*shade]);frame.keyC.set([1,.80,.60,.16]);frame.amb.set([.12*am,.042*am,.052*am,1]);frame.rim.set([.5*rm,.05*rm,.07*rm,GLNT(b)]);frame.lampC.set([1,.62,.28,7]);const p=lampOn?rel(add(homeC(),nrm(add(HN,HA,.2)),6)):[0,0,0];frame.lamp.set([p[0],p[1],p[2],lampOn?lpK:0])};
  const at=(F,n,f,fd,clear=true)=>{lens(n,f,clear);enter(F);common(fd);frame.push()};
- const cityAt=(n,f,clear=true)=>{lens(n,f,clear);enter(CITYF);CITY.light(LV);frame.push();CITY.city(E,cw,b)};
- const skylineAt=flip=>{lens(20,9000);enter(PLAINF,flip);CITY.light(LV);frame.key[3]*=shade;frame.push();CITY.skyline(E,cw,b)};
+ const cityAt=(n,f,clear=true)=>{lens(n,f,clear);enter(CITYF);const k=strike(t);CITY.light(LV,k);frame.push();if(k>0)CITY.haze(k,AX,TN,ASP);CITY.city(E,cw,k,struck(t,56))};
+ const skylineAt=flip=>{lens(20,9000);enter(PLAINF,flip);CITY.light(LV);frame.key[3]*=shade;frame.push();CITY.skyline(E,cw)};
  const roomP=()=>{enter(null);roomLight(b<60?0:.8*ss(116,117,b)*(1-ss(117.6,120.5,b)));lens(.035,60);enter(null);frame.push();roomDraw(b,t)};
  const roomy=b<7.25||b>=115.9;if(roomy&&(b<5.6||b>118.3)){roomP();return}
  lens(1,10);enter(b<42?null:LATE?ARCHF:PRESSF);common(1e-6);frame.push();skyDraw(b);

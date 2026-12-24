@@ -125,8 +125,8 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);EW=[CAM[0],CAM[1],CAM[2]
  // the film's common light, in the place we are in
  const common=fd=>{frame.fog.set([.030,.006,.010,fd]);frame.key.set([-.5571,.5064,.6583,K*shade]);frame.keyC.set([1,.80,.60,.16]);frame.amb.set([.12*am,.042*am,.052*am,1]);frame.rim.set([.5*rm,.05*rm,.07*rm,GLNT(b)]);frame.lampC.set([1,.62,.28,7]);const p=lampOn?rel(add(homeC(),nrm(add(HN,HA,.2)),6)):[0,0,0];frame.lamp.set([p[0],p[1],p[2],lampOn?lpK:0])};
  const at=(F,n,f,fd,clear=true)=>{lens(n,f,clear);enter(F);common(fd);frame.push()};
- const cityAt=(n,f,clear=true)=>{lens(n,f,clear);enter(CITYF);CITY.light(LV);frame.push();CITY.city(E,cw,b)};
- const skylineAt=flip=>{lens(20,9000);enter(PLAINF,flip);CITY.light(LV);frame.key[3]*=shade;frame.push();CITY.skyline(E,cw,b)};
+ const cityAt=(n,f,clear=true)=>{lens(n,f,clear);enter(CITYF);const k=strike(t);CITY.light(LV,k);frame.push();if(k>0)CITY.haze(k,AX,TN,ASP);CITY.city(E,cw,k,struck(t,56))};
+ const skylineAt=flip=>{lens(20,9000);enter(PLAINF,flip);CITY.light(LV);frame.key[3]*=shade;frame.push();CITY.skyline(E,cw)};
  const roomP=()=>{enter(null);roomLight(b<60?0:.8*ss(116,117,b)*(1-ss(117.6,120.5,b)));lens(.035,60);enter(null);frame.push();roomDraw(b,t)};
  const roomy=b<7.25||b>=115.9;if(roomy&&(b<5.6||b>118.3)){roomP();return}
  lens(1,10);enter(b<42?null:LATE?ARCHF:PRESSF);common(1e-6);frame.push();skyDraw(b);

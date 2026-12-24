@@ -27,8 +27,13 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 - She is what most of the cogs and the endless machinery are propping up.
 - She is seen when otherwise normal architecture and patterns are recognised as her, and felt to look back. It is never concrete.
 - Every sighting must also be fully explainable as architecture, and must come apart as the camera moves.
-- She comes together three times, from one point of the camera's way each: the city's windows (55.5-57.4, then a ripple of shutters), the props of the
+- She comes together three times, from one point of the camera's way each: the city (held 55.7-57.4, shown by the lightning at 56), the props of the
   hall round a gap (93.7-95.6), the arches and cables (100.9-101.4 and again 106). Everywhere else there must be nothing of her.
+
+- The city's sighting: two places far off where nothing is (`HOLES` in `26_city`), black under every light. Nothing is ever put inside them and they are
+  never outlined. They exist because floors, roofs and arches stop there; nearer towers stand in front of them. They do not move or blink.
+- Lightning (`STRIKES`, `strike` in `20_world`): cream light on the architecture from behind the viewer, one rise, a slow fade, never two within 2 s of real
+  time. Calm mode swells instead. `tools/songtest.mjs` checks this for every song. No bolt, no bloom.
 
 ## Hard rules
 - After the viewer leaves the room (bar 8) no first-person room until bar 116. Rooms may appear only as prints on pages.
@@ -72,7 +77,7 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 | 24-38 | drums out; a sung phrase from every even bar + .25 | the plain of books; the keeper lifts and inspects us |
 | 38-40 | snare build | fed into the gears |
 | 40-56 | full drop | gears (second lap looks down the axle), low flight over the plain to the rim (49), over the roofs, into the city (52); slower and slower |
-| 56-60 | near silence, starts exactly on 56.0 | first sighting, held 55.7-57.4; shutters ripple down 57.1-58.4; then it is only a city |
+| 56-60 | near silence, starts exactly on 56.0 | one stroke of lightning on 56.0 shows the first sighting; held to 57.4, then parallax takes it apart |
 | 60-68 | pads and voice, phrases at 60.36, 62.36, 66.37 | fall between the towers to the floor of the press; keepers find us; they fold us into our own room (66.7-69) |
 | 68-84 | bass, no drums | the press remakes us, four rollers seen four ways; the belt becomes one printed road, parts into ribbons, and is gathered by a gate of towers |
 | 84-92 | light drums return on 83.75 | through the gate, up through the hall of props |

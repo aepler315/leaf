@@ -53,6 +53,14 @@ const steps=b=>{const q=Q4(b);let i=SEG.length-1;while(i>0&&q<SEG[i][0])i--;cons
  const f=Math.floor(x);return f>=n?base+n:base+f+sss(0,.72*Math.min(1,len*r-f),x-f)};
 // lay the film over a song (a map from 19_song), or null for the film's own grid. Costs one rebuild of the camera path, nothing on the GPU
 function setSong(m){if(!m)gridClock();else{const f=mapFns(m);MAP=m;SONG=m.dur;END=m.END;barOf=f.barOf;tOf=f.tOf;Q4=f.q4;barAtQ=f.barAt;LOUD=f.loud;HUSH=f.hush}setRates();setTurns();if(TBL)buildPath()}
+// ---------- lightning: how the Lady is seen. STRIKES: the film bars it falls on. In real seconds: one rise, no flicker, a slow fade, and never two within
+// GAP seconds on any song (a strike that would come too soon does not happen). Calm: a slow swell instead, over the same moment
+const STRIKES=[56],GAP=2.4;
+const bolt=x=>CALM?ss(-.6,.6,x)*Math.pow(1-ss(.6,4,x),1.5):ss(0,.12,x)*Math.pow(1-ss(.12,2.3,x),1.7);
+const strikeOn=b=>{let last=-99;for(const s of STRIKES){const q=tOf(s),ok=q-last>=GAP+(CALM?2.6:0);if(s==b)return ok;if(ok)last=q}return false};
+const strike=t=>{let v=0;for(const s of STRIKES){const x=t-tOf(s);if(x>-1&&x<5&&strikeOn(s))v=Math.max(v,bolt(x))}return v};
+// what a strike at bar b leaves behind: before it the place gives little away; afterwards the lights it woke stay on, lower
+const struck=(t,b)=>{const x=t-tOf(b);return mix(.12,mix(1,.78,ss(.3,2.4,x)),CALM?ss(-.6,.6,x):ss(0,.12,x))};
 // ---------- GLSL: stacked paper at any distance. s = coordinate across the sheets in world units, w = its pixel footprint.
 // Line spacing stays between about 7 and 14 pixels by crossfading octaves, so there is always fine structure and never moire.
 // returns x: sheet-edge line 0..1, y: tone of this sheet 0..1, z: tone of the bundle it belongs to
