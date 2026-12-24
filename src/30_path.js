@@ -79,8 +79,10 @@ const REG=[
    const early=1-sss(58.35,60.25,b);return{p,f:nrm(mixv(f,toDir(p,[2200,-2600,3000]),early)),u:rotv(nrm(mixv(u,[.1,1,0],early)),nrm(f),sw*.42*(1-early)*(1-k)),tn:mix(.58,.80,ss(60,63,b))}}],
  [67.6,b=>{ // one page among thousands
    const s=BELTS(b),T=beltT(s),q=beltW(s),h=BELTH(b);let sq=0;for(const r of PRESS)sq=Math.max(sq,Math.exp(-Math.pow((s-r)/2.2,2)));const p=add(q,[0,1,0],h-sq*.30);const lie=1-ss(67.8,69.2,b);
-   const far=ss(76.6,79,b);let f=nrm(add(T,[0,1,0],mix(-.13,.02,far)+.10*Math.exp(-Math.pow((b-70)*1.6,2))));f=nrm(mixv(f,nrm([0,.86,-.5]),lie));
-   const bk=ss(74.9,75.4,b)*(1-ss(76.1,76.9,b));f=rotv(f,[0,1,0],bk*2.5);const tw=ss(80.6,82.6,b);f=nrm(mixv(f,toDir(p,add(HAND0(),HR_([0,mix(0,5,ss(82.5,84.4,b)),-12]))),tw));return{p,f,u:nrm(mixv([0,1,0],nrm([0,.5,.86]),lie)),tn:mix(.80,.70,far)}}],
+   const far=ss(76.6,79,b);let f=nrm(add(T,[0,1,0],mix(-.13,.02,far)+.10*Math.exp(-Math.pow((b-70)*1.6,2))));
+   // four rollers, four ways to meet one: head on; past the keeper who turns it; on our back as the plate comes down; flat, then looking back
+   f=rotv(f,[0,1,0],-.82*bump_(b,71.15,.45));const lk=.42*bump_(b,72.02,.24)+1.12*bump_(b,73.44,.40);f=nrm(add(mul(f,Math.cos(lk)),[0,1,0],Math.sin(lk)));f=nrm(mixv(f,nrm([0,.86,-.5]),lie));
+   const bk=ss(74.9,75.4,b)*(1-ss(76.1,76.9,b));f=rotv(f,[0,1,0],bk*2.5);const tw=ss(80.6,82.6,b);f=nrm(mixv(f,toDir(p,add(HAND0(),HR_([0,mix(0,5,ss(82.5,84.4,b)),-12]))),tw));return{p,f,u:nrm(mixv(nrm(add([0,1,0],T,-.9*Math.sin(lk))),nrm([0,.5,.86]),lie)),tn:mix(.80,.70,far)}}],
  [84.4,b=>{ // lifted
    const o=FU(handAt(b)),q=add(add(HAND0(),o),handEye());const dn=ss(84.8,85.6,b)*(1-ss(86.2,87.3,b));let f=mixv(toDir(q,add(add(HAND0(),o),handLook())),nrm([.25,-.86,-.42]),dn);f=mixv(f,toDir(q,FU([2,AIMY(b),8])),ss(86.1,86.9,b));return{p:q,f:nrm(f),u:nrm([.12,1,-.15]),tn:.74}}],
  [87.3,b=>{const p=FACEP(b),t=toDir(p,FACEP(Math.min(96,b+.28)));const y=p[1]/1000,x=p[0]/1000;const land=ss(91.2,92.1,b);let f=nrm(add(nrm(mixv(t,[0,.55,-.2],.35)),[0,0,-1],.42));f=nrm(mixv(toDir(p,FU([mix(2,6,ss(87.5,88.8,b)),AIMY(b),8])),f,ss(88.75,89.65,b)));f=nrm(mixv(f,toDir(p,FU([-8.3,mix(-1.7,-.2,ss(94.2,96,b)),1.7])),land));return{p,f,u:nrm(mixv([.0,.55,.85],[0,1,.05],land)),tn:mix(.78,.66,land)}}],
