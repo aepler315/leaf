@@ -15,19 +15,20 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 - A **page** is one experienced reality. 3.2 x 2.0 units. The room is printed on one.
 - A **book** is pages bound all the way round a spine: a wheel, radius ~4.4. Its spine is an axle.
 - Books are strung on **spindles**; neighbouring books' pages interleave like gear teeth and hand pages to each other.
-- Thousands of spindles lie radially round a dark hub. That plain of turning rollers is the **iris of her eye** (radius 2000).
-- The **striped figures** (height ~6) tend the pages. Colossal ones (height ~1500) stand round the rim: her **lashes**.
-- **Ribbons** of pages are her threads and hair; pleated stacks of pages are her clothes; terraces of stacked sheets are her skin.
-- The lamp in the home room is the one warm light among cold ones: the **glint in her eye**. The other eye has one too.
-  She puts the viewer back in the other eye, which is why the last room is mirrored.
-- She is never announced. Nothing is a billboard, a transparent portrait or a floating head: she is what the scenery was.
+- Thousands of spindles lie radially round a dark hub: a round plaza of turning rollers (radius 2000, `iris` in the code). Far towers and wheels stand round it.
+- Beyond its rim lies the lamp-lit city; on the city's floor stands the press; the belt runs from the press to a gate of towers; behind the gate
+  is the hall of props; the hall is one dark building in the city of arches; behind that city lies the plain's mirror image, where the last room is.
+- The **striped figures** (height ~6) tend the pages. **Ribbons** of pages come off the press.
+- The lamp in the home room is the one warm light among cold ones. The last room is mirrored because it belongs to the mirrored plain.
+- Nothing is a billboard or a transparent portrait.
 
 ## Who the Lady is (owner's decision, 2026-12-23; overrides anything here that describes her body)
 - She is a presence, a spirit. She is not a female human and has no single physical shape: no modelled face, hand, hair, dress or lap.
 - She is what most of the cogs and the endless machinery are propping up.
 - She is seen when otherwise normal architecture and patterns are recognised as her, and felt to look back. It is never concrete.
 - Every sighting must also be fully explainable as architecture, and must come apart as the camera moves.
-- Status: `master` still shows a literal woman in bars 50-111. Branch `presence` replaces that.
+- She comes together three times, from one point of the camera's way each: the city's windows (55.5-57.4, then a ripple of shutters), the props of the
+  hall round a gap (93.7-95.6), the arches and cables (100.9-101.4 and again 106). Everywhere else there must be nothing of her.
 
 ## Hard rules
 - After the viewer leaves the room (bar 8) no first-person room until bar 116. Rooms may appear only as prints on pages.
@@ -40,7 +41,8 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 ## Conventions
 - Right-handed, y up. A camera looks along -z with +x to the right. Rendering is camera-relative: the eye is the origin in every
   shader; `PV` is projection x view-rotation only; JS keeps world positions in doubles and passes `world - camera`.
-- Face frame: 1 unit = 1000 world units, origin midway between the eyes, +x viewer's right, +z out of the face.
+- Every world has its own coordinates (`place` in `24_places`, all of them in `29_where`). `enter(F)` in `40_scene` makes E, AX and PV those of place F;
+  the near and far planes and the fog are then in that place's units. A sighting only works with its V at the origin looking along -z.
 - The original song: 127.00 BPM, bar = 240/127 s, bar 0 at 0.05 s. Measured on the owner's own file (222.077 s) and its stems: kicks sit
   within 4 ms of that grid from start to end. The song itself is never stored in this repo.
 - Shared GLSL is in `src/02_glsl.js` (`VLIB`, `FLIB`). Use its palette, stripes, lighting and fog so everything looks like one print.
@@ -69,37 +71,39 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 | 8-24 | bass in; voice 8.24-17.7 and 20.0-21.7 | first page turns on 8; caught between pages; round the spine; the view rolls upright onto the plain (21-23) |
 | 24-38 | drums out; a sung phrase from every even bar + .25 | the plain of books; the keeper lifts and inspects us |
 | 38-40 | snare build | fed into the gears |
-| 40-56 | full drop | gears (second lap looks down the axle), low flight to the rim, up a lash facing its robe, back over her lit face |
-| 56-60 | near silence, starts exactly on 56.0 | her light goes out on 56.0; two eyes; one blink at 57.5 |
-| 60-68 | pads and voice, phrases at 60.36, 62.36, 66.37 | fall past collar, bodice and lap into the cloth; keepers find us; her eyes are shut for the breath 65.7-66.3 and open on the phrase; they fold us into our own room (66.7-69) |
-| 68-84 | bass, no drums | the press remakes us, four rollers seen four ways; the belt becomes one printed road, parts into ribbons, and is gathered between towers |
-| 84-92 | light drums return on 83.75 | the towers are a hand; it lifts us; up her face |
-| 92-95.75 | voice, drums and bass all stop | before the closed eye; the lid trembles from 93 and opens 94-96 |
-| 96-100 | rise | the retreat |
-| 100-116 | full drop; voice 100.21-101.37, 103.25-103.92, unbroken from 104.12 | the whole Lady, keepers filing across her lap; the voice is hers (`LIPS`); she turns a page and the giant book behind her turns with it, and the next page already has her in it; into the other eye; back into the slot |
+| 40-56 | full drop | gears (second lap looks down the axle), low flight over the plain to the rim (49), over the roofs, into the city (52); slower and slower |
+| 56-60 | near silence, starts exactly on 56.0 | first sighting, held 55.7-57.4; shutters ripple down 57.1-58.4; then it is only a city |
+| 60-68 | pads and voice, phrases at 60.36, 62.36, 66.37 | fall between the towers to the floor of the press; keepers find us; they fold us into our own room (66.7-69) |
+| 68-84 | bass, no drums | the press remakes us, four rollers seen four ways; the belt becomes one printed road, parts into ribbons, and is gathered by a gate of towers |
+| 84-92 | light drums return on 83.75 | through the gate, up through the hall of props |
+| 92-95.75 | voice, drums and bass all stop | second sighting: everything is braced round a gap |
+| 96-100 | rise | backwards out through the door (97.5); its shutter comes down (98.12) |
+| 100-116 | full drop; voice 100.21-101.37, 103.25-103.92, unbroken from 104.12 | third sighting (101), apart, again (106); over the roofs and through the great wheel (108.2); down onto the mirrored plain; back into the slot |
 | 116-130 | silence | the room, mirrored; clock backward, chair turned round, stripes left on our hands, the picture blinks at 124.6, the book turns a page back by itself at 127.5 |
 
-Bars 53-56 must stay lit: the light going out belongs to the music stopping. Her right hand is not drawn before 77.6, so it cannot be guessed early.
+Worlds are exchanged only where something hides it (constants above `scene`): the plain is behind us at 51.2, two printed flaps at 68.05, past the gate 87.3,
+the shut door 98.2, over the last roofs 108.6. The hall stands in two places: at `SHIFT` (94.6) the camera's coordinates pass from one to the other,
+inside a room from which nothing else is visible. `camAt` and `buildPath` handle it; anything that differences camera positions must use `shiftP`, `shiftQ`.
 
 ## Code map
-`src/19_song` any song to film bars. `src/20_world` constants, clocks, page timing. `21_pages` books, prints. `22_iris` far view of the books. `23_fabric` clothes, hair, belt, press.
-`24_eye` lids, lashes. `25_sheet` the viewer's own page at the bottom of the frame. `30_path` the camera. `40_scene` what is drawn when,
-light, fog, blinks (all the timed curves are at the top). `45_post` print finish. `50_player` song loading, controls, quality steps.
-`10_room` `11_figures` `12_face` `13_hand` are the four sculpted assets; `tools/bake_*.mjs` make their data in `assets/`.
+`src/19_song` any song to film bars. `src/20_world` constants, clocks, page timing. `21_pages` books, prints. `22_iris` far view of the books. `23_fabric` belt, ribbons, press, hangings, night. `24_places` places and solids shared by the worlds. `25_sheet` the viewer's own page at the bottom of the frame.
+`26_city` first sighting and the skyline of the plain. `27_props` second sighting, gate, door. `28_arches` third sighting. `29_where` where they all stand.
+`30_path` the camera. `40_scene` what is drawn when,
+light, fog (all the timed curves are at the top). `45_post` print finish. `50_player` song loading, controls, quality steps.
+`10_room` `11_figures` are the two sculpted assets; `tools/bake_room.mjs` makes the room's data in `assets/`.
+A world drops, when it is built, every piece that stands in the camera's way (`way`, `LCP`, `wayPts`). If the path changes, those lists follow it.
 
 Things that look odd in the code and are deliberate:
 - Near pages turn by rolling over themselves (`rollAt` in `21_pages`, `rollU` in `30_path`). A stiff page swings through the camera and reads as a cut.
 - `pageA` is never wrapped to +-180 degrees. Wrapping it sent the camera through the spine.
-- The giant book behind her (99-110) is `skyP.book` in `23_fabric`, ray-traced on the backdrop, timed by `SWEEP`. It uses print layers 9 and 4.
 - The ribbons are the `RIB` block at the end of `23_fabric`. `night()` there copies the backdrop's colour: change both together.
-- Far and near passes have separate fog (`FOGF`, `FOGN`). Where two passes become one (77.3) the two must have met first, or things vanish in one frame.
-- Trim measured in face units is tens of metres wide. Narrow it by pixel size (`px` in `12_face`) or it becomes a beam up close.
+- Below 65.15 the city shares one depth buffer with the press floor; after that the press has its own, because it needs a near plane of 0.045.
 
 ## Checking work (real Chrome, D3D11; software rendering proves nothing here)
 - `node tools/shoot.mjs name 20 20.5 21` or `name 40:44:.15`: stills by bar, plus `shots/name_sheet.jpg`. Env: W H TW TC, LOW=1.
 - `node tools/continuity.mjs [from to]`: compares every 1/60 s frame with its neighbours and lists jumps. Known and wanted: the last page
   turn at 114.9 and a faint print-to-room swap at 115.9. Anything else is new.
-- `node tools/perf.mjs`: frame cost. `node tools/pathcheck.mjs from to step`: camera path. `node tools/where.mjs bar x y z`: is it on screen.
+- `node tools/perf.mjs`: frame cost. `node tools/pathcheck.mjs from to step`: camera path. `node tools/where.mjs bar x y z [place]`: is it on screen.
 - `MAP=<json>` or `SONGFILE=<path>` in front of shoot, continuity, perf or pathcheck lays the film over that song (needs ffmpeg).
 - `node tools/songtest.mjs <files or folders>`: tempo, landmarks, speeds and flags. `PLOT=1` draws loudness with the landmarks, `OUT=<folder>` writes maps.
 - `node tools/anysong.mjs <short> <other> [long]`: swapping songs, calm mode, no Worker, bad file, any length, in the built file.
