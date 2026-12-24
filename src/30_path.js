@@ -37,7 +37,7 @@ let LASH0=null,OUT=null,FACEP=null;                             // filled once t
 const pathInit=()=>{const L=lashList(-1,1,true),want=FU([-11.75,1.05,1.2]);LASH0=L[0];for(const l of L)if(len(sub(l.p,want))<len(sub(LASH0.p,want)))LASH0=l;
  const u=LASH0.up,side=nrm(cross(u,[0,0,1])),nn_=nrm(cross(side,u)),at=k=>add(add(add(LASH0.p,u,LASH0.h*k),side,-60),nn_,mix(640,600,ss(.1,.5,k))),I=(x,d,z)=>IRP(R0+x,d,z);
  // low across the turning rows to the rim, over the teeth, up a lash, out
- OUT=V3([44,...I(64,.0262,6.6)],[44.6,...I(68,.0315,7.4)],[45.2,...I(80,.047,6.3)],[46,...I(118,.092,6.1)],[46.6,...I(165,.140,7.6)],[47.2,...I(250,.215,7.4)],[48,...I(430,.38,19)],[49,...I(660,.60,56)],[49.7,...I(850,.735,120)],[50.4,...I(1150,.80,190)],[51.1,...at(.10)],[51.9,...at(.55)],[52.6,...at(1.08)],[53.2,-13100,2700,4700],[53.75,-12000,4000,6200],[54.3,-9000,4600,6900],[54.8,-5400,3300,7700],[55.25,-4300,900,10400],[55.7,-6800,-3200,17800],[56.1,-11600,-7800,28500],[56.6,-15800,-11800,39500],[57.2,-17700,-13600,45000],[57.9,-18300,-14600,47200],[59,-18600,-17500,49500]);
+ OUT=V3([44,...I(64,.0262,6.6)],[44.6,...I(68,.0315,7.4)],[45.2,...I(80,.047,6.3)],[46,...I(118,.092,6.1)],[46.6,...I(165,.140,7.6)],[47.2,...I(250,.215,7.4)],[48,...I(430,.38,19)],[49,...I(660,.60,56)],[49.7,...I(850,.735,120)],[50.2,...I(1150,.80,190)],[50.8,...at(.10)],[51.75,...at(.55)],[52.6,...at(1.08)],[53.2,-13100,2700,4700],[53.75,-12000,4000,6200],[54.3,-9000,4600,6900],[54.8,-5400,3300,7700],[55.25,-4300,900,10400],[55.7,-6800,-3200,17800],[56.1,-11600,-7800,28500],[56.6,-15800,-11800,39500],[57.2,-17700,-13600,45000],[57.9,-18300,-14600,47200],[59,-18600,-17500,49500]);
  // up her: throat, chin, lips, nose, the closed eye. Clearances in face units above the surface
  const F=(x,y,c)=>{const n=face.normal(x,y),z=face.height(x,y);return FU([x+n[0]*c*.6,y+n[1]*c*.6,z+c])};
  FACEP=V3([86.9,...FU([20,-78,66])],[87.8,...FU([14,-60,47])],[88.5,...FU([9,-47,33])],[89.1,...FU([5,-38.5,Math.max(14,face.height(4,-34)+3.2)])],[89.6,...F(3.2,-30.5,1.9)],[90.1,...F(2.4,-24.2,1.25)],[90.55,...F(2.2,-19,1.25)],[91,...F(3.6,-11.5,1.5)],[91.35,...F(.2,-5,1.5)],[91.7,...F(-4.2,-2.0,1.7)],[92,...F(-6.9,-1.5,1.35)],[92.6,...F(-7.6,-1.45,1.05)],[94,...F(-7.95,-1.35,1.0)],[95.2,...F(-8.1,-.9,1.35)],[96.2,...F(-8.3,-.3,2.3)])};
@@ -68,7 +68,9 @@ const REG=[
  [37.4,b=>{const p=NIPP(b),w=ss(38.6,40,b);return{p,f:nrm(mixv(nrm([HA[0]*.35-HN[0],HA[1]*.35,-1+.0]),add(mul(HN,-1),HB,.25),w)),u:nrm(mixv(HA,HA,w)),tn:mix(.74,.86,w)}}],
  [40,b=>{const f=rideT(b),bb=nrm(add(f,HB,.35));return{p:ride(b),f:bb,u:HA,tn:.88}}],
  [43.5,b=>{ // thrown down the length of the spindles, over the rim, up a lash, out
-   const p=OUT(b),t=toDir(p,OUT(b+.12)),lash=ss(49.6,51,b)*(1-ss(52.2,53.2,b));let f=t,u=nrm(mixv(HA,HN,ss(43.4,44.8,b)));u=nrm(mixv(u,LASH0.fwd?mul(LASH0.fwd,-1):HN,lash));f=nrm(mixv(t,LASH0.up,lash*.75));
+   const p=OUT(b),t=toDir(p,OUT(b+.12)),lash=ss(48.7,50.3,b);let f=t,u=nrm(mixv(HA,HN,ss(43.4,44.8,b)));
+   // up a robe that is a lash: face it, keep it upright, look a little way ahead up the cloth
+   const kc=dot(sub(p,LASH0.p),LASH0.up)/LASH0.h;u=nrm(mixv(u,LASH0.up,lash));f=nrm(mixv(t,toDir(p,add(LASH0.p,LASH0.up,LASH0.h*(cl(kc,-.2,1.1)+mix(.55,.22,ss(51,52.2,b))))),lash));
    const bank=(.34*bump_(b,45.35,.42)-.40*bump_(b,46.55,.45)+.22*bump_(b,47.6,.4));u=rotv(u,f,bank);const back=sss(51.8,53.3,b);const tgt=mixv(mixv(add(LASH0.p,LASH0.up,LASH0.h*.8),[8400,-500,2400],ss(53.3,54.5,b)),[2200,-2600,3000],ss(54.9,56.2,b));f=nrm(mixv(f,toDir(p,tgt),back));u=nrm(mixv(u,[.10,1,0],ss(51.9,53.5,b)));
    return{p,f,u,tn:mix(.86,mix(.9,.52,ss(54.9,56.6,b)),ss(44,46,b))}}],
  [58.4,b=>{ // the fall. like a leaf: it swings, tips, and lands on its back

@@ -67,7 +67,7 @@ const lidWall=(s,o)=>lidDraw(s,o,headM(M5,1000,[0,0,0]));
 function irisFar(side,b,show){const M=eyeM(M1,side),d=len(sub(HP(irisC(side)),E));if(d<60000){rowP.use().m4('M',M).v4('turn',steps(b)*(side<0?1:1),0,0,0).v2('near',0,.001);rowM.draw(rowM.count);aisP.use().m4('M',M);aisM.draw(aisM.count)}
  discP.use().m4('M',M).v2('rr',615,2010).f('z',-3).f('show',show);discM.draw();boxP.use().m4('M',M);boxM.draw(boxM.max);shaftP.use().m4('M',M);shaftM.draw();ballP.use().m4('M',M).f('bone',.5);ballM.draw()}
 let NEARR=100;                                              // how far whole books are drawn before they become rollers
-const CRR=lcurve([[24,95],[33,170],[44,150],[46,300],[49,650],[52,650]]);
+const CRR=lcurve([[24,95],[33,170],[44,150],[46,300],[48.2,430],[49.3,330],[50,120],[50.4,40]]);
 function inner(b){ // standing in it
  const s=MIR?1:-1,M=eyeM(M1,s),hc=homeC();mBasis(M2,[MIR?-1:1,0,0],[0,1,0],[0,0,1],rel(hc));const c=sub(EL,irisC(-1)),alt=c[2],R=NEARR,T=steps(b);
  pageM.n=0;figs.begin();homeBook(b,b<7.25||b>115.9?1:0);nearBooks(b,R);if(b>20&&b<52.5)crowd(b,CRR(b));if(MIR&&b>111.4&&b<115.6)crowd(b,130);if(MIR)guides(b);else keeper(b);
@@ -149,7 +149,7 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);E=[CAM[0],CAM[1],CAM[2]]
  const roomy=b<7.25||b>=115.9;if(roomy&&(b<5.6||b>118.3)){roomP(true);return}
  P(1,10,1e-6);skyDraw(b,tn,asp);
  if(b<49){P(30,3e5,FOGF(b),false);headDraw(b,{reveal:mix(.1,.45,o),o2:1});lidWall(-1,o);figs.begin();lashes(-1,o,1);figs.draw();P(.035,9000,FOGN(b));inner(b)}
- else if(b<59.8){const hk=mix(1,.02,ss(55.95,56.06,b)),ek=Math.max(K,.55*ss(55,55.9,b)*(1-ss(58.6,59.7,b)));P(NEARN(b),8e5,FOGN(b));if(b<52.4)inner(b);else{absKey(ek,1);irisFar(-1,b,1)}absKey(ek,1);irisFar(1,b,1);relight(hk,hk);headDraw(b,{reveal:.6,o2:o});for(const s of[-1,1]){lidWall(s,o);figs.begin();lashes(s,o,s<0);figs.draw()}}
+ else if(b<59.8){const hk=mix(1,.02,ss(55.95,56.06,b)),ek=Math.max(K,.55*ss(55,55.9,b)*(1-ss(58.6,59.7,b)));P(NEARN(b),8e5,FOGN(b));if(b<52.4)inner(b);else{absKey(ek,1);irisFar(-1,b,1)}absKey(ek,1);irisFar(1,b,1);relight(hk,hk);headDraw(b,{reveal:0,o2:o});for(const s of[-1,1]){lidWall(s,o);figs.begin();lashes(s,o,s<0);figs.draw()}}
  else if(b<62.4){P(NEARN(b),9e5,FOGN(b));body(b,{})}
  else if(b<77.3){P(60,9e5,FOGF(b),false);if(b<69){headDraw(b,{reveal:.55});irisFar(-1,b,1);irisFar(1,b,1)}body(b,{rib:b>74,head:b<69});P(.045,7000,FOGN(b));press(b)}
  else if(b<111.3){P(NEARN(b),9e5,FOGN(b));const wh=b>84.6;if(b<78.6)press(b);body(b,{rib:b<90,head:wh});if(wh){headDraw(b,{lips:LIPS(b)});if(o>.01)for(const s of[-1,1]){if(MIR&&s>0&&b>110)inner(b);else irisFar(s,b,1);lidWall(s,o)}if(b>88){figs.begin();for(const s of[-1,1])lashes(s,o,0);figs.draw()}}}
