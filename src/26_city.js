@@ -167,9 +167,17 @@ const skyline=()=>{const B=[],C=[],put=(L,p,x,y,z,k,c,s,st)=>L.push([...p,k,...x
   put(B,p,mul(x,w),[0,(top+900)/2,0],mul(z,w*.7),0,c,H(i*5.3),i%4);put(B,[p[0],top+c,p[2]],mul(x,w*1.1),[0,c,0],mul(z,w*.8),1,c*2,H(i*6.1),0);if(i%3==0)put(B,[p[0],top+w,p[2]],mul(x,w*.55),[0,w,0],mul(z,w*.4),0,c,H(i*7.7),i%3)}
  for(let i=0;i<26;i++){const a=(i+.5*H(i*3.3))/26*TAU,far=2480+900*H(i*1.9),r=far*(.035+.075*H(i*2.3)),z=[Math.cos(a),0,Math.sin(a)],x=[-z[2],0,z[0]];let da=a-ac;da-=TAU*Math.floor(da/TAU+.5);if(Math.abs(da)<.42)continue;put(C,[z[0]*far,r*(.25+.7*H(i*4.1)),z[2]*far],mul(x,r),[0,r,0],mul(z,r*.7),4,r*.1,H(i*5.9),i%2?-1:1)}
  return[flat16(B),flat16(C)]};
+// ----- what stands on the second plain itself: the town in its hub, and great wheels lying flat over the paving on posts, turning against each other.
+// Coordinates of the plain. home: where the last room is; nothing stands near it
+const yard=()=>{const B=[],C=[],put=(L,p,x,y,z,k,c,s,st)=>L.push([...p,k,...x,c,...y,s,...z,st]),home=inP(PLAINF,homeC()),bx=(x,z,y0,y1,w,d,a,k,c,s,st=0)=>put(B,[x,(y0+y1)/2,z],[Math.cos(a)*w,0,-Math.sin(a)*w],[0,(y1-y0)/2,0],[Math.sin(a)*d,0,Math.cos(a)*d],k,c,s,st);
+ for(let i=0;i<150;i++){const r=590*Math.sqrt((i+.5)/150),a=i*2.39996+H(i)*.3,x=Math.cos(a)*r,z=Math.sin(a)*r,w=26+34*H(i*2.1),h=60+(620-r*.75)*Math.pow(H(i*3.7+2),1.3),t=H(i*5.1)*1.6;bx(x,z,-900,h,w,w*(.7+.5*H(i*1.3)),t,0,9+7*H(i*4.3),H(i*7.9),i%4);bx(x,z,h,h+7,w*1.08,w*1.08,t,1,14,H(i*6.1));if(i%3==0)bx(x,z,h,h+w*1.5,w*.55,w*.5,t,0,8,H(i*8.3),i%3)}
+ const set=[];for(let i=0;i<2600&&set.length<64;i++){const big=i<500,r=big?230+190*H(i*1.7):i<1300?120+90*H(i*1.7):60+50*H(i*1.7),q=640+1420*H(i*2.9+1),a=H(i*4.3+3)*TAU,x=Math.cos(a)*q,z=Math.sin(a)*q;if(Math.hypot(x-home[0],z-home[2])<r+300||q+r>2060||q-r<600||set.some(s=>{const d=Math.hypot(s[0]-x,s[1]-z);return d<s[2]+r+4}))continue;set.push([x,z,r])}
+ set.forEach(([x,z,r],i)=>{const y=34+r*.16;put(C,[x,y,z],[r,0,0],[0,0,-r],[0,r*.55,0],4,r*.1,H(i*5.9),(i%2?-1:1)*(r>200?.5:1));bx(x,z,-30,y+r*.30,r*.10,r*.10,0,0,7,H(i*3.3),1);bx(x,z,y+r*.30,y+r*.36,r*.14,r*.14,0,1,9,H(i*2.3));
+  for(let k=0;k<6;k++){const a=k/6*TAU+i;bx(x+Math.cos(a)*r*.88,z+Math.sin(a)*r*.88,-30,y-4,4+r*.012,4+r*.012,a,2,8,H(i+k))}});
+ return[flat16(B),flat16(C)]};
 let D=null,G=null;
-const init=()=>{D=D||{c:LA_build(),s:skyline()};const[b,a,c,q]=D.c,K=cubeS(),W=LA_wheel();
- G={P:prog('city',LA_VS,LA_FS),H:prog('city haze',HZ_VS,HZ_FS),m:[crowdOf(K,b),crowdOf(LA_arch(),a),crowdOf(W,c),crowdOf(LA_dome(),q)],s:[crowdOf(K,D.s[0]),crowdOf(W,D.s[1])]};const DP=prog('city depth',LA_VS,`in vec3 P;out vec4 o;void main(){o=vec4(1.);}`);
+const init=()=>{D=D||{c:LA_build(),s:skyline(),y:yard()};const[b,a,c,q]=D.c,K=cubeS(),W=LA_wheel();
+ G={P:prog('city',LA_VS,LA_FS),H:prog('city haze',HZ_VS,HZ_FS),m:[crowdOf(K,b),crowdOf(LA_arch(),a),crowdOf(W,c),crowdOf(LA_dome(),q)],s:[crowdOf(K,D.s[0]),crowdOf(W,D.s[1])],y:[crowdOf(K,D.y[0]),crowdOf(W,D.y[1])]};const DP=prog('city depth',LA_VS,`in vec3 P;out vec4 o;void main(){o=vec4(1.);}`);
  if(!D.f){const f=D.f=new Uint8Array(LA.FW*LA.FH*2);for(let j=0;j<LA.FH;j++)for(let i=0;i<LA.FW;i++){const[t,q]=FIELD(((i+.5)/LA.FW*2-1)*LA.UR,((j+.5)/LA.FH*2-1)*LA.VR),k=(j*LA.FW+i)*2;f[k]=255*t;f[k+1]=255*cl(.5+q*2.5)}}
  G.f=tex2D(LA.FW,LA.FH,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,D.f);
  // what V can see: one depth picture, taken once
@@ -186,4 +194,4 @@ const draw=(m,e,beats,k,g)=>{G.P.use().v2('strike',k,g).tex('field',G.f).tex('se
 const haze=(k,{r,u,b},tn,asp)=>{gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);G.H.use().tex('field',G.f).f('amt',k).v4('ray0',-b[0],-b[1],-b[2],0).v4('rayx',r[0]*tn*asp,r[1]*tn*asp,r[2]*tn*asp,0).v4('rayy',u[0]*tn,u[1]*tn,u[2]*tn,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST)};
 // the camera at bar b: position, forward, up
 const way=b=>{const c=LA_cam(WAY(b));return{p:c.p,f:[Math.sin(c.yaw)*Math.cos(c.pit),Math.sin(c.pit),-Math.cos(c.yaw)*Math.cos(c.pit)],u:[Math.sin(c.roll),Math.cos(c.roll),0],tn:.56}};
-return{init,light,way,OVER,DOWN,FLOOR,haze,bay:LA_arch,city:(e,q,k,g)=>draw(G.m,e,q,k,g),skyline:(e,q)=>draw(G.s,e,q,0,0)}})();
+return{init,light,way,OVER,DOWN,FLOOR,haze,bay:LA_arch,city:(e,q,k,g)=>draw(G.m,e,q,k,g),skyline:(e,q)=>draw(G.s,e,q,0,0),yard:(e,q)=>draw(G.y,e,q,0,0)}})();

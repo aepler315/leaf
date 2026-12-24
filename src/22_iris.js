@@ -16,18 +16,16 @@ float ray(float x,float d,float k,float w){float h=h1(vec2(floor(x)+.5,k));float
 vec3 irisCol(float ph,float r,float w,float ws){r=clamp(r,600.,2100.);float u=irU(ph),s=irS(r),t=(r-620.)/1380.,wt=ws*.0022;w=max(w,1e-4);ws=max(ws,1e-4);
  vec4 V=1.-smoothstep(.12,.30,w*vec4(.125,.25,.5,1.));float vr=1.-smoothstep(.14,.32,w*5.768);
  vec2 A=cel(u,s,8.,260.,w,ws),B=cel(u,s,4.,190.,w,ws),C=cel(u,s,2.,120.,w,ws),D=cel(u,s,1.,80.,w,ws);
- float tc=.215+.05*(h1(vec2(floor(u*.125),2.1))-.5)*V.x+.035*(h1(vec2(floor(u*.5),9.3))-.5)*V.z,b=mix(.34,.53,smoothstep(tc-wt,tc+wt,t));
- b+=.14*eg(abs(t-tc),.045,wt)*(1.-V.z)-.62*smoothstep(.60,1.,t)-.45*smoothstep(.05,.0,t);
- float rr=max(max(max(V.x*ray(u*.125,(t-tc)*.36,5.9,w*.125),V.y*ray(u*.25,(t-tc)*.50,3.1,w*.25)),max(V.z*ray(u*.5,(t-tc)*.72,2.3,w*.5),V.w*ray(u,t-tc,4.7,w))),V.w*(1.-smoothstep(.10,.22,w*2.))*ray(u*2.,(t-tc)*1.6,8.3,w*2.));
- float v=b+.34*V.x*(A.x-.5)+.36*V.y*(B.x-.5)+.44*V.z*(C.x-.5)+.56*V.w*(D.x-.5)+.40*rr;
- // crypts: dark lens-shaped openings outside the ring
- float cg=floor(u*.25),ch=h1(vec2(cg,6.6)),cy=(t-tc-.05)/(.16+.30*ch),cx=abs(fract(u*.25)-.5)*2.;v-=.42*V.y*step(.5,ch)*eg(cx,2.6*max(0.,cy*(1.-cy)),w*.5+.02)*step(0.,cy)*step(cy,1.);
+ // paved in blocks: 23 wards round the hub, each cut across by streets of its own measure, no ring or ray running on from one into the next
+ float sec=floor(u*.125),sh=h1(vec2(sec+.5,3.7)),yb=s/(38.+46.*sh)+sh*9.,jb=floor(yb),wb=ws/(38.+46.*sh),bl=h1(vec2(sec*3.1+jb*.7,jb*1.9+sec*.3+2.)),tc=.215;
+ float v=.10+.62*bl*bl+.10*(A.x-.5)+.16*V.y*(B.x-.5)+.30*V.z*(C.x-.5)+.50*V.w*(D.x-.5)-.30*smoothstep(.80,1.,t);
+ float st=max(eg(nb(yb),.045,wb),V.y*eg(nb(u*.125),.045,w*.125));v-=.30*st;
  float fr=(fract(u)-.0665)*5.768,ri=floor(fr);v+=vr*.26*(h1(vec2(floor(u)*5.+ri,floor(s*.0625+ri*.37)))-.5);
  float e=.012+wt*2.;vec4 k=smoothstep(vec4(.24,.42,.66,.86)-e,vec4(.24,.42,.66,.86)+e,vec4(v));
  float tl=step(.74,h1(vec2(floor(u*.25),5.5)))*V.y*step(.30,mix(1.,D.x,V.w))*smoothstep(tc+.05-e,tc+.05+e,t);
  vec3 c=mix(BK*1.5,CR*1.1,k.x);c=mix(c,mix(OX*.78,TE*.50,tl),k.y);c=mix(c,mix(vec3(.41,.058,.075),TE*.98,tl),k.z);c=mix(c,CU*.62,k.w);
  // too small for stripes: the calm average of all those inks, dark at the rim and round the hub, never one flat red
- vec3 av=mix(mix(vec3(.225,.115,.105),CU*.40,exp(-pow((t-tc)*11.,2.))*.75),BK*1.4,max(smoothstep(.62,.95,t),smoothstep(.10,.0,t)));c=mix(c,av,(1.-V.y)*.85+(V.y-V.w)*.22);
+ vec3 av=mix(vec3(.10,.03,.035),vec3(.27,.12,.095),bl)*(1.-.6*st);c=mix(c,av,(1.-V.y)*.85+(V.y-V.w)*.22);
  // line weight carries the shade, as in an engraving: the cut between two groups widens toward the rim and the hub
  float hg=mix(.0665+.17*smoothstep(.55,1.,t)+.09*smoothstep(.12,.0,t),.0665,vr),cut=max(V.w*eg(nb(u),max(hg,.6*w),w),max(V.z*C.y,max(V.y*B.y,V.x*A.y)));
  cut=max(cut,vr*.8*eg(nb(fr),max(.05,.55*w*5.768),w*5.768));
