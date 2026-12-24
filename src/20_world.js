@@ -55,7 +55,7 @@ const steps=b=>{const q=Q4(b);let i=SEG.length-1;while(i>0&&q<SEG[i][0])i--;cons
 function setSong(m){if(!m)gridClock();else{const f=mapFns(m);MAP=m;SONG=m.dur;END=m.END;barOf=f.barOf;tOf=f.tOf;Q4=f.q4;barAtQ=f.barAt;LOUD=f.loud;HUSH=f.hush}setRates();setTurns();if(TBL)buildPath()}
 // ---------- lightning: how the Lady is seen. STRIKES: the film bars it falls on. In real seconds: one rise, no flicker, a slow fade, and never two within
 // GAP seconds on any song (a strike that would come too soon does not happen). Calm: a slow swell instead, over the same moment
-const STRIKES=[56,94],GAP=2.4;
+const STRIKES=[56,94,100,106],GAP=2.4;
 const bolt=x=>CALM?ss(-.6,.6,x)*Math.pow(1-ss(.6,4,x),1.5):ss(0,.12,x)*Math.pow(1-ss(.12,2.3,x),1.7);
 const strikeOn=b=>{let last=-99;for(const s of STRIKES){const q=tOf(s),ok=q-last>=GAP+(CALM?2.6:0);if(s==b)return ok;if(ok)last=q}return false};
 const strike=t=>{let v=0;for(const s of STRIKES){const x=t-tOf(s);if(x>-1&&x<5&&strikeOn(s))v=Math.max(v,bolt(x))}return v};

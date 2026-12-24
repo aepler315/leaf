@@ -9,7 +9,7 @@ const GATEH=[-400,-260,175];                                   // the gate, seen
 const BELTF=within(PRESSF,place([0,0,0],BX,[0,1,0],BZ)),GATEP=inP(PRESSF,outP(BELTF,HALL.GATE)); // the belt's own axes; the gate in press coordinates
 const HALL1=within(PRESSF,place(add(GATEP,GATEH,-60),[1,0,0],[0,1,0],[0,0,1],60));
 // the city of arches stands before the mirrored plain; the hall is one dark building in it
-const ARCHF=place([PLAIN_X+40,-600,8200]),HALL2=within(ARCHF,place(add(ARCH.DOORB,HALL.DOOR,-.5),[1,0,0],[0,1,0],[0,0,1],.5));
+const ARCHF=place([PLAIN_X+40,-600,8200]),ARCH2=within(ARCHF,ARCH.HB2),HALL2=within(ARCHF,place(add(ARCH.DOORB,HALL.DOOR,-.5),[1,0,0],[0,1,0],[0,0,1],.5));
 // so the hall stands in two places. While we are inside it nothing else can be seen, and there, at bar SHIFT, the camera's coordinates pass from one to the other
 const SHIFT=94.6;
 const shiftP=(p,late)=>late?outP(HALL2,inP(HALL1,p)):outP(HALL1,inP(HALL2,p));

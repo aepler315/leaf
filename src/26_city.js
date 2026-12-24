@@ -186,4 +186,4 @@ const draw=(m,e,beats,k,g)=>{G.P.use().v2('strike',k,g).tex('field',G.f).tex('se
 const haze=(k,{r,u,b},tn,asp)=>{gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);G.H.use().tex('field',G.f).f('amt',k).v4('ray0',-b[0],-b[1],-b[2],0).v4('rayx',r[0]*tn*asp,r[1]*tn*asp,r[2]*tn*asp,0).v4('rayy',u[0]*tn,u[1]*tn,u[2]*tn,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST)};
 // the camera at bar b: position, forward, up
 const way=b=>{const c=LA_cam(WAY(b));return{p:c.p,f:[Math.sin(c.yaw)*Math.cos(c.pit),Math.sin(c.pit),-Math.cos(c.yaw)*Math.cos(c.pit)],u:[Math.sin(c.roll),Math.cos(c.roll),0],tn:.56}};
-return{init,light,way,OVER,DOWN,FLOOR,haze,city:(e,q,k,g)=>draw(G.m,e,q,k,g),skyline:(e,q)=>draw(G.s,e,q,0,0)}})();
+return{init,light,way,OVER,DOWN,FLOOR,haze,bay:LA_arch,city:(e,q,k,g)=>draw(G.m,e,q,k,g),skyline:(e,q)=>draw(G.s,e,q,0,0)}})();

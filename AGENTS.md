@@ -28,13 +28,18 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 - She is seen when otherwise normal architecture and patterns are recognised as her, and felt to look back. It is never concrete.
 - Every sighting must also be fully explainable as architecture, and must come apart as the camera moves.
 - She comes together three times, from one point of the camera's way each: the city (held 55.7-57.4, shown by the lightning at 56), the props of the
-  hall round a gap (93.7-95.6), the arches and cables (100.9-101.4 and again 106). Everywhere else there must be nothing of her.
+  hall round a gap (93.7-95.6), the city of arches, twice (99.9-101.4, and from another place in it, out of other things, 105.6-106.4). Everywhere else there must be nothing of her.
 
 - The city's sighting: two places far off where nothing is (`HOLES` in `26_city`), black under every light. Nothing is ever put inside them and they are
   never outlined. They exist because floors, roofs and arches stop there; nearer towers stand in front of them. They do not move or blink.
 - The hall's sighting: the same two rules (`HOLES` in `27_props`). High bridges hang from the roof on rods and come down in one hard slant; low ones stand on
   legs. The figure is off centre and one of the two places runs out of the picture. The hall grows dim to 93.9, one strike on 94, held to 95.6. Every member must
   have rods or legs (`lcHold`); neither may cross a place. A few nearer towers (`lcStand`) stand partly in front.
+- The arches' sightings (`S1`, `S2` in `28_arches`): the same rules again. From the first place, rope bridges slung between masts sag into one another above, and
+  vaulted halls and aqueducts stand below. From the second, a right angle further round (`HB2`, `YAW`), shafts hang from a roof carried by great arches and stepped
+  towers rise to meet them; the two halves share no piece. The two places never meet in the middle of the picture, and one of each pair runs out of it. Strikes on
+  100 (the drop) and 106; it grows dim before each. The door out of the hall must stay below the first picture, or it reads as a mouth. The great wheel is only
+  drawn after 105 for the same reason: behind the slung bridges its rings read as an eye.
 - Lightning (`STRIKES`, `strike` in `20_world`): cream light on the architecture from behind the viewer, one rise, a slow fade, never two within 2 s of real
   time. Calm mode swells instead. `tools/songtest.mjs` checks this for every song. No bolt, no bloom.
 
@@ -86,7 +91,7 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 | 84-92 | light drums return on 83.75 | through the gate, up through the hall of props |
 | 92-95.75 | voice, drums and bass all stop | second sighting: the hall dims, one stroke of lightning on 94.0 shows it, held to 95.6 |
 | 96-100 | rise | backwards out through the door (97.5); its shutter comes down (98.12) |
-| 100-116 | full drop; voice 100.21-101.37, 103.25-103.92, unbroken from 104.12 | third sighting (101), apart, again (106); over the roofs and through the great wheel (108.2); down onto the mirrored plain; back into the slot |
+| 100-116 | full drop; voice 100.21-101.37, 103.25-103.92, unbroken from 104.12 | third sighting, struck by lightning on the drop (100.0, held to 101.4), apart, round to the right through the masts, again from other pieces (106.0); over the roofs and through the great wheel (108.2); down onto the mirrored plain; back into the slot |
 | 116-130 | silence | the room, mirrored; clock backward, chair turned round, stripes left on our hands, the picture blinks at 124.6, the book turns a page back by itself at 127.5 |
 
 Worlds are exchanged only where something hides it (constants above `scene`): the plain is behind us at 51.2, two printed flaps at 68.05, past the gate 87.3,
@@ -95,11 +100,11 @@ inside a room from which nothing else is visible. `camAt` and `buildPath` handle
 
 ## Code map
 `src/19_song` any song to film bars. `src/20_world` constants, clocks, page timing. `21_pages` books, prints. `22_iris` far view of the books. `23_fabric` belt, ribbons, press, hangings, night. `24_places` places and solids shared by the worlds. `25_sheet` the viewer's own page at the bottom of the frame.
-`26_city` first sighting and the skyline of the plain. `27_props` second sighting, gate, door. `28_arches` third sighting. `29_where` where they all stand.
+`26_city` first sighting and the skyline of the plain. `27_props` second sighting, gate, door. `28_arches` third sighting. It draws with the hall's shader (`HALL.skin`, `HALL.reach`). `29_where` where they all stand.
 `30_path` the camera. `40_scene` what is drawn when,
 light, fog (all the timed curves are at the top). `45_post` print finish. `50_player` song loading, controls, quality steps.
 `10_room` `11_figures` are the two sculpted assets; `tools/bake_room.mjs` makes the room's data in `assets/`.
-A world drops, when it is built, every piece that stands in the camera's way (`way`, `LCP`, `wayPts`). If the path changes, those lists follow it.
+A world drops, when it is built, every piece that stands in the camera's way (`way`, `LCP`, `wayPts`); the two cities drop the whole structure it belongs to. If the path changes, those lists follow it.
 
 Things that look odd in the code and are deliberate:
 - Near pages turn by rolling over themselves (`rollAt` in `21_pages`, `rollU` in `30_path`). A stiff page swings through the camera and reads as a cut.

@@ -87,8 +87,8 @@ const REG=[
  [85.4,b=>{ // between the towers, and up among the props to the place where nothing stands
    const p=HALLIN(b),f=nrm(mixv(toDir(p,GATEI),toDir(p,[0,0,-170]),sss(84.6,86,b)));return from(HALL1,{p,f,u:[0,1,0],tn:mix(.70,.62,ss(86,88.5,b))},b)}],
  [95.4,b=>{ // the retreat that shows what it was; the arches twice; over the roofs and through the wheel
-   const p=RETREAT(b),k=ss(99,100.6,b)*Math.exp(-dot(p,p)/3600);let t=mixv(HA2([0,0,-170]),ARCH.HEART,sss(98.4,100.5,b)),f=toDir(p,t);f=nrm(mixv(f,toDir(p,PLAZA),sss(106.5,107.7,b)));
-   return from(ARCHF,{p,f,u:nrm([ARCH.BANK*k,1,0]),tn:mix(mix(.62,ARCH.TN,ss(97.6,100,b)),.62,ss(106.6,108.4,b))})}],
+   const p=RETREAT(b),y=ARCH.TURN(b),h=sss(98.4,99.9,b),lk=[Math.sin(y),mix(-.03,.045,h),-Math.cos(y)];let f=nrm(mixv(toDir(p,HA2([0,0,-170])),lk,sss(98.4,99.7,b)));f=nrm(mixv(f,toDir(p,PLAZA),sss(106.6,107.8,b)));
+   return from(ARCHF,{p,f,u:[0,1,0],tn:mix(mix(.62,ARCH.TN,ss(97.6,100,b)),.62,ss(106.6,108.4,b))})}],
  [108.7,b=>{const p=diveP(b);return{p,f:toDir(p,mirW(homeC())),u:nrm(mixv([0,1,0],mirD(HA),ss(110.8,112.4,b))),tn:mix(.62,.80,ss(108,109.4,b))}}],
  [113.2,b=>{const s=SEAT();const d=lcurveSeat(b);const p=add(add(s.p,s.N,d),HA,-.3*d),off=1-ss(113.4,115,b);const f=toDir(p,add(s.c,HA,-d*.1));return{p:mirW(p),f:mirD(f),u:mirD(HA),tn:mix(.76,.62,ss(113.6,115.2,b))}}],
  [115.6,b=>{const s=SEAT(),h=HOMEHEAD(b),br=Math.sin((tOf(b)-PH)*1.1)*.005;const f=add(add(mul(s.N,-Math.cos(h[3])*Math.cos(h[4])),s.e,Math.sin(h[3])*Math.cos(h[4])),HA,Math.sin(h[4]));return{p:mirW(add(add(add(s.p,s.e,h[0]),HA,h[1]+br),s.N,h[2])),f:mirD(nrm(f)),u:mirD(HA),tn:.62}}],

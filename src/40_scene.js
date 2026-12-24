@@ -114,6 +114,8 @@ function roomDraw(b,t){roomM(M1,SEAT(),E,MIR);
  if(!MIR)room.draw({M:M1,flat:ROOMF(b),stripe:b<1.9?0:Math.min(9,click(MAP?(Q4(b)-Math.round(Q4(1.9)))*gear(1.9,4.2,1):(b-1.9)*4,.5)),paper:PAPR(b),body:BODP(b),clock:((34-Math.max(0,Math.ceil(TICK()-t)))%60+60)%60,sway:Math.sin(t*.9)*.010,lamp:LEVEL(t)*(1-.05*bump(b,2.0,.05)),day:0,turn:sss(2.95,3.7,b),blink:0,chair:0});
  else{const u=t-tOf(116);room.draw({M:M1,flat:1-ss(115.95,118.2,b),stripe:9,paper:.42*(1-ss(116.2,119.2,b)),body:mix(1,.34,ss(117,120.8,b)),clock:((34-Math.floor(Math.max(0,u)))%60+60)%60,sway:Math.sin(t*.9)*.010,lamp:LEVEL(t),day:0,turn:1-sss(127.15,127.95,b),blink:sss(124.42,124.58,b)*(1-sss(124.80,125.02,b)),chair:1})}}
 // ----- one frame
+// how light the city of arches is without lightning: low before each stroke, and what the stroke woke stays on
+const archDim=(b,t)=>b<103?mix(.42,Math.max(.30,.95*struck(t,100)),ss(99.2,99.9,b)):mix(.74,Math.max(.30,.95*struck(t,106)),ss(103.7,105.1,b));
 // bars where one world is exchanged for another, and what fills the view there
 const OFF_PLAIN=51.2,                                          // the plain is behind us
  FOLDED=68.05,                                                 // two printed flaps cover everything
@@ -140,7 +142,10 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);EW=[CAM[0],CAM[1],CAM[2]
    at(PRESSF,NEARN(b),2e5,FOGN(b));if(b<78.6)press(b);ribbons(b);enter(BELTF);HALL.light(LV,1,RIB.fog(b)*1.3);frame.fog.set([.013,.006,.008]);frame.push();HALL.gate(E,hw)}}
  else if(b<SHUT){const F=LATE?HALL2:HALL1;lens(.5*F.s,1800*F.s);enter(F);const z=strike(t);HALL.light(LV,1,HFOG(b),z);frame.push();HALL.hall(E,hw,z,Math.max(mix(1,.25,ss(91.2,93.6,b)),.95*struck(t,94)*ss(93,94,b)));if(b>96)HALL.door(E,sss(97.6,98.12,b))}
  else if(b<PASSED){if(b>103){if(b>106.5)skylineAt(true);at(null,40,2e4,FOGN(b));plainFar(1,b)}
-  lens(1,2600);enter(ARCHF);ARCH.light(LV);frame.push();ARCH.draw(E);
+  const z=strike(t),first=b<103.4;lens(1,2600);
+  const half=(k,F)=>{enter(F);HALL.light(LV,1,.0016,z);frame.push();ARCH.draw(k,E,hw,z,archDim(b,t),b>105)};
+  enter(first?ARCHF:ARCH2);HALL.light(LV,1,.0016,z);frame.push();ARCH.haze(first?0:1,E,z,AX,TN,ASP);
+  half(0,ARCHF);if(b>101.4)half(1,ARCH2);
   if(b<107){enter(HALL2);HALL.light(LV,mix(1,.32,ss(98.3,100.2,b)),mix(.0027,.0006,ss(98.2,99.5,b)));frame.push();HALL.door(E,1)}}
  else if(b<110){skylineAt(true);at(null,40,2e4,FOGN(b));plainFar(1,b)}
  else{skylineAt(true);at(null,mix(2,.035,ss(111.5,112.3,b)),9000,FOGN(b));inner(b)}

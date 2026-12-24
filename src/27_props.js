@@ -143,17 +143,19 @@ function init(){if(!D){D={};lcMake();for(const k of['c','w','f','s']){lcB[k].sor
   const td=D.t=new Uint8Array(TW*TH*2);for(let j=0;j<TH;j++)for(let i=0;i<TW;i++){const u=((i+.5)/TW-.5)*3,v=((j+.5)/TH-.5)*1.8,k=(j*TW+i)*2;td[k]=255*lcTone(u,v);td[k+1]=255*cl(.5+lcDark(u,v)*2.5)}}
  const K=cubeS(),W=wheelS([[.80,toothed,.10,192],[.40,()=>.46,.07,48],[.10,()=>.17,.16,24]],[12,.16,.81,.018,.04]);
  G={P:prog('hall',LCV,LCF),T:tex2D(TW,TH,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,D.t),side:crowdOf(K,D.s),hall:[crowdOf(K,D.c),crowdOf(W,D.w),crowdOf(wheelS([[.90,()=>1,.10,72],[.38,()=>.45,.12,48]],[40,.44,.91,.014,.05]),D.f)],gate:[crowdOf(K,D.g[0]),crowdOf(W,D.g[1])],door:[crowdOf(K,D.d[0])],leaf:crowdOf(K,D.d[1])};
- // what the lightning can reach: one depth picture, taken once from where it stands
- const S=2560,DP=prog('hall depth',LCV,`in vec3 P;out vec4 o;void main(){o=vec4(1.);}`),fb=gl.createFramebuffer(),prev=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING),vp=gl.getParameter(gl.VIEWPORT);G.l=tex2D(S,S,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null,{filter:gl.NEAREST});
- gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,G.l,0);gl.drawBuffers([gl.NONE]);gl.viewport(0,0,S,S);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.CULL_FACE);
- G.le=[-550,550,629];mPV(frame.PV,qLook(nrm(sub([0,0,-330],G.le)),[0,1,0]),.62,1,350,2600);G.lm=frame.PV.slice();frame.push();DP.use().v3('eye',G.le).f('turn',0).v3('up',[0,0,0]);for(const m of G.hall)m.draw();
+ reach(G,G.hall,[-550,550,629],[0,0,-330],.62,350,2600)}
+// what the lightning can reach: one depth picture of the things m, taken once from le, where it stands, toward `to`. Kept in g
+function reach(g,m,le,to,tn,n,f){
+ const S=2560,DP=prog('hall depth',LCV,`in vec3 P;out vec4 o;void main(){o=vec4(1.);}`),fb=gl.createFramebuffer(),prev=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING),vp=gl.getParameter(gl.VIEWPORT);g.l=tex2D(S,S,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null,{filter:gl.NEAREST});
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,g.l,0);gl.drawBuffers([gl.NONE]);gl.viewport(0,0,S,S);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.CULL_FACE);
+ g.le=le;mPV(frame.PV,qLook(nrm(sub(to,le)),[0,1,0]),tn,1,n,f);g.lm=frame.PV.slice();frame.push();DP.use().v3('eye',le).f('turn',0).v3('up',[0,0,0]);for(const x of m)x.draw();
  gl.bindFramebuffer(gl.FRAMEBUFFER,prev);gl.viewport(...vp);gl.deleteFramebuffer(fb);gl.deleteProgram(DP.p)}
 // its own light. lv: the song's level, k: how much of the light is on, z: the lightning
 const light=(lv,k=1,fog=.0027,z=0)=>{frame.fog.set([.020+.20*z,.004+.125*z,.007+.075*z,fog*(1-.45*z)]);frame.key.set([-.4511,.5514,.7018,1.75*lv*k]);frame.keyC.set([1,.80,.60,.16]);frame.amb.set([.15*k,.055*k,.062*k,1]);frame.rim.set([.22*k,.022*k,.03*k,0]);frame.lamp.set([0,0,0,0]);frame.lampC.set([1,.62,.28,7])};
-const ST=[0,1,0,0],use=(e,beats)=>G.P.use().v3('eye',e).f('turn',click(beats,.35)*.13).v3('up',[0,0,0]).v4('st',...ST).v3('LE',G.le).m4('LPV',G.lm).tex('tone',G.T).tex('shade',G.l);
+const ST=[0,1,0,0],skin=(e,beats,st,g)=>G.P.use().v3('eye',e).f('turn',click(beats,.35)*.13).v3('up',[0,0,0]).v4('st',...st).v3('LE',g.le).m4('LPV',g.lm).tex('tone',g.T).tex('shade',g.l),use=(e,beats)=>skin(e,beats,ST,G);
 const draw=(m,e,beats)=>{use(e,beats);for(const x of m)x.draw()};
 // the shutter: 0 up .. 1 down
 const leaf=(e,k)=>{if(k<=0)return;use(e,0).v3('up',[0,(1-k)*15.4,0]);G.leaf.draw();G.P.v3('up',[0,0,0])};
 // z: the lightning; dim: how light the place is without it
 const hall=(e,q,z=0,dim=1)=>{ST[0]=z;ST[1]=dim;ST[2]=1-ss(12,42,len(e));draw(G.hall,e,q);G.side.draw();ST[0]=0;ST[1]=1;ST[2]=0};
-return{init,light,GATE,DOOR,hall,gate:(e,q)=>draw(G.gate,e,q),door:(e,k)=>{draw(G.door,e,0);leaf(e,k)}}})();
+return{init,light,skin,reach,GATE,DOOR,hall,gate:(e,q)=>draw(G.gate,e,q),door:(e,k)=>{draw(G.door,e,0);leaf(e,k)}}})();
