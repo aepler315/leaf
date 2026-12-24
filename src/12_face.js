@@ -122,8 +122,8 @@ void main(){vec2 f=vf.xy;
  // the lid as it opens: a dark fold above it, a lash line and a lit edge where the sheet is cut
  float up=f.y-lu,dn=ll-f.y,cut=op*in_;
  col*=1.-.75*cut*smoothstep(-5.2,-3.2,ex)*smoothstep(5.4,3.8,ex)*exp(-pow((f.y-(3.75-.082*ex*ex+.05*ex))/.34,2.));
- col=mix(col,BK,cut*(1.-smoothstep(.25,.75,up))*step(0.,up)*.9);col=mix(col,CU*.40*(.3+k),cut*step(0.,up)*(1.-smoothstep(.012,.030+px*.0011,up)));
- col=mix(col,CU*.5*(.25+k),cut*step(0.,dn)*(1.-smoothstep(.016,.036+px*.0011,dn))*.8);
+ col=mix(col,BK,cut*(1.-smoothstep(.25,.75,up))*step(0.,up)*.9);col=mix(col,CU*.40*(.3+k),cut*step(0.,up)*(1.-smoothstep(.012,.030+px*.0011,up/mix(.06,1.,smoothstep(1.5,6.,px)))));
+ col=mix(col,CU*.5*(.25+k),cut*step(0.,dn)*(1.-smoothstep(.016,.036+px*.0011,dn/mix(.06,1.,smoothstep(1.5,6.,px))))*.8);
  // parted lips
  float lx=abs(f.x)/6.9,lw=uO.z*.5*sqrt(max(0.,1.-lx*lx));col=mix(col,BK*.4,smoothstep(lw+.06,lw,abs(f.y-lipP(f.x)))*step(.002,uO.z)*step(lx,1.));
  col=mix(uK,col,mask);o=vec4(fogged(col,p),1.);}`;
