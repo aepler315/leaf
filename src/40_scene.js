@@ -128,14 +128,14 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);EW=[CAM[0],CAM[1],CAM[2]
  // the film's common light, in the place we are in
  const common=fd=>{frame.fog.set([.030,.006,.010,fd]);frame.key.set([-.5571,.5064,.6583,K*shade]);frame.keyC.set([1,.80,.60,.16]);frame.amb.set([.12*am,.042*am,.052*am,1]);frame.rim.set([.5*rm,.05*rm,.07*rm,GLNT(b)]);frame.lampC.set([1,.62,.28,7]);const p=lampOn?rel(add(homeC(),nrm(add(HN,HA,.2)),6)):[0,0,0];frame.lamp.set([p[0],p[1],p[2],lampOn?lpK:0])};
  const at=(F,n,f,fd,clear=true)=>{lens(n,f,clear);enter(F);common(fd);frame.push()};
- const cityAt=(n,f,clear=true)=>{lens(n,f,clear);enter(CITYF);const k=strike(t);CITY.light(LV,k);frame.fog[3]*=mix(.42,1,ss(50,53,b));frame.push();if(k>0)CITY.haze(k,AX,TN,ASP);CITY.city(E,cw,k,struck(t,56))};
+ const cityAt=(n,f,clear=true)=>{lens(n,f,clear);enter(CITYF);const k=strike(t);CITY.light(LV,k);frame.fog[3]*=mix(.42,1,ss(57.6,61,b))*mix(1,1.25,ss(50.3,52,b)*(1-ss(57.6,60,b)));frame.push();if(k>0)CITY.haze(k,AX,TN,ASP);CITY.city(E,cw,k,struck(t,56))};
  const skylineAt=flip=>{flip?lens(40,2e4):lens(20,9000);enter(PLAINF,flip);CITY.light(LV);frame.key[3]*=shade;frame.fog[3]=flip?1.6e-4:mix(.00095,3.2e-4,ss(46.5,49,b)*(1-ss(50.2,51.1,b)));frame.push();CITY.skyline(E,cw)};
  // what stands on the second plain, in the same depth as the plain
  const yardAt=()=>{enter(PLAINF,true);CITY.light(LV);frame.fog[3]=Math.min(4e-4,FOGN(b)*1.2);frame.push();CITY.yard(E,cw)};
  const roomP=()=>{enter(null);roomLight(b<60?0:.8*ss(116,117,b)*(1-ss(117.6,120.5,b)));lens(.035,60);enter(null);frame.push();roomDraw(b,t)};
  const roomy=b<7.25||b>=115.9;if(roomy&&(b<5.6||b>118.3)){roomP();return}
  lens(1,10);enter(b<42?null:LATE?ARCHF:PRESSF);common(1e-6);frame.push();skyDraw(b);
- if(b<OFF_PLAIN){if(b<52)skylineAt(false);if(b>20)cityAt(20,6000,false);at(null,.035,9000,FOGN(b));inner(b)}
+ if(b<OFF_PLAIN){if(b<52)skylineAt(false);if(b>20)cityAt(20,12000,false);at(null,.035,9000,FOGN(b));inner(b)}
  else if(b<FOLDED){if(b<52.4)skylineAt(false);if(b<60)cityAt(1.5,6000);
   // near the floor the press needs the finest depth, so the city is laid down first
   else{const low=b>65.15;cityAt(low?3:NEARN(b),6000);at(PRESSF,low?.045:NEARN(b),6000,FOGN(b),low);press(b)}}
