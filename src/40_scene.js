@@ -10,6 +10,7 @@ const FOGN=lcurve([[6,.05],[8,.035],[12,.03],[16,.018],[20,.011],[24,.0058],[27.
 const FOGH=lcurve([[68,.0011],[75.5,.0011],[77.2,.0022]]);                                    // the hangings of the press hall
 const NEARN=lcurve([[59.6,1.5],[62.4,1.5],[63.6,.7],[64.3,.25],[64.6,.05],[77.3,1.2],[78.4,14],[80,60],[84,110],[86,300],[87.4,300]]);
 const NIGHT=curve([[9,0],[14,.16],[45,.16],[51,.42],[63,.42],[68,.16],[85,.16],[88,.05],[106,.05],[108,.16]]); // how much wallpaper there is in the dark
+const HFOG=lcurve([[86,.0015],[88.5,.0018],[92,.0027]]);                                    // the hall of props clears as we come to it
 const EXPO=curve([[0,1],[6,1],[9,1.12],[12,1.22],[106,1.22],[108,1.28],[113,1.15],[115.6,1],[120,1]]);
 const PRNT=curve([[0,0],[3.8,0],[7,.30],[8.5,.6],[12,1],[113,1],[115.8,.7],[118.5,.18],[131,.18]]);       // how much the image itself is a print
 // the viewer's own page: height below the eye, near edge, tilt
@@ -135,9 +136,9 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);EW=[CAM[0],CAM[1],CAM[2]
   // near the floor the press needs the finest depth, so the city is laid down first
   else{const low=b>65.15;cityAt(low?3:NEARN(b),6000);at(PRESSF,low?.045:NEARN(b),6000,FOGN(b),low);press(b)}}
  else if(b<GATED&&!LATE){if(b<77.3){at(PRESSF,60,9000,FOGH(b));curtains(b);at(PRESSF,.045,7000,FOGN(b));press(b)}
-  else{if(b>83){lens(300,1.4e5);enter(HALL1);HALL.light(LV);frame.push();HALL.hall(E,hw)}
+  else{if(b>83){lens(300,1.4e5);enter(HALL1);HALL.light(LV,1,HFOG(b));frame.push();HALL.hall(E,hw)}
    at(PRESSF,NEARN(b),2e5,FOGN(b));if(b<78.6)press(b);ribbons(b);enter(BELTF);HALL.light(LV,1,RIB.fog(b)*1.3);frame.fog.set([.013,.006,.008]);frame.push();HALL.gate(E,hw)}}
- else if(b<SHUT){const F=LATE?HALL2:HALL1;lens(.5*F.s,1800*F.s);enter(F);HALL.light(LV);frame.push();HALL.hall(E,hw);if(b>96)HALL.door(E,sss(97.6,98.12,b))}
+ else if(b<SHUT){const F=LATE?HALL2:HALL1;lens(.5*F.s,1800*F.s);enter(F);const z=strike(t);HALL.light(LV,1,HFOG(b),z);frame.push();HALL.hall(E,hw,z,Math.max(mix(1,.25,ss(91.2,93.6,b)),.95*struck(t,94)*ss(93,94,b)));if(b>96)HALL.door(E,sss(97.6,98.12,b))}
  else if(b<PASSED){if(b>103){if(b>106.5)skylineAt(true);at(null,40,2e4,FOGN(b));plainFar(1,b)}
   lens(1,2600);enter(ARCHF);ARCH.light(LV);frame.push();ARCH.draw(E);
   if(b<107){enter(HALL2);HALL.light(LV,mix(1,.32,ss(98.3,100.2,b)),mix(.0027,.0006,ss(98.2,99.5,b)));frame.push();HALL.door(E,1)}}

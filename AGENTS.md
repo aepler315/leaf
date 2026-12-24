@@ -32,6 +32,9 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 
 - The city's sighting: two places far off where nothing is (`HOLES` in `26_city`), black under every light. Nothing is ever put inside them and they are
   never outlined. They exist because floors, roofs and arches stop there; nearer towers stand in front of them. They do not move or blink.
+- The hall's sighting: the same two rules (`HOLES` in `27_props`). High bridges hang from the roof on rods and come down in one hard slant; low ones stand on
+  legs. The figure is off centre and one of the two places runs out of the picture. The hall grows dim to 93.9, one strike on 94, held to 95.6. Every member must
+  have rods or legs (`lcHold`); neither may cross a place. A few nearer towers (`lcStand`) stand partly in front.
 - Lightning (`STRIKES`, `strike` in `20_world`): cream light on the architecture from behind the viewer, one rise, a slow fade, never two within 2 s of real
   time. Calm mode swells instead. `tools/songtest.mjs` checks this for every song. No bolt, no bloom.
 
@@ -81,7 +84,7 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 | 60-68 | pads and voice, phrases at 60.36, 62.36, 66.37 | fall between the towers to the floor of the press; keepers find us; they fold us into our own room (66.7-69) |
 | 68-84 | bass, no drums | the press remakes us, four rollers seen four ways; the belt becomes one printed road, parts into ribbons, and is gathered by a gate of towers |
 | 84-92 | light drums return on 83.75 | through the gate, up through the hall of props |
-| 92-95.75 | voice, drums and bass all stop | second sighting: everything is braced round a gap |
+| 92-95.75 | voice, drums and bass all stop | second sighting: the hall dims, one stroke of lightning on 94.0 shows it, held to 95.6 |
 | 96-100 | rise | backwards out through the door (97.5); its shutter comes down (98.12) |
 | 100-116 | full drop; voice 100.21-101.37, 103.25-103.92, unbroken from 104.12 | third sighting (101), apart, again (106); over the roofs and through the great wheel (108.2); down onto the mirrored plain; back into the slot |
 | 116-130 | silence | the room, mirrored; clock backward, chair turned round, stripes left on our hands, the picture blinks at 124.6, the book turns a page back by itself at 127.5 |

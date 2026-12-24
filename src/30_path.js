@@ -46,9 +46,9 @@ const BELTS=curve([[68,3],[68.6,4],[70,45.4],[72,100.6],[73.5,142],[75,183.4],[7
 const BELTH=lcurve([[68,.62],[76,.8],[76.8,3.2],[77.6,26],[78.6,190],[80,1300],[82,2900],[83.6,2500],[85,2300],[87,2600]]);
 const beltE=b=>add(beltW(BELTS(b)),[0,1,0],BELTH(b));          // the camera over the belt
 // through the gate and up through the hall, in the hall's coordinates. V, where the props close round the dark, is held from 93.7 to 95.5
-const HALLIN=V3(...[84.4,85,85.6,86.1].map(b=>[b,...inP(HALL1,outP(PRESSF,beltE(b)))]),[87.2,-322,-176,140],[88.2,-250,-124,108],[89.2,-186,-80,79],[90.2,-128,-46,54],[91.2,-74,-22,31],[92.1,-32,-8,13],[92.9,-9,-2,3.6],[93.7,0,0,0],[94.9,1.2,.2,-.6],[95.5,.6,.1,-.2],[96,.2,.3,5],[96.5,0,1,19]);
+const HALLIN=V3(...[84.4,85,85.6,86.1].map(b=>[b,...inP(HALL1,outP(PRESSF,beltE(b)))]),[87.2,-322,-176,140],[88.2,-250,-124,108],[89.2,-186,-80,79],[90.2,-128,-46,54],[91.2,-74,-22,31],[92.1,-32,-8,13],[92.9,-9,-2,3.6],[93.7,0,0,0],[94.9,.35,.06,-.2],[95.5,.25,.05,0],[96,.2,.3,5],[96.5,0,1,19]);
 // backwards out of the hall, through the city of arches and over it, in the coordinates of that city
-const HA2=p=>inP(ARCHF,outP(HALL2,p)),PLAZA=inP(ARCHF,[-homeC()[0],homeC()[1],homeC()[2]]),RETREAT=V3(...[[94.9,1.2,.2,-.6],[95.5,.6,.1,-.2],[96,.2,.3,5],[96.5,0,1,19],[97,0,2,41],[97.5,...HALL.DOOR],[97.9,0,5,84]].map(([b,...p])=>[b,...HA2(p)]),...ARCH.AWAY,...[108.8,109.3].map(b=>[b,...inP(ARCHF,diveP(b))]));
+const HA2=p=>inP(ARCHF,outP(HALL2,p)),PLAZA=inP(ARCHF,[-homeC()[0],homeC()[1],homeC()[2]]),RETREAT=V3(...[[94.9,.35,.06,-.2],[95.5,.25,.05,0],[96,.2,.3,5],[96.5,0,1,19],[97,0,2,41],[97.5,...HALL.DOOR],[97.9,0,5,84]].map(([b,...p])=>[b,...HA2(p)]),...ARCH.AWAY,...[108.8,109.3].map(b=>[b,...inP(ARCHF,diveP(b))]));
 const GATEI=add(GATEH,[0,70,0]);                               // what we steer by: the middle of the gate
 // a pose given in the coordinates of a place. The hall is wherever it stands at bar b
 const from=(F,o,b)=>{if(b>=SHIFT)F=HALL2;return{p:outP(F,o.p),f:outD(F,o.f),u:outD(F,o.u),tn:o.tn}};
