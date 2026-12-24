@@ -43,20 +43,20 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 | bars | song (measured on the stems) | film |
 |---|---|---|
 | 0-8 | kick and percussion only; the kick stops 7.25-8 | the room; it flattens into a print, then holds still |
-| 8-24 | bass in; voice 8.24-17.7 and 20.0-21.7 | first page turns on 8; caught between pages; round the spine; out |
+| 8-24 | bass in; voice 8.24-17.7 and 20.0-21.7 | first page turns on 8; caught between pages; round the spine; the view rolls upright onto the plain (21-23) |
 | 24-38 | drums out; a sung phrase from every even bar + .25 | the plain of books; the keeper lifts and inspects us |
 | 38-40 | snare build | fed into the gears |
-| 40-56 | full drop | gears, low flight to the rim, up a lash, back over her lit face |
+| 40-56 | full drop | gears (second lap looks down the axle), low flight to the rim, up a lash facing its robe, back over her lit face |
 | 56-60 | near silence, starts exactly on 56.0 | her light goes out on 56.0; two eyes; one blink at 57.5 |
-| 60-68 | pads and voice, phrases at 60.36, 62.36, 66.37 | fall into her lap; her eyes are shut for the breath 65.7-66.3 and open on the phrase |
-| 68-84 | bass, no drums | the press remakes us; belt, ribbon, towers |
+| 60-68 | pads and voice, phrases at 60.36, 62.36, 66.37 | fall past collar, bodice and lap into the cloth; keepers find us; her eyes are shut for the breath 65.7-66.3 and open on the phrase; they fold us into our own room (66.7-69) |
+| 68-84 | bass, no drums | the press remakes us, four rollers seen four ways; the belt becomes one printed road, parts into ribbons, and is gathered between towers |
 | 84-92 | light drums return on 83.75 | the towers are a hand; it lifts us; up her face |
-| 92-95.75 | voice, drums and bass all stop | before the closed eye; it opens 94-96 |
+| 92-95.75 | voice, drums and bass all stop | before the closed eye; the lid trembles from 93 and opens 94-96 |
 | 96-100 | rise | the retreat |
-| 100-116 | full drop; voice 100.21-101.37, 103.25-103.92, unbroken from 104.12 | the whole Lady; the voice is hers (`LIPS`); she turns a page; into the other eye; back into the slot |
-| 116-130 | silence | the room, mirrored; clock backward, chair turned round, the picture blinks at 124.6 |
+| 100-116 | full drop; voice 100.21-101.37, 103.25-103.92, unbroken from 104.12 | the whole Lady, keepers filing across her lap; the voice is hers (`LIPS`); she turns a page and the giant book behind her turns with it, and the next page already has her in it; into the other eye; back into the slot |
+| 116-130 | silence | the room, mirrored; clock backward, chair turned round, stripes left on our hands, the picture blinks at 124.6, the book turns a page back by itself at 127.5 |
 
-Bars 53-56 must stay lit: the light going out belongs to the music stopping.
+Bars 53-56 must stay lit: the light going out belongs to the music stopping. Her right hand is not drawn before 77.6, so it cannot be guessed early.
 
 ## Code map
 `src/20_world` constants, page timing. `21_pages` books, prints. `22_iris` far view of the books. `23_fabric` clothes, hair, belt, press.
@@ -64,9 +64,17 @@ Bars 53-56 must stay lit: the light going out belongs to the music stopping.
 light, fog, blinks (all the timed curves are at the top). `45_post` print finish. `50_player` song loading, controls, quality steps.
 `10_room` `11_figures` `12_face` `13_hand` are the four sculpted assets; `tools/bake_*.mjs` make their data in `assets/`.
 
+Things that look odd in the code and are deliberate:
+- Near pages turn by rolling over themselves (`rollAt` in `21_pages`, `rollU` in `30_path`). A stiff page swings through the camera and reads as a cut.
+- `pageA` is never wrapped to +-180 degrees. Wrapping it sent the camera through the spine.
+- The giant book behind her (99-110) is `skyP.book` in `23_fabric`, ray-traced on the backdrop, timed by `SWEEP`. It uses print layers 9 and 4.
+- The ribbons are the `RIB` block at the end of `23_fabric`. `night()` there copies the backdrop's colour: change both together.
+- Far and near passes have separate fog (`FOGF`, `FOGN`). Where two passes become one (77.3) the two must have met first, or things vanish in one frame.
+- Trim measured in face units is tens of metres wide. Narrow it by pixel size (`px` in `12_face`) or it becomes a beam up close.
+
 ## Checking work (real Chrome, D3D11; software rendering proves nothing here)
 - `node tools/shoot.mjs name 20 20.5 21` or `name 40:44:.15`: stills by bar, plus `shots/name_sheet.jpg`. Env: W H TW TC, LOW=1.
-- `node tools/continuity.mjs [from to]`: compares every 1/60 s frame with its neighbours and lists jumps. Known and wanted: fast page
-  turns near 10.6, 11.1, 11.6, 114.6-114.9, and a faint print-to-room swap at 115.9.
+- `node tools/continuity.mjs [from to]`: compares every 1/60 s frame with its neighbours and lists jumps. Known and wanted: the last page
+  turn at 114.9 and a faint print-to-room swap at 115.9. Anything else is new.
 - `node tools/perf.mjs`: frame cost. `node tools/pathcheck.mjs from to step`: camera path. `node tools/where.mjs bar x y z`: is it on screen.
 - `node tools/play.mjs [song file]`: the built file, played, seeked, context lost, to the end. `node tools/phone.mjs`: emulated phone, calm mode.
