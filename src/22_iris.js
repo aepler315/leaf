@@ -75,7 +75,7 @@ function irisInit(low){
    c=mix(c,pp,in_);float ao=mix(.22,1.,gap)*mix(.35,1.,smoothstep(.0,.16,a));
    l=lit(c,normalize(N),P,ao)*mix(1.,1.45,tn)+c*in_*gap*mix(.12,.10+.26*h2,tn)*rim.w;
    // rooms with the lamp on
-   float on=in_*gap*gl.x*step(mix(.07,.16,smoothstep(10.,40.,pn)),h2);l*=1.-.8*in_*gl.x*tn;float nr=max(smoothstep(22.,64.,pn),1.-smoothstep(.20,.50,cn));vec3 rm_=mix(mix(AM,AC,gl.w)*(.62+.24*h2+.14*step(.8,h2)),pic*(.75+.75*h2*h2)*vec3(1.05,.86,.66)*1.25,nr);l=mix(l,rm_*gl.z*rim.w,on*mix(.92,.8,nr));
+   float on=in_*gap*gl.x*step(mix(.0,.16,smoothstep(26.,60.,pn)),h2);l*=1.-.8*in_*gl.x*tn;float nr=max(smoothstep(22.,64.,pn),1.-smoothstep(.20,.50,cn));vec3 rm_=mix(mix(AM,AC,gl.w)*(.62+.24*h2+.14*step(.8,h2)),pic*(.75+.75*h2*h2)*vec3(1.05,.86,.66)*1.25,nr);l=mix(l,rm_*gl.z*rim.w,on*mix(.92,.8,nr));
    l*=1.-turn.y;}
   o=vec4(fogged(mix(far,l,k),P),1.);}`);
  const G=grid(low?8:12,low?6:10),ph=new Float32Array(GROUPS*ROWS*4);for(let g=0;g<GROUPS;g++)for(let i=0;i<ROWS;i++)ph.set([rowPhi(g,i),H(g*5+i),i%2?-1:1,0],(g*ROWS+i)*4);

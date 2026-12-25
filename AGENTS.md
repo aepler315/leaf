@@ -15,39 +15,40 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 - A **page** is one experienced reality. 3.2 x 2.0 units. The room is printed on one.
 - A **book** is pages bound all the way round a spine: a wheel, radius ~4.4. Its spine is an axle.
 - Books are strung on **spindles**; neighbouring books' pages interleave like gear teeth and hand pages to each other.
-- Thousands of spindles lie radially round a hub: a round plaza of turning rollers (radius 2000, `iris` in the code), paved in blocks. Far towers and wheels stand round it.
-  The second plain also has a town in its hub and great wheels lying flat over the paving (`yard` in `26_city`). It must never look like an eye: no rays or rings
-  running round it, no bare dark middle, and it is met low over its own skyline (`AWAY_` in `29_where`, `diveP`), never from above: from above it is an iris with lashes. The city of arches
-  stands beside it with the same upright for that reason.
-- Beyond its rim lies the lamp-lit city; on the city's floor stands the press; the belt runs from the press to a gate of towers; behind the gate
-  is the hall of props; the hall is one dark building in the city of arches; behind that city lies the plain's mirror image, where the last room is.
-- The **riders** and the **attendant** (see below) are the only people here. **Ribbons** of pages come off the press.
+- Thousands of spindles lie radially round a hub: a round plaza of turning rollers (radius 2000, `iris` in the code), paved in blocks. Far figures stand round it, shoulder to shoulder (`skyline`).
+  Straight ranks stand across the second plain (`yard` in `26_city`). It must never look like an eye: no rays or rings
+  running round it, no bare dark middle, and it is met low over its own skyline (`AWAY_` in `29_where`, `diveP`), never from above: from above it is an iris with lashes.
+- Beyond its rim are the ranks ("the city" in the code), and in them two walls of figures with no top and no foot; between those stands the press; the belt runs from it to a closed row with one
+  of them missing (the gate); behind it is the valley where they stand in tiers ("the hall"); we leave by another empty place, which is then filled (the door); outside is the country of chains and
+  let-down figures ("the arches"); behind that lies the plain's mirror image, where the last room is. **Ribbons** of pages come off the press.
 - The lamp in the home room is the one warm light among cold ones. The last room is mirrored because it belongs to the mirrored plain.
 - Nothing is a billboard or a transparent portrait.
 
-## The riders, the line and the attendant (owner's decision, 2026-12-25; replaces the hooded keepers)
-- The figures are whoever is in our own shoes, on their way to become a cog or a brick. There are few of them and they wait in line.
-- **They are abstract (owner's decision, later the same day):** stacked slabs, yellow on striped, with air between. No drawn face, neck, hands or clothes. Only how they stand, lean and turn is
-  human. What stays is the feeling that, if one were to focus on one, human features would be there: soft hollows worn into the felt (`face` in `02_glsl`), of which a few lie where eyes and a
-  mouth would be and deepen a little only near the middle of the picture. Never an outline, never a white of an eye, never enough to be sure.
-- One of them is the attendant (figure colour 3, a teal slab on top, a floating bar to his lever), like the one at a roller coaster: whoever gets to the front, he deploys.
-- We are never shown cogs and bricks from outside as the point of a scene: we **are** one. Bars 31-44: we stand in the line, get to the front, and on the drop become a tooth of a great
-  wheel; the teeth beside us stay put and the world turns; another wheel's tooth closes over us (41.75); we look back at those behind us (42.4) and down at the line (43).
-  Bars 68-76: we are a brick; the next course lands on our head, the wall bends round so that we see what we are part of, and we look along it at the ones beside us.
-- Whoever is loaded keeps the same hollows: teeth and bricks were all somebody in the line.
-- They are our own design. Do not make them look like any existing character or mascot.
-- All of it is `RIDE` in `28_ride`. While we ride, the wheel's angle is taken from the smoothed camera (`turnedTo`), or it would ratchet against us. Calm: a quarter turn, no glance back.
+## What the world is made of (owner's decision, 2026-12-25; replaces towers, arches, gears, slab figures and the attendant)
+- **No skyscrapers or other buildings, no gears, wheels with spokes, levers or operators.** Those are what people compare it to afterwards. What reports have in common is the structure: one thing from
+  the room repeated until it is the world, surfaces that close up are rows of identical beings, being one of the row, being moved from a direction with nobody seen doing it.
+- **One outline does everything** (`folk`, `folkG` in `02_glsl`, `25_folk`): the edge of the wallpaper stripe has a head, shoulders, a waist, hips. The gap between two stripes is the same person half a
+  height lower and mirrored, so they close without gaps. Far off it is the wallpaper of the room, near it is ranks of people. Nobody has arms, hands, clothes or a drawn face; near heads
+  have soft hollows only (`face`): if one were to focus on one, human features would be there. They are our own design and must not resemble an existing character or mascot.
+- **Who is there besides the Lady:** the *members*, who are the material itself, move together one place a beat and do not care; the *one beside us* (`beside` in `28_ride`), an outline at the left edge of the
+  view that leans in when we are moved and is never seen from the front; the *onlookers*, tiers that turn out to have turned to us when lightning strikes; the *empty place*, exactly our shape,
+  which is how we get in and out of everything; the *odd one* in a row, teal or gold.
+- We are never shown this from outside as the point of a scene: we **are** one. Bars 31-44: we stand in a line of what could be our own backs, are let into the empty place in a row and go round with it;
+  the ones beside us stay put and the world turns; a second roll closes into ours like a zip (41.75). Bars 68-76: we are one in a wall of them that is closed round us.
+- It is `RIDE` in `28_ride`. While we ride, the angle is taken from the smoothed camera (`turnedTo`), or it would ratchet against us. Nobody may pass through the camera: `room` in `FOLK.draw`, and the
+  flight in `line`. Calm: a quarter turn, no glance back.
+- Under or round the two dark places in the sky nothing may sag, close to a lens or show a pale row of heads: that makes a smile, a mask, teeth.
 
 ## Who the Lady is (owner's decision, 2026-12-23; overrides anything here that describes her body)
 - She is a presence, a spirit. She is not a female human and has no single physical shape: no modelled face, hand, hair, dress or lap.
-- She is what most of the cogs and the endless machinery are propping up.
-- She is seen when otherwise normal architecture and patterns are recognised as her, and felt to look back. It is never concrete.
-- Every sighting must also be fully explainable as architecture, and must come apart as the camera moves.
-- She comes together three times, from one point of the camera's way each: the city (held 55.7-57.4, shown by the lightning at 56), the props of the
-  hall round a gap (93.7-95.6), the city of arches, twice (99.9-101.4, and from another place in it, out of other things, 105.6-107). Everywhere else there must be nothing of her.
+- She is what all the ranks are there for.
+- She is seen when otherwise normal surroundings and patterns are recognised as her, and felt to look back. It is never concrete.
+- Every sighting must also be fully explainable as what is standing there, and must come apart as the camera moves.
+- She comes together three times, from one point of the camera's way each: the city (held 55.7-57.4, shown by the lightning at 56), the valley
+  of tiers (93.7-95.6), the country of chains, twice (99.9-101.4, and from another place in it, out of other things, 105.6-107). Everywhere else there must be nothing of her.
 
 - **She is in the sky** (newest version, from the `sky-c` branch; replaces the places on the horizon). While lightning lights the cloud there are two places it does not reach: small, far off,
-  wider than tall, unequal, never outlined, nothing drawn in them. The cities below are only cities. `STORM` in `24_places` draws the sky; `SKY` in `26_city`, `27_props`, `28_arches` says where.
+  wider than tall, unequal, never outlined, nothing drawn in them. Those below are only the ranks. `STORM` in `24_places` draws the sky; `SKY` in `26_city`, `27_props`, `28_arches` says where.
   Without lightning there is nothing to find. Nothing round and spoked stands near them: it reads as an eye.
 - Lightning (`STRIKES`, `strike` in `20_world`): cream light on the architecture from behind the viewer, one rise, a slow fade, never two within 2 s of real
   time. Calm mode swells instead. `tools/songtest.mjs` checks this for every song. No bolt, no bloom.
@@ -117,24 +118,24 @@ Which scene belongs to which stage is a reading of the film as it stands.
 | 0-8 | kick and percussion only; the kick stops 7.25-8 | the room; it flattens into a print, then holds still |
 | 8-24 | bass in; voice 8.24-17.7 and 20.0-21.7 | first page turns on 8; caught between pages; round the spine; the view rolls upright onto the plain (21-23) |
 | 24-38 | drums out; a sung phrase from every even bar + .25 | the plain of books; down into the line; the one in front looks round; it moves up, one by one they are loaded |
-| 38-40 | snare build | the front of the line; the attendant looks at us; into the empty place on the rim |
-| 40-56 | full drop | once round as a tooth of the wheel, let go at the top (44), low flight over the plain to the rim (49), over the roofs, into the city (52); slower and slower |
+| 38-40 | snare build | the front of the line; somebody at the edge leans in; into the empty place in the row |
+| 40-56 | full drop | once round as one of the row, let go at the top (44), low flight over the plain to the rim (49), over their heads, in among the ranks (52); slower and slower |
 | 56-60 | near silence, starts exactly on 56.0 | one stroke of lightning on 56.0 shows the first sighting; held to 57.4, then parallax takes it apart |
-| 60-68 | pads and voice, phrases at 60.36, 62.36, 66.37 | fall between the towers to the floor of the press; riders find us; they fold us into our own room (66.7-68) |
-| 68-84 | bass, no drums | we are a brick in a wall that is built round us while the line is brought up to it; pushed out at 75.6, over their heads; the belt becomes one printed road, parts into ribbons, and is gathered by a gate of towers |
-| 84-92 | light drums return on 83.75 | through the gate, up through the hall of props |
-| 92-95.75 | voice, drums and bass all stop | second sighting: the hall dims, one stroke of lightning on 94.0 shows it, held to 95.6 |
-| 96-100 | rise | backwards out through the door (97.5); its shutter comes down (98.12) |
-| 100-116 | full drop; voice 100.21-101.37, 103.25-103.92, unbroken from 104.12 | third sighting, struck by lightning on the drop (100.0, held to 101.4), apart, round to the right through the masts, again from other pieces (106.0, held to 107); over the roofs and through the great wheel (108.5); low over the skyline and across the wheels of the mirrored plain; back into the slot |
+| 60-68 | pads and voice, phrases at 60.36, 62.36, 66.37 | fall between two walls of them to the floor of the press; a few find us; they fold us into our own room (66.7-68) |
+| 68-84 | bass, no drums | we are one in a wall of them that is closed round us while the line is brought up to it; pushed out at 75.6, over their heads; the belt becomes one printed road, parts into ribbons, and is gathered by a closed row with one missing |
+| 84-92 | light drums return on 83.75 | through the empty place, up over the tiers |
+| 92-95.75 | voice, drums and bass all stop | second sighting: the valley dims, one stroke of lightning on 94.0 shows it, held to 95.6 |
+| 96-100 | rise | backwards out through another empty place (97.5); one of them comes down into it (98.12) |
+| 100-116 | full drop; voice 100.21-101.37, 103.25-103.92, unbroken from 104.12 | third sighting, struck by lightning on the drop (100.0, held to 101.4), apart, round to the right, again over others (106.0, held to 107); between the heads of two of the largest (108.5); low across the ranks on the mirrored plain; back into the slot |
 | 116-130 | silence | the room, mirrored; clock backward, chair turned round, stripes left on our hands, the picture blinks at 124.6, the book turns a page back by itself at 127.5 |
 
 Worlds are exchanged only where something hides it (constants above `scene`): the plain is behind us at 51.2, two printed flaps at 68.05, past the gate 87.3,
-the shut door 98.2, over the last roofs 108.9. The hall stands in two places: at `SHIFT` (94.6) the camera's coordinates pass from one to the other,
+the shut door 98.2, over the last heads 108.9. The hall stands in two places: at `SHIFT` (94.6) the camera's coordinates pass from one to the other,
 inside a room from which nothing else is visible. `camAt` and `buildPath` handle it; anything that differences camera positions must use `shiftP`, `shiftQ`.
 
 ## Code map
 `src/19_song` any song to film bars: `analyzeSong` (tempo, beats), `hear` and `turns` (where it turns), `makeMap`. `src/20_world` constants, clocks, page timing. `21_pages` books, prints. `22_iris` far view of the books. `23_fabric` belt, ribbons, press, hangings, night. `24_places` places and solids shared by the worlds. `25_sheet` the viewer's own page at the bottom of the frame.
-`26_city` first sighting and the skyline of the plain. `27_props` second sighting, gate, door. `28_ride` the line, the wheel, the wall. `28_arches` third sighting. It draws with the hall's shader (`HALL.skin`, `HALL.reach`). `29_where` where they all stand.
+`25_folk` the figures everything is made of: ranks, levels of detail, the lightning's shadows. `26_city` first sighting and the skyline of the plain. `27_props` second sighting, gate, door. `28_ride` the line, the roll, the wall. `28_arches` third sighting. `29_where` where they all stand.
 `30_path` the camera. `40_scene` what is drawn when,
 light, fog (all the timed curves are at the top). `45_post` print finish. `50_player` song loading, controls, quality steps.
 `10_room` `11_figures` are the two sculpted assets; `tools/bake_room.mjs` makes the room's data in `assets/`.

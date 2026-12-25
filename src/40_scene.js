@@ -105,7 +105,9 @@ function roomDraw(b,t){roomM(M1,SEAT(),E,MIR);
  if(!MIR)room.draw({M:M1,flat:ROOMF(b),stripe:b<1.9?0:Math.min(9,click(MAP?(Q4(b)-Math.round(Q4(1.9)))*gear(1.9,4.2,1):(b-1.9)*4,.5)),paper:PAPR(b),body:BODP(b),clock:((34-Math.max(0,Math.ceil(TICK()-t)))%60+60)%60,sway:Math.sin(t*.9)*.010,lamp:LEVEL(t)*(1-.05*bump(b,2.0,.05)),day:0,turn:sss(2.95,3.7,b),blink:0,chair:0});
  else{const u=t-tOf(116);room.draw({M:M1,flat:1-ss(115.95,118.2,b),stripe:9,paper:.42*(1-ss(116.2,119.2,b)),body:mix(1,.34,ss(117,120.8,b)),clock:((34-Math.floor(Math.max(0,u)))%60+60)%60,sway:Math.sin(t*.9)*.010,lamp:LEVEL(t),day:0,turn:1-sss(127.15,127.95,b),blink:sss(124.42,124.58,b)*(1-sss(124.80,125.02,b)),chair:1})}}
 // ----- one frame
-// how light the city of arches is without lightning: low before each stroke, and what the stroke woke stays on
+// they have all turned to us, once the lightning at bar b has struck
+const turned_=(t,b)=>.85*cl((struck(t,b)-.12)/.6);
+// how light the place is without lightning: low before each stroke, and what the stroke woke stays on
 const archDim=(b,t)=>b<103?mix(.42,Math.max(.30,.95*struck(t,100)),ss(99.2,99.9,b)):mix(.74,Math.max(.30,.95*struck(t,106)),ss(103.7,105.1,b));
 // bars where one world is exchanged for another, and what fills the view there
 const OFF_PLAIN=51.2,                                          // the plain is behind us
@@ -133,10 +135,10 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);EW=[CAM[0],CAM[1],CAM[2]
  else if(b<GATED&&!LATE){if(b<77.3){at(PRESSF,60,9000,FOGH(b));curtains(b);at(PRESSF,.045,7000,FOGN(b));press(b)}
   else{if(b>83){lens(300,1.4e5);enter(HALL1);HALL.light(LV,1,HFOG(b));frame.push();HALL.hall(E,hw)}
    at(PRESSF,NEARN(b),2e5,FOGN(b));if(b<78.6)press(b);ribbons(b);enter(BELTF);HALL.light(LV,1,RIB.fog(b)*1.3);frame.fog.set([.013,.006,.008]);frame.push();HALL.gate(E,hw)}}
- else if(b<SHUT){const F=LATE?HALL2:HALL1;lens(.5*F.s,1800*F.s);enter(F);const z=strike(t);HALL.light(LV,1,HFOG(b),z);frame.push();STORM.draw(HALL.SKY,skyLit(t,b,94,95.7,97.2),AX,TN,ASP);HALL.hall(E,hw,z,Math.max(mix(1,.25,ss(91.2,93.6,b)),.95*struck(t,94)*ss(93,94,b)));if(b>96)HALL.door(E,sss(97.6,98.12,b))}
+ else if(b<SHUT){const F=LATE?HALL2:HALL1;lens(.5*F.s,1800*F.s);enter(F);const z=strike(t);HALL.light(LV,1,HFOG(b),z);frame.push();STORM.draw(HALL.SKY,skyLit(t,b,94,95.7,97.2),AX,TN,ASP);HALL.hall(E,hw,z,Math.max(mix(1,.25,ss(91.2,93.6,b)),.95*struck(t,94)*ss(93,94,b)),turned_(t,94));if(b>96)HALL.door(E,sss(97.6,98.12,b))}
  else if(b<PASSED){if(b>103){if(b>107.05)skylineAt(true);at(null,40,2e4,FOGN(b),b<=107.05);plainFar(1,b);yardAt()}
   const z=strike(t),first=b<103.4;lens(1,2600);
-  const half=(k,F)=>{enter(F);HALL.light(LV,1,.0012,z);frame.push();ARCH.draw(k,E,hw,z,archDim(b,t),b>105)};
+  const half=(k,F)=>{enter(F);HALL.light(LV,1,.0012,z);frame.push();ARCH.draw(k,E,hw,z,archDim(b,t),b>105,turned_(t,k?106:100))};
   enter(first?ARCHF:ARCH2);HALL.light(LV,1,.0012,z);frame.push();STORM.draw(ARCH.SKY[first?0:1],first?skyLit(t,b,100,101.4,102.6):skyLit(t,b,106,106.95,107.5),AX,TN,ASP);
   half(0,ARCHF);if(b>101.4)half(1,ARCH2);
   if(b<107.05){enter(HALL2);HALL.light(LV,mix(1,.32,ss(98.3,100.2,b)),mix(.0027,.0006,ss(98.2,99.5,b)));frame.push();HALL.door(E,1)}}
