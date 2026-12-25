@@ -1,33 +1,14 @@
-// ---------- the first sighting (bars 49-68): a lamp-lit city at night. Own coordinates: V, the one place where she comes together, is the origin,
-// y up; the picture plane there is u=x/-z, v=y/-z. Every window, tile, step and cog sector asks once, for its own centre, how bright it should be:
-// if V can see it, the answer is one point of FIELD; otherwise it is an ordinary window with an ordinary habit. Two places far off take no light
-// whatever: she is those, and what stops round them. The lightning at bar 56 shows it (STRIKES in 20_world). Nothing else in the city knows about her.
+// ---------- the first sighting (bars 49-68): a lamp-lit city at night under an open sky. Own coordinates: V, the place where we stop to look, is the origin, y up; a
+// direction from V is u=x/-z, v=y/-z. The city is only a city. She is in the sky over it, twice nothing, for as long as the lightning at bar 56 lasts (STORM in 24_places)
 const CITY=(()=>{
 const FLOOR=-620;                                             // where its towers stand: the press floor of 23_fabric
 // ----- the way through it. s runs through V at 0, slowest there; [bar, s]
 const WAY=curve([[52.1,-4],[53,-2.6],[54,-1.5],[55,-.6],[55.8,0],[57.4,.10],[58.2,.5],[59.2,1.9],[60.2,3.6]]);
 // before that, over the roofs from the rim of the plain: [bar, how far back along the line of flight, height]. The first point is in 29_where
 const OVER=[[50.3,1150,92],[50.8,800,140],[51.3,500,96],[51.7,340,42]].map(([b,l,y])=>[b,-.787*l,y,.617*l]);
-const LA={UR:1.25,VR:.72,FW:700,FH:404};
-// ---------- the grain: floors that run across the whole picture, high at the sides, and come down together to two small places on the horizon where there
-// is nothing at all. MID is the line they follow; UP and LO are where they stop, above and below. The two are not alike.
-const HOLES=[{a:[-.038,-.010],b:[-.240,.066],h:.057,k:.84},{a:[.036,-.004],b:[.212,.066],h:.049,k:.74}];
-const MID=curve([[-1.5,.33],[-1,.265],[-.5,.150],[-.240,.066],[-.038,-.010],[0,-.020],[.036,-.004],[.212,.066],[.5,.170],[1,.280],[1.5,.34]]);
-// the lower edge is a skyline: roofs of several widths, none level with the next
-const ROOFS=(()=>{const r=[];let u=-1.3;for(let i=0;u<1.3;i++){const w=.005+.013*H(i*2.31+.7);r.push([u,u+w,(H(i*4.7+.3)-.35)*.013,H(i*1.9)]);u+=w}return r})(),roof=u=>ROOFS.find(r=>u<r[1])||ROOFS[ROOFS.length-1];
-const inHole=(u,f)=>{for(const q of HOLES){const x=(u-q.a[0])/(q.b[0]-q.a[0]);if(x>0&&x<1)return f(q,x)}return MID(u)};
-const up0=(q,x)=>mix(q.a[1],q.b[1],x)+.002*Math.sin(x*Math.PI),lo0=(q,x)=>mix(q.a[1],q.b[1],x)-q.h*Math.pow(Math.sin(Math.pow(x,q.k)*Math.PI),.8);
-const UP=u=>inHole(u,(q,x)=>up0(q,x)+(roof(u)[3]-.5)*.005*ss(0,.15,x)*ss(1,.85,x));
-const LO=u=>inHole(u,(q,x)=>{const r=roof(u),y=cl(((r[0]+r[1])/2-q.a[0])/(q.b[0]-q.a[0]),.02,.98);return Math.min(up0(q,x),lo0(q,y)+r[2])});
-const LO0=u=>inHole(u,lo0);                                    // the same without roofs, for the floors to follow
-const RIM=(()=>{const r=[];for(const q of HOLES)for(let x=.01;x<1;x+=.02){const u=mix(q.a[0],q.b[0],x);r.push([u,up0(q,x)],[u,lo0(q,x)])}return r})();
-// the last of the city: a range of towers standing on the horizon. Only it knows where the two places are; whatever is nearer stands lower or in front
-const LAST=1450;
-// how light a floor is here. The floors lie closer together toward the two places, as everything does toward the horizon
-const FIELD=(u,v)=>{const g=(x,s)=>Math.exp(-x*x/(s*s)),up=UP(u),lo=LO0(u),below=v<(up+lo)/2,o=Math.abs(v-(below?lo:up));let d=9;for(const p of RIM)d=Math.min(d,(p[0]-u)*(p[0]-u)+(p[1]-v)*(p[1]-v));d=Math.sqrt(d);
- const w=below?v-LO0(u)*Math.exp(-o/.045-d/.06):v-up*Math.exp(-o/.60),near=Math.exp(-Math.pow(d/.10,1.3));
- let L=.22+.30*g(u,.60)*g(v,.34)+.44*near-.14*ss(.55,1.1,Math.abs(u));L=cl(L);
- const b=.5+.5*Math.cos((Math.sign(w)*Math.log(1+.17*Math.abs(w)/.013)/.17+.12)*TAU),k=.24+.60*L,s=ss(1-k-.2,1-k+.2,b);return cl(mix(.40+.20*L,mix(.13,.44+.56*L,s),below?.10+.55*Math.exp(-o/.16):mix(.55,.95,near)))};
+const SKY={a:[-.098,.286,.060,.026],b:[.086,.293,.052,.021],l:[-.09,1,.045,-1],s:[8,4]};
+// how high the last roofs stand: a street that runs away from us, low along the middle and high at the sides
+const RIDGE=curve([[-1.5,.33],[-1,.265],[-.5,.150],[-.240,.066],[-.038,-.010],[0,-.020],[.036,-.004],[.212,.066],[.5,.170],[1,.280],[1.5,.34]]),LAST=1450;
 const LA_VS=`layout(location=0) in vec3 g;layout(location=1) in vec3 n;layout(location=2) in vec4 i0;layout(location=3) in vec4 i1;layout(location=4) in vec4 i2;layout(location=5) in vec4 i3;
 uniform vec3 E;uniform float rot;out vec3 W;out vec3 P;flat out vec3 aU;flat out vec3 aV;flat out vec2 dim;out vec2 st;out vec3 N;flat out vec4 f;out vec3 l;flat out vec3 hub;flat out vec3 hx;flat out vec3 hy;
 void main(){vec3 G=g,M=n;f=vec4(i0.w,i1.w,i2.w,i3.w);l=g;hub=i0.xyz;hx=i1.xyz;hy=i2.xyz;
@@ -37,31 +18,28 @@ void main(){vec3 G=g,M=n;f=vec4(i0.w,i1.w,i2.w,i3.w);l=g;hub=i0.xyz;hx=i1.xyz;hy
  gl_Position=PV*vec4(P,1.);}`;
 // kinds: 0 windows, 1 painted bands along the longer side, 2 plain dark, 3 tiles, 4 cog. f = kind, cell size, seed, style
 const LA_FS=`in vec3 W;in vec3 P;flat in vec3 aU;flat in vec3 aV;flat in vec2 dim;in vec2 st;in vec3 N;flat in vec4 f;in vec3 l;flat in vec3 hub;flat in vec3 hx;flat in vec3 hy;out vec4 o;
-uniform sampler2D field;${VOIDG}uniform sampler2D seen;uniform sampler2D shade;uniform mat4 LPV;uniform vec3 LE;uniform vec3 E;uniform vec2 strike; // strike: the lightning now; how much of the grain is lit
+uniform sampler2D shade;uniform mat4 LPV;uniform vec3 LE;uniform vec3 E;uniform float strike; // the lightning now
 float hh(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
-float own=1.,T=.30,hole=0.,edge=0.;
-// is this point of the last towers, seen from V, inside one of the two holes
-void holes(vec3 c,float w){float d=-c.z;if(d<${LAST}.||w<=0.)return;float g=gap(c.xy/d);hole=step(0.,g)*w;edge=smoothstep(-.036,-.004,g)*w;}
+float own=1.,T=.30;                        // own: less where we stop to look, so that the city lies darker there
 float tone_(vec3 c,vec3 n,vec2 id){float a=hh(vec3(id+3.,f.z*917.)),b=hh(vec3(id*1.7+9.,f.z*313.+5.)),z=hh(vec3(floor(id/vec2(3.,4.))+2.,f.z*77.));
  // a house has a habit: most are dark with a few lit windows, some wear stripes of lit windows, level, upright or raked, in their own measure
  float fb=fract(f.z*7.3),k3=fract(f.z*13.7),pr=5.+floor(fract(f.z*23.1)*5.),mt=(k3<.60?id.y:k3<.84?id.x:k3<.92?id.x+id.y:id.y-id.x)+floor(f.z*60.);
  float lv=.10+.70*fb*fb,du=.20+.36*fract(f.z*31.3),qq=fract(mt/pr),r=mix(.05,(.28+.55*lv)*(.72+.4*z),step(qq,du))*(.84+.28*a);if(fb<.50)r=mix(.05+.05*a,.34+.12*a,step(qq,.13)*step(.35,z));if(b>.992-.02*z)r=.60+.36*a;
  if(f.x>.5)r=(f.x<1.5?.24:.17)+.16*fb+.05*a; // stone and copper have one colour each
- holes(c,1.-smoothstep(34.,92.,length(E)));if(n.y<-.5)return .10;float d=-c.z;if(d<2.||dot(n,c)>0.)return r;
+ if(n.y<-.5)return .10;float d=-c.z;if(d<2.||dot(n,c)>0.)return r;
  vec2 p=c.xy/d;float w=smoothstep(1.250,1.02,abs(p.x))*smoothstep(.720,.60,abs(p.y));if(w<=0.)return r;
  float far=length(E),h=16.+20.*fract(f.z*91.7)+14.*hh(vec3(id.y+1.,f.z*83.,4.));w*=1.-smoothstep(h,h+26.,far);if(w<=0.)return r;
- vec2 t=p/vec2(2.5,1.44)+.5;float k=textureLod(seen,t,0.).r*2.-1.,D=2.*4000.*5./(4005.-k*3995.);own=1.-w;if(d>D*1.02+.6)return mix(r,min(r,.24),w);
- return mix(r,mix(r*.85,(.80+.20*smoothstep(.02,.45,r))*clamp(textureLod(field,t,0.).r*(1.+(a-.5)*.20)+(b-.5)*.03,0.,1.),strike.y),w);}
-float tone(vec3 c,vec3 n,vec2 id){T=tone_(c,n,id);return T*(1.-hole);}
+ own=1.-w;return r*mix(1.,.85,w);}
+float tone(vec3 c,vec3 n,vec2 id){T=tone_(c,n,id);return T;}
 // the lightning: one hard light from behind us on the left. What stands in its way is found in a depth picture taken once from there
 const vec3 SL=vec3(-.5503,.5503,.6289);
 float open(vec3 w,vec3 n){vec4 s=LPV*vec4(w+n*(1.4+max(0.,-w.z-700.)*.0022)-LE,1.);vec3 q=s.xyz/s.w*.5+.5;if(s.w<=0.||any(greaterThan(abs(q.xy-.5),vec2(.499))))return 1.;float k=0.;for(int i=0;i<4;i++)k+=step(q.z-.00006,textureLod(shade,q.xy+(vec2(float(i&1),float(i>>1))-.5)*.00036,0.).r);return k*.25;}
-vec3 flash(vec3 n,vec3 wc,float dt){float k=max(0.,dot(n,SL));float o=k>0.?open(W,n):0.;o=max(o,edge*.8);vec3 al=mix(wc*.55+vec3(.030,.012,.012),mix(vec3(1.02,.86,.62),vec3(.74,.17,.13),smoothstep(.66,.80,fract(f.z*5.9))*(1.-edge)*.8),smoothstep(.10,.80,T))*dt;return al*(.10+1.35*ink(k)*o)*strike.x;}
+vec3 flash(vec3 n,vec3 wc,float dt){float k=max(0.,dot(n,SL));float o=k>0.?open(W,n):0.;vec3 al=mix(wc*.55+vec3(.030,.012,.012),mix(vec3(1.02,.86,.62),vec3(.74,.17,.13),smoothstep(.66,.80,fract(f.z*5.9))*.8),smoothstep(.10,.80,T))*dt;return al*(.10+1.35*ink(k)*o)*strike;}
 float bx(float x,float a,float b,float w){w=max(w,.004)*.7;return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x));}
 vec3 ramp(float t,float h){vec3 top=h<.50?vec3(1.10,.94,.66):h<.82?vec3(1.18,.78,.34):vec3(1.10,.86,.58);
  vec3 c=mix(BK*.45,CR*1.0,smoothstep(.06,.27,t));c=mix(c,OX*1.0,smoothstep(.24,.44,t));c=mix(c,mix(OX*1.7,top,.34),smoothstep(.40,.62,t));if(h>.88)c=mix(c,TE*.80,smoothstep(.08,.25,t)*smoothstep(.36,.27,t));return mix(c,top*1.38,smoothstep(.62,.98,t));}
 void main(){vec3 v=normalize(P),n=normalize(N),c;float s=fract(f.z*3.71),K=f.x;float dt=1.;vec3 wc=s<.45?CR*1.1:s<.76?BK*2.4:s<.88?TE*.26:OX*.55;float ew=max(0.,(1.-exp(-length(W)*fog.w))),bo=1./(1.-.75*ew);
- if(dot(n,v)>0.)n=-n;T=.30;if(K>=1.5&&K<2.5||K>3.5){holes(W,1.-smoothstep(34.,92.,length(E)));}
+ if(dot(n,v)>0.)n=-n;T=.30;
  if(K<.5){vec2 m=max(vec2(1.),floor(dim/(f.y*vec2(1.,1.3))+.5)),cs=dim/m,q=st/cs,id=floor(q),w=fwidth(q);q=fract(q);vec3 cen=W+aU*((id.x+.5)*cs.x-st.x)+aV*((id.y+.5)*cs.y-st.y);
   float t=tone(cen,N,id),W2=max(w.x,w.y);
   vec2 sl=vec2(dot(v,aU),dot(v,aV))/max(.12,-dot(v,n))*.20*cs.x/cs,lo=vec2(.12,.13),hi=vec2(.88,.90),r=q+clamp(sl,-1.,1.);
@@ -82,13 +60,8 @@ void main(){vec3 v=normalize(P),n=normalize(N),c;float s=fract(f.z*3.71),K=f.x;f
   float t=tone(cen,normalize(cen-hub),vec2(id,ln)),x=an,w=fwidth(x);vec3 a=ramp(.16+t*.80,fract(f.z*5.3)*.9);c=mix(a,mix(a*.22,OX*.45,.4*min(1.,own+t*2.)),strp(x*.5,w*.5));c=mix(c,a*.25,bx(l.y,.0,.05,fwidth(l.y)));c=(lit(c,n,P,.9)*1.1+c*.30)*bo;}
  else{float R=length(hx),r=length(l.xy),an=atan(l.y,l.x)/TAU*24.,id=floor(an);float A=(id+.5)/24.*TAU,ring=r>.7?.86:r>.3?.43:0.;vec3 cen=hub+(hx*cos(A)+hy*sin(A))*ring;float t=tone(cen,-normalize(cen),vec2(id,ring*9.));t=mix(t,.30+.35*t,own);T=.55;
   float x=r*11.,w=fwidth(x);vec3 a=ramp(.24+t*.74,.40+.46*fract(f.z*5.3));c=mix(a,a*.35+OX*.12,strp(x,w)*.7);c=(lit(c,n,P,.9)*.75+c*.45)*bo;}
- if(strike.x>0.)c+=flash(n,wc,dt);
- c=fogged(c,P)*(1.-hole);if(-W.z>${LAST}.)c*=mix(.45,1.,strike.y);o=vec4(c,1.);}`;
-// the haze behind everything when lightning lights it. It is far away, and it has the same two holes
-const HZ_VS=`uniform vec4 ray0,rayx,rayy;out vec3 d;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.;d=ray0.xyz+rayx.xyz*p.x+rayy.xyz*p.y;gl_Position=vec4(p,1.,1.);}`,
-HZ_FS=`in vec3 d;out vec4 o;${VOIDG}uniform float amt;void main(){vec3 v=normalize(d);float x=atan(v.x,-v.z)*5.5,w=fwidth(x),k=1.;if(v.z<0.)k=1.-smoothstep(-.002,.0,gap(v.xy/-v.z));
- o=vec4(vec3(.31,.225,.16)*amt*k*(1.-.24*strp(x,w))*mix(1.,.35,smoothstep(-.05,.8,v.y))*mix(1.,.55,smoothstep(-.6,1.,v.x)),1.);}`;
-
+ if(strike>0.)c+=flash(n,wc,dt);
+ c=fogged(c,P);if(-W.z>${LAST}.)c*=.6;o=vec4(c,1.);}`;
 // one bay of a viaduct: a wall x,y,z in [-1,1] with a round-headed opening
 const LA_arch=()=>{const W=solid(),S=18,h=x=>{const k=x/.80;return Math.abs(k)>=1?-1:.10+.70*Math.sqrt(1-k*k)};const xs=[-1,-.8];for(let i=1;i<S;i++)xs.push(-.8*Math.cos(i/S*Math.PI));xs.push(.8,1);
  for(let i=0;i+1<xs.length;i++){const a=xs[i],b=xs[i+1],side=i==0||i==xs.length-2,ya=side?-1:Math.abs(a)>=.8?.10:h(a),yb=side?-1:Math.abs(b)>=.8?.10:h(b);for(const s of[-1,1])W.quad([a,ya,s],[b,yb,s],[b,1,s],[a,1,s],[0,0,s]);if(!side)W.quad([a,ya,-1],[b,yb,-1],[b,yb,1],[a,ya,1],[0,-1,0])}
@@ -141,9 +114,9 @@ const LA_build=()=>{let sd=7;const R=()=>{sd=(sd*1664525+1013904223)>>>0;return 
  const cog=(p,nn,r,ph,rate)=>{gid++;const n=nrm(nn),x=nrm(cross([0,1,0],n)),y=cross(n,x),X=add(mul(x,Math.cos(ph)),y,Math.sin(ph)),Y=cross(n,X);push(C,p,mul(X,r),mul(Y,r),mul(n,r*.9),4,rate,rate);C[C.length-1][7]=r*.1;for(const e of[-.2,.2])beam([p[0]+n[0]*r*e,Math.min(FLOOR,p[1]-r*8),p[2]+n[2]*r*e],add(add(p,n,r*e),[0,r*.1,0]),r*.05,1,r*.5);beam(add(p,n,-r*.27),add(p,n,r*.27),r*.045,2,r*.1)};
  // what V sees: a city of towers all of a size, from the near ones to the last range on the horizon, so that everything falls away in scale.
  // Roofs lie below the eye along the middle and climb at the sides, and so the whole street of them leads to the horizon
- const side=u=>Math.max(0,Math.abs(u-.01)-.40),cap=(u,w)=>{let m=9;for(let k=-1.2;k<=1.21;k+=.2){const x=u+k*w;if(UP(x)-LO(x)>.001)m=Math.min(m,LO(x)-.006)}return m};
+ const side=u=>Math.max(0,Math.abs(u-.01)-.40);
  const row=(d0,d1,h0,h1,gap_,y0,y1,s0,s1,c)=>{for(let u=-1.32+R()*.05;u<1.32;){const d=rr(d0,d1),w=rr(h0,h1)/d,m=u+w;u+=2*w*rr(1.0,gap_);const x=m*d,z=-d,hd=w*d*rr(.6,1.1);if(!clear(x,z,Math.max(w*d,hd)*1.35))continue;
-  const last=d>LAST,S=side(m),t=last?Math.max(UP(m)+.018,rr(.052,.125)+Math.abs(m)*.10*R())+(R()<.10?.045:0):Math.min(cap(m,w),-rr(y0,y1)/d+S*rr(s0,s1));tower(x,z,w*d,hd,t*d,-Math.max(260,d*.95),Math.atan2(-x,d)*.9+rr(-.5,.5)*(last?.5:1),c*rr(.85,1.2),pick([0,0,1,1,2,3]))}};
+  const last=d>LAST,S=side(m),t=last?Math.max(RIDGE(m)+.018,rr(.052,.125)+Math.abs(m)*.10*R())+(R()<.10?.045:0):-rr(y0,y1)/d+S*rr(s0,s1);tower(x,z,w*d,hd,t*d,-Math.max(260,d*.95),Math.atan2(-x,d)*.9+rr(-.5,.5)*(last?.5:1),c*rr(.85,1.2),pick([0,0,1,1,2,3]))}};
  row(1900,2100,15,30,1.05,0,0,0,0,6.4);row(1690,1840,12,26,1.12,0,0,0,0,5.8);row(1480,1640,10,22,1.7,0,0,0,0,5.2);
  row(1180,1400,14,26,1.5,42,95,.02,.22,4.6);row(900,1120,13,27,1.7,40,110,.05,.35,3.8);row(660,840,13,26,1.8,40,120,.05,.55,3.0);row(470,610,12,25,1.9,42,130,.10,.80,2.4);row(320,430,11,23,2.1,46,130,.10,1.0,1.9);row(210,290,10,20,2.3,50,120,.2,1.15,1.5);row(130,185,8,15,2.6,48,95,.3,1.2,1.25);row(66,104,5,9,3.4,34,60,.3,1.0,1.05);
  // a few that cross the horizon, or stand up against the two places, for no reason of theirs: [u, distance, half width, top, yaw, cell, style]
@@ -182,21 +155,16 @@ const yard=()=>{const B=[],C=[],put=(L,p,x,y,z,k,c,s,st)=>L.push([...p,k,...x,c,
  return[flat16(B),flat16(C)]};
 let D=null,G=null;
 const init=()=>{D=D||{c:LA_build(),s:skyline(),y:yard()};const[b,a,c,q]=D.c,K=cubeS(),W=LA_wheel();
- G={P:prog('city',LA_VS,LA_FS),H:prog('city haze',HZ_VS,HZ_FS),m:[crowdOf(K,b),crowdOf(LA_arch(),a),crowdOf(W,c),crowdOf(LA_dome(),q)],s:[crowdOf(K,D.s[0]),crowdOf(W,D.s[1])],y:[crowdOf(K,D.y[0]),crowdOf(W,D.y[1])]};const DP=prog('city depth',LA_VS,`in vec3 P;out vec4 o;void main(){o=vec4(1.);}`);
- if(!D.f){const f=D.f=new Uint8Array(LA.FW*LA.FH);for(let j=0;j<LA.FH;j++)for(let i=0;i<LA.FW;i++)f[j*LA.FW+i]=255*FIELD(((i+.5)/LA.FW*2-1)*LA.UR,((j+.5)/LA.FH*2-1)*LA.VR);D.v=voidData(UP,LO)}
- G.f=tex2D(LA.FW,LA.FH,gl.R8,gl.RED,gl.UNSIGNED_BYTE,D.f);G.v=voidTex(D.v);
- // what V can see: one depth picture, taken once
- const w=2500,h=1440;G.z=tex2D(w,h,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null,{filter:gl.NEAREST});const prev=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING),vp=gl.getParameter(gl.VIEWPORT),fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,G.z,0);gl.drawBuffers([gl.NONE]);
- gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.CULL_FACE);mPV(frame.PV,[0,0,0,1],LA.VR,LA.UR/LA.VR,5,4000);frame.push();DP.use().v3('E',[0,0,0]).f('rot',0);for(const k of[0,1,3])G.m[k].draw();
- // and what the lightning can reach: another, from where it stands
- const S=2560;G.l=tex2D(S,S,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null,{filter:gl.NEAREST});gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,G.l,0);gl.viewport(0,0,S,S);gl.clear(gl.DEPTH_BUFFER_BIT);
- G.le=[-561,561,641];mPV(frame.PV,qLook(nrm(sub([40,-40,-420],G.le)),[0,1,0]),.95,1,900,7000);G.lm=frame.PV.slice();frame.push();DP.v3('E',G.le);for(const k of[0,1,3])G.m[k].draw();
+ G={P:prog('city',LA_VS,LA_FS),m:[crowdOf(K,b),crowdOf(LA_arch(),a),crowdOf(W,c),crowdOf(LA_dome(),q)],s:[crowdOf(K,D.s[0]),crowdOf(W,D.s[1])],y:[crowdOf(K,D.y[0]),crowdOf(W,D.y[1])]};const DP=prog('city depth',LA_VS,`in vec3 P;out vec4 o;void main(){o=vec4(1.);}`);
+ // what the lightning can reach: one depth picture, taken once from where it stands
+ const S=2560,prev=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING),vp=gl.getParameter(gl.VIEWPORT),fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.drawBuffers([gl.NONE]);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.CULL_FACE);
+ G.l=tex2D(S,S,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null,{filter:gl.NEAREST});gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,G.l,0);gl.viewport(0,0,S,S);gl.clear(gl.DEPTH_BUFFER_BIT);
+ G.le=[-561,561,641];mPV(frame.PV,qLook(nrm(sub([40,-40,-420],G.le)),[0,1,0]),.95,1,900,7000);G.lm=frame.PV.slice();frame.push();DP.use().v3('E',G.le).f('rot',0);for(const k of[0,1,3])G.m[k].draw();
  gl.bindFramebuffer(gl.FRAMEBUFFER,prev);gl.viewport(...vp);gl.deleteFramebuffer(fb);gl.deleteProgram(DP.p)};
 // its own light. lv: the song's level, k: the lightning
 const light=(lv,k=0)=>{frame.fog.set([.066+.18*k,.011+.137*k,.018+.090*k,.00095]);frame.key.set([-.4472,.5963,.6460,1.15*lv]);frame.keyC.set([1,.80,.60,.16]);frame.amb.set([.12,.042,.052,1]);frame.rim.set([.22,.022,.03,0]);frame.lamp.set([0,0,0,0]);frame.lampC.set([1,.62,.28,7])};
-// e: the eye in the city's coordinates (or the plain's, for the skyline); beats: clicks of its wheels so far; k: the lightning; g: how much of the grain is lit
-const draw=(m,e,beats,k,g)=>{G.P.use().v2('strike',k,g).tex('field',G.f).tex('voids',G.v).tex('seen',G.z).tex('shade',G.l).m4('LPV',G.lm).v3('LE',G.le).v3('E',e).f('rot',click(beats,.35)*TAU/48);for(const x of m)x.draw()};
-const haze=(k,{r,u,b},tn,asp)=>{gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);G.H.use().tex('voids',G.v).f('amt',k).v4('ray0',-b[0],-b[1],-b[2],0).v4('rayx',r[0]*tn*asp,r[1]*tn*asp,r[2]*tn*asp,0).v4('rayy',u[0]*tn,u[1]*tn,u[2]*tn,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST)};
+// e: the eye in the city's coordinates (or the plain's, for the skyline); beats: clicks of its wheels so far; k: the lightning
+const draw=(m,e,beats,k)=>{G.P.use().f('strike',k).tex('shade',G.l).m4('LPV',G.lm).v3('LE',G.le).v3('E',e).f('rot',click(beats,.35)*TAU/48);for(const x of m)x.draw()};
 // the camera at bar b: position, forward, up
 const way=b=>{const c=LA_cam(WAY(b));return{p:c.p,f:[Math.sin(c.yaw)*Math.cos(c.pit),Math.sin(c.pit),-Math.cos(c.yaw)*Math.cos(c.pit)],u:[Math.sin(c.roll),Math.cos(c.roll),0],tn:.56}};
-return{init,light,way,OVER,DOWN,FLOOR,haze,bay:LA_arch,city:(e,q,k,g)=>draw(G.m,e,q,k,g),skyline:(e,q)=>draw(G.s,e,q,0,0),yard:(e,q)=>draw(G.y,e,q,0,0)}})();
+return{init,light,way,OVER,DOWN,FLOOR,SKY,bay:LA_arch,city:(e,q,k)=>draw(G.m,e,q,k),skyline:(e,q)=>draw(G.s,e,q,0),yard:(e,q)=>draw(G.y,e,q,0)}})();

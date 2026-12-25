@@ -6,12 +6,25 @@ const outD=(F,d)=>[F.x[0]*d[0]+F.y[0]*d[1]+F.z[0]*d[2],F.x[1]*d[0]+F.y[1]*d[1]+F
 const within=(F,G)=>place(outP(F,G.o),outD(F,G.x),outD(F,G.y),outD(F,G.z),F.s*G.s);                            // a place given inside another
 // projection x view rotation from camera axes, which may be a mirror image
 const pvAxes=(o,{r,u,b},tn,asp,n,f)=>{const X=1/(tn*asp),Y=1/tn,A=(f+n)/(n-f);for(let i=0;i<3;i++){o[i*4]=r[i]*X;o[i*4+1]=u[i]*Y;o[i*4+2]=b[i]*A;o[i*4+3]=-b[i]}o[12]=o[13]=o[15]=0;o[14]=2*f*n/(n-f);return o};
-// ----- the two places of a sighting, as V sees them: a fine picture of how far each point is from their edge (inside: positive), over the small part of the view
-// round the horizon where they are. top, bot: their upper and lower edge at u; where the two meet there is none. The shaders ask gap(u,v)
-const VOID={U:.40,V0:-.16,V1:.24,W:1000,H:500},VOIDG=`uniform sampler2D voids;float gap(vec2 p){vec2 q=(p-vec2(-.40,-.16))/vec2(.80,.40);if(any(greaterThan(abs(q-.5),vec2(.5))))return -.04;return(textureLod(voids,q,0.).r-.5)/12.;}`;
-const voidData=(top,bot)=>{const{U,V0,V1,W,H:h}=VOID,d=new Uint8Array(W*h),T=[],B=[],cu=2*U/W;for(let i=-40;i<W+40;i++){const u=(i+.5)*cu-U;T.push(top(u));B.push(bot(u))}
- for(let j=0;j<h;j++){const v=V0+(j+.5)/h*(V1-V0);for(let i=0;i<W;i++){const c=i+40,in_=v<T[c]&&v>B[c];let q=.04;for(let k=-40;k<=40;k+=k>-8&&k<8?1:4){const t=T[c+k],b=B[c+k],x=k*cu;if(in_)q=Math.min(q,t-b>.0008?Math.hypot(x,Math.max(0,Math.min(t-v,v-b))):Math.abs(x));else if(t-b>.0008)q=Math.min(q,Math.hypot(x,Math.max(0,v-t,b-v)))}d[j*W+i]=255*cl(.5+(in_?q:-q)*12)}}return d};
-const voidTex=d=>tex2D(VOID.W,VOID.H,gl.R8,gl.RED,gl.UNSIGNED_BYTE,d);
+// ----- the sky while lightning lights it: long flat banks of cloud, printed in a few inks, so far off that only the way we look moves them. In two places the
+// light does not arrive. Nothing is drawn there and there is no edge: the light thins out toward them, and the cloud is seldom clear round them. Without lightning
+// there is nothing to find. A sky: a, b: the middle of each place (x/-z, y/-z), half its width, its depth; l: for each, how far the upper edge leans and which end is
+// deeper; s: which clouds. The upper edge is nearly straight and heavy, the lower one hangs from it. amt: how light the sky is, dark: how far the two are kept from it
+const STORM=(()=>{const VS=`uniform vec4 ray0,rayx,rayy;out vec3 d;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.;d=ray0.xyz+rayx.xyz*p.x+rayy.xyz*p.y;gl_Position=vec4(p,1.,1.);}`,
+FS=`in vec3 d;out vec4 o;uniform float amt,dark;uniform vec4 a,b,l;uniform vec2 s;
+float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y);}
+float fb(vec2 p){float a=0.,k=.5;for(int i=0;i<5;i++){a+=k*vn(p);p=p*2.03+vec2(7.3,3.1);k*=.5;}return a;}
+float place_(vec2 p,vec4 c,vec2 k){float x=(p.x-c.x)/c.z,t=c.y+k.x*x*c.z-.10*c.z*x*x,e=1.-x*x,b=t-c.w*pow(max(e,0.),.62)*(1.+.22*k.y*x);return e<=0.?-length(vec2(c.z*(abs(x)-1.),p.y-t)):min(t-p.y,p.y-b);}
+void main(){vec3 v=normalize(d);float ahead=smoothstep(.05,.30,-v.z);if(ahead<=0.){o=vec4(vec3(.10,.06,.045)*amt,1.);return;}
+ vec2 p=v.xy/-v.z,q=p;float n=fb(vec2(p.x*9.,p.y*26.)+s-vec2(8.,4.)),m=fb(vec2(p.x*34.+5.,p.y*60.));q+=vec2((m-.5)*.014,(n-.5)*.020+(m-.5)*.011);
+ float g=max(place_(q,a,l.xy),place_(q,b,l.zw));vec2 mid=.5*(a.xy+b.xy),z=(p-mid)/vec2(.24,.10);
+ float near=exp(-dot(z,z)),bank=fb(vec2(p.x*2.6+s.x,p.y*13.+1.6*fb(p*vec2(3.,5.)+s.y))),c=mix(smoothstep(.26,.74,bank),1.,.70*near),st=c*5.,w=max(fwidth(st),.12),lv=(floor(st)+smoothstep(.5-w,.5+w,fract(st)))/5.;
+ float x=atan(v.x,-v.z)*5.5,L=(.20+.80*lv)*mix(1.25,.42,smoothstep(-.19,.26,p.y-mid.y))*mix(.55,1.,exp(-(p.x-mid.x)*(p.x-mid.x)/.55))*(1.-.10*strp(x,fwidth(x))),un=smoothstep(-.020,.003,g)*ahead;
+ vec3 k=mix(vec3(.10,.06,.045),mix(vec3(.30,.075,.055),vec3(.86,.66,.46),smoothstep(.12,.85,L))*L,ahead);o=vec4(k*amt*(1.-un),1.-un*dark);}`;
+let P=null;return{init(){P=prog('storm',VS,FS)},draw(S,amt,{r,u,b},tn,asp){if(amt<=0)return;gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.SRC_ALPHA);
+ P.use().f('amt',amt).f('dark',cl(amt*8)).v4('a',...S.a).v4('b',...S.b).v4('l',...S.l).v2('s',...S.s).v4('ray0',-b[0],-b[1],-b[2],0).v4('rayx',r[0]*tn*asp,r[1]*tn*asp,r[2]*tn*asp,0).v4('rayy',u[0]*tn,u[1]*tn,u[2]*tn,0);
+ gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST)}}})();
 // ----- solids for instancing: position and normal per corner, everything within -1..1
 const solid=()=>{const p=[],n=[],ix=[];return{p,n,ix,quad(A,B,C,D,m){const k=p.length/3;p.push(...A,...B,...C,...D);for(let i=0;i<4;i++)n.push(...m);ix.push(k,k+1,k+2,k,k+2,k+3)}}};
 const cubeS=()=>{const S=solid();for(let a=0;a<3;a++)for(const s of[-1,1]){const V=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{const q=[0,0,0];q[a]=s;q[(a+1)%3]=u;q[(a+2)%3]=v;return q}),m=[0,0,0];m[a]=s;S.quad(...V,m)}return S};

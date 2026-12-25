@@ -42,3 +42,16 @@ vec3 lit(vec3 c,vec3 n,vec3 p,float ao){vec3 v=normalize(-p);float k=dot(n,key.x
 float fogK(vec3 p){return 1.-exp(-length(p)*fog.w*mode.x);}
 vec3 fogged(vec3 c,vec3 p){return mix(c,fog.rgb,fogK(p));}
 `;
+// ---------- the riders: yellow blocks. Nobody has a face. The felt is worn into soft hollows, no two alike; a few of them lie where eyes and a mouth would be, and only
+// near the middle of the picture, where one looks, do those deepen a little. Never an outline, never a white, never enough to be sure of.
+// p: place on the block, 1 is half its height; sd: who; sl: flatter, as if shut. Returns the shade and how much of it
+const FACE_GLSL=`
+const vec3 YE=vec3(.92,.63,.10);
+float hol(vec2 p,vec2 c,vec2 r){vec2 q=(p-c)/r;q.y*=q.y>0.?1.55:.85;return exp(-dot(q,q));}
+vec4 face(vec2 p,float w,float sd,float sl){float a=fract(sd*17.3),b=fract(sd*41.7),c=fract(sd*73.9);vec2 s=(gl_FragCoord.xy/res.xy-.5)*vec2(res.z,1.);
+ float fo=exp(-dot(s,s)*7.)*(.72+.28*sin(res.w*.55+a*40.)),k=1.;p+=.05*vec2(sin(p.y*5.+a*9.),sin(p.x*4.+b*9.));
+ for(int i=0;i<6;i++){float j=float(i);vec2 h=vec2(h1(vec2(j+.5,a*7.+.3)),h1(vec2(j+.5,b*9.+.7)));k*=1.-.09*hol(p,(h-.5)*vec2(3.,1.8),vec2(.34+.36*h.y,.24+.26*h.x));}
+ vec2 e=vec2(.47+.12*a,.17+.10*(b-.5));float d=mix(.20,.56,fo);
+ k*=1.-d*hol(p,vec2(-e.x+.06*c,e.y),vec2(.30+.06*b,mix(.22,.11,sl)));k*=1.-d*(.75+.25*c)*hol(p,vec2(e.x,e.y+.09*(c-.5)),vec2(.26+.08*a,mix(.20,.10,sl)));
+ k*=1.-mix(.09,.34,fo)*hol(p,vec2(.12*(b-.5),-.46+.06*c),vec2(.42-.14*a,.09+.07*c));k*=1.-mix(.03,.12,fo)*hol(p,vec2(.16,-.10),vec2(.10,.26));
+ return vec4(vec3(.20,.075,.02),1.-k);}`;

@@ -26,25 +26,16 @@ const roomM=(o,s,cam,mirror)=>{const X=s.e,Y=add(mul(HA,P0U[1]),s.N,-P0F[1]),Z=a
 const HEAD=curve([[-1,0,0,0,0,0],[.9,0,0,0,0,.01],[2.1,-.03,0,0,.17,.02],[3.1,.02,-.03,-.10,.13,-.07],[4.1,.05,0,-.04,-.12,.02],[5,0,0,0,-.03,0],[5.7,.02,-.02,-.02,.0,-.16],[6.3,.02,0,0,0,-.02],[6.95,.52,.05,.02,.17,0],[7.35,.60,.05,.0,.20,0],[8,.30,.02,0,.10,0],[8.7,.05,0,0,0,0],[10,0,0,-.05,0,0]],true);
 const beltW=s=>{const p=BELT(s);return[BX[0]*p[0]+BZ[0]*p[2],p[1],BX[2]*p[0]+BZ[2]*p[2]]};   // press coordinates
 const beltT=s=>{const h=Math.max(.5,s*.004);return toDir(beltW(s),beltW(s+h))};
-// ----- the figure that finds us: walks its aisle, carries us to the mesh
-const CARRY=curve([[24,37],[32.2,37],[33.2,40],[36,62.5],[37,63],[40,63]]);
-const CTURN=curve([[24,Math.PI],[31.8,Math.PI],[33,0.0],[36,0],[36.8,Math.PI/2],[44,Math.PI/2]]);
-const carrier=b=>{const x=CARRY(b),a=CTURN(b);return{x,fwd:HD(Math.cos(a),Math.sin(a),0),base:IRP(R0+x,AISLE/R0,-1.2),up:HN}};
-// ----- the ride through four meshing books, half a turn each
-const RIDE_X=63,rideSc=(R0+RIDE_X)/R0;
-const ride=b=>{const u=cl(b-40,0,3.5),i=Math.min(3,Math.floor(u)),v=u-i,row=i+1,s=row%2?-1:1,A=-Math.PI/2+s*v*Math.PI,rho=mix(3.72,3.5,Math.sin(v*Math.PI))*rideSc;
- const off=row*PITCH*rideSc;return HW(RIDE_X,off+rho*Math.sin(A),rho*Math.cos(A))};
-const rideT=b=>toDir(ride(b-.03),ride(b+.03));
 // low across the turning rows to the rim, over the stacks of paper, over the roofs and down into the city
-const OUT=(()=>{const I=(x,d,z)=>IRP(R0+x,d,z);return V3([44,...I(64,.0262,6.6)],[44.6,...I(68,.0315,7.4)],[45.2,...I(80,.047,6.3)],[46,...I(118,.092,6.1)],[46.6,...I(165,.140,7.6)],[47.2,...I(250,.215,7.4)],[48,...I(430,.38,19)],[49,...I(660,.60,56)],[49.7,...I(850,.735,120)],...CITY.OVER.map(([b,...p])=>[b,...outP(CITYF,p)]),...[52.1,52.5,53].map(b=>[b,...outP(CITYF,CITY.way(b).p)]))})();
+const OUT=(()=>{const I=(x,d,z)=>IRP(R0+x,d,z);return V3([43.6,...HW(RIDE.TOP[0]-5.5,RIDE.TOP[1],RIDE.TOP[2]-.6)],[44,...HW(...RIDE.TOP)],[44.6,...I(93,.008,13.5)],[45.2,...I(106,.040,7.4)],[46,...I(124,.092,6.1)],[46.6,...I(165,.140,7.6)],[47.2,...I(250,.215,7.4)],[48,...I(430,.38,19)],[49,...I(660,.60,56)],[49.7,...I(850,.735,120)],...CITY.OVER.map(([b,...p])=>[b,...outP(CITYF,p)]),...[52.1,52.5,53].map(b=>[b,...outP(CITYF,CITY.way(b).p)]))})();
 const CITYIN=b=>inP(CITYF,OUT(b));                             // the same, in the city's coordinates
 // height of the fall down to the floor, distance of the plunge
 const FALL=lcurve([[59.4,CITY.DOWN[1]-CITY.FLOOR],[60.3,CITY.DOWN[1]-CITY.FLOOR],[61,588],[61.8,480],[62.5,338],[63.05,210],[63.55,112],[64.05,46],[64.45,15],[64.9,4.4],[65.4,1.25],[68.4,1.0]]);
 // onto the mirrored plain: low and from one side, across its middle, so that it is a place with things standing in it and never a disc seen from above
 function diveP(b){return add(mirW(homeC()),nrm(mixv(mixv(AWAY_,nrm([.42,-1.35,.80]),sss(108.7,110.6,b)),[HA[0]*.35,-.30,1],sss(110.5,112.2,b))),DIVE(b))}
 const DIVE=lcurve([[108.3,5250],[109.2,4050],[110.1,3000],[110.7,2250],[111.2,1450],[111.9,430],[112.5,95],[113.1,26],[113.7,9]]);
-const BELTS=curve([[68,3],[68.6,4],[70,45.4],[72,100.6],[73.5,142],[75,183.4],[76,222],[76.8,360],[77.6,820],[78.4,1900],[79.2,4300],[80,8200],[81,15500],[82,23500],[83,31600],[84,39800],[85,48400],[86.4,61000],[87.4,69500]],true);
-const BELTH=lcurve([[68,.62],[76,.8],[76.8,3.2],[77.6,26],[78.6,190],[80,1300],[82,2900],[83.6,2500],[85,2300],[87,2600]]);
+const BELTS=curve([[67,1],[68.1,1],[69.0,4.4],[69.7,4.4],[70,3.1],[70.3,3.0],[74,3.0],[75.45,3.0],[75.6,3.5],[75.75,5.6],[75.92,14],[76.3,95],[76.8,330],[77.6,820],[78.4,1900],[79.2,4300],[80,8200],[81,15500],[82,23500],[83,31600],[84,39800],[85,48400],[86.4,61000],[87.4,69500]],true);
+const BELTH=lcurve([[67.6,.62],[68.6,1.6],[69.4,RIDE.EYEY-1.2],[75.7,RIDE.EYEY-1.1],[75.88,8.6],[76.4,10.5],[76.8,13],[77.6,28],[78.6,190],[80,1300],[82,2900],[83.6,2500],[85,2300],[87,2600]]);
 const beltE=b=>add(beltW(BELTS(b)),[0,1,0],BELTH(b));          // the camera over the belt
 // through the gate and up through the hall, in the hall's coordinates. V, where the props close round the dark, is held from 93.7 to 95.5
 const HALLIN=V3(...[84.4,85,85.6,86.1].map(b=>[b,...inP(HALL1,outP(PRESSF,beltE(b)))]),[87.2,-322,-176,140],[88.2,-250,-124,108],[89.2,-186,-80,79],[90.2,-128,-46,54],[91.2,-74,-22,31],[92.1,-32,-8,13],[92.9,-9,-2,3.6],[93.7,0,0,0],[94.9,.35,.06,-.2],[95.5,.25,.05,0],[96,.2,.3,5],[96.5,0,1,19]);
@@ -63,16 +54,9 @@ const REG=[
    let f=nrm(add(inn,HA,.12)),u=HA;f=mixv(f,nrm(add(add(HA,inn,.55),tan,.1)),w1);u=mixv(u,mul(inn,-1),w1);f=mixv(f,nrm(add(add(mul(tan,1),inn,.62),HA,.18)),w2);u=mixv(u,HA,w2);
    f=mixv(f,nrm(add(add(mul(HN,mix(.10,-.42,ss(21.4,22.8,b))),HA,.8),HB,-.8)),w3);u=mixv(u,HN,ss(21.1,22.7,b));return{p,f:nrm(f),u:nrm(u),tn:mix(.62,.74,ss(12,13,b))}}],
  [23.2,b=>{const p=FIELDP(b),t=FIELDL(b);return{p,f:toDir(p,t),u:HN,tn:.70}}],
- [31.2,b=>{ // held
-   const c=carrier(b),r=ss(36.2,37.6,b),insp=Math.sin(ss(30.8,32.2,b)*Math.PI*2)*.16;const head=add(c.base,HN,6.35);const d=mix(1.95,3.1,r),h=mix(4.55,6.9,r);
-   const bob=Math.sin(paced(b,32,37)*TAU/4)*.05*ss(32.6,33.2,b)*(1-ss(35.8,36.2,b));const p=add(add(c.base,c.fwd,d-.35*ss(30.6,31.4,b)*(1-ss(31.6,32.2,b))),HN,h+bob);
-   const upw=ss(33.0,33.8,b)*(1-ss(34.7,35.5,b));let f=toDir(p,add(add(head,HN,upw*1.25),cross(HN,c.fwd),upw*.45));
-   // swung round by its hands to face the wheels
-   const sw=sss(35.9,37.15,b);f=rotv(f,HN,-Math.PI*sw);f=nrm([f[0],f[1],mix(f[2],-.75,sw)]);return{p,f:nrm(f),u:rotv(HN,f,insp),tn:mix(.70,.80,upw)}}],
- [37.4,b=>{const p=NIPP(b),w=ss(38.6,40,b);return{p,f:nrm(mixv(nrm([HA[0]*.35-HN[0],HA[1]*.35,-1+.0]),add(mul(HN,-1),HB,.25),w)),u:nrm(mixv(HA,HA,w)),tn:mix(.74,.86,w)}}],
- [40,b=>{const f=rideT(b),bb=nrm(add(f,HB,.35)),d=dot(bb,HA),h=nrm(add(bb,HA,-d));   // first lap facing the way we go, second lap looking along the axle
-   const a=1.22*sss(41.7,42.35,b)*(1-sss(42.95,43.5,b));return{p:ride(b),f:add(mul(h,Math.cos(a)),HA,Math.sin(a)),u:add(mul(HA,Math.cos(a)),h,-Math.sin(a)),tn:.88}}],
- [43.5,b=>{ // thrown down the length of the spindles, over the rim, toward the lights
+ [31.2,b=>RIDE.queue(b)],                                       // in the line
+ [39.75,b=>RIDE.pose(b)],                                       // a tooth of the wheel
+ [43.95,b=>{ // let go at the top, across the plain, over the rim, toward the lights
    const p=OUT(b),t=toDir(p,OUT(b+.12)),see=ss(48.3,50.6,b);let u=nrm(mixv(HA,HN,ss(43.4,44.8,b))),f=nrm(mixv(t,toDir(p,outP(CITYF,[60,30,-160])),see));
    const bank=(.34*bump_(b,45.35,.42)-.40*bump_(b,46.55,.45)+.22*bump_(b,47.6,.4));u=rotv(u,f,bank);return{p,f,u,tn:mix(mix(.86,.90,ss(44,46,b)),.56,ss(48.8,51.8,b))}}],
  [51.9,b=>from(CITYF,CITY.way(b))],
@@ -80,11 +64,11 @@ const REG=[
    const d=FALL(b),k=ss(64.35,65.3,b),q=1-ss(62.4,63.5,b),on=ss(60.3,61.7,b),sw=Math.sin((b-59)*2.35)*on*q,th=mix(-1.45+.32*Math.sin((b-59)*2.9)*q,1.02,sss(64.05,65.15,b)),h=nrm([.12*sw,0,-1]),f=add(mul(h,Math.cos(th)),[0,1,0],Math.sin(th)),u=add(mul(h,-Math.sin(th)),[0,1,0],Math.cos(th)),early=1-sss(60,61.7,b);
    return from(PRESSF,{p:[sw*5,d+.35,3*(1-Math.cos((b-59)*1.9))*on*q],f:nrm(mixv(f,[0,-.08,-1],early)),u:rotv(nrm(mixv(u,[0,1,0],early)),nrm(f),sw*.42*(1-early)*(1-k)),tn:mix(.56,.80,ss(60.4,63,b))})}],
  [67.6,b=>{ // one page among thousands
-   const s=BELTS(b),T=beltT(s),q=beltW(s),h=BELTH(b);let sq=0;for(const r of PRESS)sq=Math.max(sq,Math.exp(-Math.pow((s-r)/2.2,2)));const p=add(q,[0,1,0],h-sq*.30);const lie=1-ss(67.8,69.2,b);
-   const far=ss(76.6,79,b);let f=nrm(add(T,[0,1,0],mix(-.13,.02,far)+.10*Math.exp(-Math.pow((b-70)*1.6,2))));
-   // four rollers, four ways to meet one: head on; past the keeper who turns it; on our back as the plate comes down; flat, then looking back
-   f=rotv(f,[0,1,0],-.82*bump_(b,71.15,.45));const lk=.42*bump_(b,72.02,.24)+1.12*bump_(b,73.44,.40);f=nrm(add(mul(f,Math.cos(lk)),[0,1,0],Math.sin(lk)));f=nrm(mixv(f,nrm([0,.86,-.5]),lie));
-   const bk=ss(74.9,75.4,b)*(1-ss(76.1,76.9,b));f=rotv(f,[0,1,0],bk*2.5);const tw=ss(80.6,82.6,b);f=nrm(mixv(f,toDir(p,inP(PRESSF,outP(HALL1,GATEI))),tw));return from(PRESSF,{p,f,u:nrm(mixv(nrm(add([0,1,0],T,-.9*Math.sin(lk))),nrm([0,.5,.86]),lie)),tn:mix(.80,.70,far)})}],
+   const s=BELTS(b),T=beltT(s),q=beltW(s),h=BELTH(b);const p=add(q,[0,1,0],h+RIDE.jolt(b));const lie=1-ss(67.8,69.2,b);
+   const far=ss(76.6,79,b);let f=nrm(add(T,[0,1,0],mix(mix(-.02,-.13,ss(75.5,76.3,b)),.02,far)));
+   // a brick: we look along the course at the ones beside us
+   const[gy,lk]=RIDE.glance(b);f=rotv(f,[0,1,0],-gy);f=nrm(add(mul(f,Math.cos(lk)),[0,1,0],Math.sin(lk)));f=nrm(mixv(f,nrm([0,.86,-.5]),lie));
+   const tw=ss(80.6,82.6,b);f=nrm(mixv(f,toDir(p,inP(PRESSF,outP(HALL1,GATEI))),tw));return from(PRESSF,{p,f,u:nrm(mixv(nrm(add([0,1,0],T,-.9*Math.sin(lk))),nrm([0,.5,.86]),lie)),tn:mix(.80,.70,far)})}],
  [85.4,b=>{ // between the towers, and up among the props to the place where nothing stands
    const p=HALLIN(b),f=nrm(mixv(toDir(p,GATEI),toDir(p,[0,0,-170]),sss(84.6,86,b)));return from(HALL1,{p,f,u:[0,1,0],tn:mix(.70,.62,ss(86,88.5,b))},b)}],
  [95.4,b=>{ // the retreat that shows what it was; the arches twice; over the roofs and through the wheel
@@ -94,13 +78,12 @@ const REG=[
  [113.2,b=>{const s=SEAT();const d=lcurveSeat(b);const p=add(add(s.p,s.N,d),HA,-.3*d),off=1-ss(113.4,115,b);const f=toDir(p,add(s.c,HA,-d*.1));return{p:mirW(p),f:mirD(f),u:mirD(HA),tn:mix(.76,.62,ss(113.6,115.2,b))}}],
  [115.6,b=>{const s=SEAT(),h=HOMEHEAD(b),br=Math.sin((tOf(b)-PH)*1.1)*.005;const f=add(add(mul(s.N,-Math.cos(h[3])*Math.cos(h[4])),s.e,Math.sin(h[3])*Math.cos(h[4])),HA,Math.sin(h[4]));return{p:mirW(add(add(add(s.p,s.e,h[0]),HA,h[1]+br),s.N,h[2])),f:mirD(nrm(f)),u:mirD(HA),tn:.62}}],
 ];
-const WID=[0,.8,1.6,1.3,1.2,.5,.6,.9,.9,1.4,.9,.5,.8,.9,.8];              // width in bars of each hand-over
+const WID=[0,.8,1.6,1.3,.8,.5,.9,.9,1.4,.9,.5,.8,.9,.8];              // width in bars of each hand-over
 const curveAX=curve([[11.5,0],[13.4,-.25],[15.2,.3],[16.2,1.42],[20.4,1.5],[24,1.6]]);
 const curveRho=curve([[11.5,2.7],[12.4,3.25],[13.6,2.55],[15.4,3.0],[16.6,2.5],[18.4,1.75],[20.2,1.9],[21.4,3.6],[22.6,7.2],[24,13]]);
 const L3=(...k)=>{const f=V3(...k);return b=>{const v=f(b);return IRP(R0+v[0],v[1]/R0,v[2])}};
-const FIELDP=L3([22.6,1.6,0,7],[24,1.9,-1.2,14],[25.6,2,-5,27],[27.4,8,-13,37],[29,20,-15,23],[30.2,30,-10,9.5],[31,34.2,-7.2,5.0],[32,35.0,-6.6,4.6]);
-const FIELDL=L3([22.6,9,-3,13],[24,16,-6,10],[25.6,3,1.5,2],[27.4,9,0,0],[29,36,-7,2],[30.2,37,-6.6,4.6],[31,37,-6.55,5.15],[32,37,-6.55,5.2]);
-const NIPP=b=>{const v=curve([[37,63,-4.2,7.3],[38,63,1.6,8.3],[38.9,63,3.8,6.8],[39.6,63,3.88,4.4],[40,63,3.88,.9]],true)(b);return HW(v[0],v[1],v[2])};
+const FIELDP=L3([22.6,1.6,0,7],[24,1.9,-1.2,14],[25.6,2,-5,27],[27.4,8,-13,37],[29,22,-14,22],[30.2,34,-9.6,10],[31,39.2,-7.5,5.5],[32,40.2,-7.1,4.8]);
+const FIELDL=L3([22.6,9,-3,13],[24,16,-6,10],[25.6,3,1.5,2],[27.4,9,0,0],[29,46,-7,3],[30.2,54,-6.8,5],[31,60,-6.8,5.2],[32,66,-6.8,5.0]);
 const PRESS=[45.4,100.6,142,183.4];
 const lcurveSeat=lcurve([[112.8,14],[113.4,6.5],[114,2.2],[114.6,.55],[115.3,.06],[115.9,.004]]);
 const HOMEHEAD=curve([[115,0,0,0,0,0],[117.6,0,0,0,0,0],[118.6,.10,.0,0,-.06,0],[119.8,-.02,0,0,.14,0],[121.4,0,0,0,.10,.05],[123.0,.02,0,-.08,-.06,.02],[124.3,.06,.02,-.62,-.02,.10],[125.2,.06,.02,-.66,-.02,.10],[126.4,.02,0,-.10,.10,-.02],[127.2,.05,0,-.22,.20,-.07],[128.2,.05,0,-.24,.20,-.07],[131,0,0,-.10,.05,0]],true);

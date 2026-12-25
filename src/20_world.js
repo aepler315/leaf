@@ -48,7 +48,7 @@ const RATES=[[0,0],[8,1],[12,1],[24,.5],[38,1],[39,2],[40,5],[44,2],[56,0],[94,1
 let CALM=false,SEG=[];                                       // SEG: [first beat, pages per beat, pages in it, pages before it]
 const setRates=()=>{let base=0;SEG=RATES.map(([b,r],i)=>{const q=MAP?Math.round(Q4(b)):b*4,z=i+1<RATES.length?RATES[i+1][0]:b+1,q1=MAP?Math.round(Q4(z)):z*4;let g=gear(b,z,r);if(CALM||b<24)g=Math.min(1,g);const n=Math.max(0,Math.ceil((q1-q)*g-1e-9)),s=[q,g,n,base,Math.max(1,q1-q)];base+=n;return s})};
 // calm: nothing flips more often than once a beat
-const calmRates=on=>{CALM=on;setRates();if(typeof setTurns=='function'){setTurns();if(MAP&&TBL)buildPath()}};setRates();
+const calmRates=on=>{CALM=on;setRates();if(typeof setTurns=='function'){setTurns();if(TBL)buildPath()}};setRates();
 const steps=b=>{const q=Q4(b);let i=SEG.length-1;while(i>0&&q<SEG[i][0])i--;const[q0,r,n,base,len]=SEG[i],x=Math.max(0,q-q0)*r;if(!r)return base;if(r>4)return base+x*n/(len*r);
  const f=Math.floor(x);return f>=n?base+n:base+f+sss(0,.72*Math.min(1,len*r-f),x-f)};
 // lay the film over a song (a map from 19_song), or null for the film's own grid. Costs one rebuild of the camera path, nothing on the GPU
@@ -61,6 +61,8 @@ const strikeOn=b=>{let last=-99;for(const s of STRIKES){const q=tOf(s),ok=q-last
 const strike=t=>{let v=0;for(const s of STRIKES){const x=t-tOf(s);if(x>-1&&x<5&&strikeOn(s))v=Math.max(v,bolt(x))}return v};
 // what a strike at bar b leaves behind: before it the place gives little away; afterwards the lights it woke stay on, lower
 const struck=(t,b)=>{const x=t-tOf(b);return mix(.12,mix(1,.78,ss(.3,2.4,x)),CALM?ss(-.6,.6,x):ss(0,.12,x))};
+// how light the sky is: the lightning, then what is left of the strike at bar at, gone between the bars o0 and o1
+const skyLit=(t,b,at,o0,o1)=>Math.max(strike(t),.16*(struck(t,at)-.12)*(1-ss(o0,o1,b)));
 // ---------- GLSL: stacked paper at any distance. s = coordinate across the sheets in world units, w = its pixel footprint.
 // Line spacing stays between about 7 and 14 pixels by crossfading octaves, so there is always fine structure and never moire.
 // returns x: sheet-edge line 0..1, y: tone of this sheet 0..1, z: tone of the bundle it belongs to
