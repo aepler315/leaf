@@ -74,11 +74,36 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 - Shared GLSL is in `src/02_glsl.js` (`VLIB`, `FLIB`). Use its palette, stripes, lighting and fog so everything looks like one print.
 - One forgotten constant name in a shader makes that object vanish, not the whole picture. `tools/shoot.mjs` prints `fail` counts; read them.
 
+## The drift: what the trip is about, and when it moves on
+A breakthrough does not stay one kind of thing. What holds attention goes from sensation, to place, to self, to who else is there; ordinary things come back last, in pieces.
+Which scene belongs to which stage is a reading of the film as it stands.
+
+| stage | what holds attention | bars | the picture turns over with |
+|---|---|---|---|
+| start | what is happening to me and the room? | 0-8 | |
+| crossing | where am I? | 8-21.5 | the first page turning |
+| peak: the place | what is this place? | 21.5-56 | the view rolling upright onto the plain |
+| peak: it looks back | someone is here, and has hold of me | 56-68 | the first lightning |
+| peak: what we are | what am I? | 68-94 | being folded into a page and pressed |
+| peak: who is there | who are they? | 94-116 | lightning again on 94, 100 and 106 |
+| return | who am I, where was I? | 116-130 | the room, after the last note |
+
+- **Owner's decision, 2026-12-24:** the trip moves on at the song's significant transitions: a bridge, a solo, a general shift of vibe, a significant change of key. Not just at the
+  closest basic one, such as a prechorus into a chorus. Sections need no names, only these events.
+- `turns` in `19_song` finds them and gives each a strength (0.6 and up is strong). Every passage is compared with every other, by its notes and by its colour. `bridge`: one that never comes
+  back. `solo`: the voice stands aside while the music stays up (`voice`). `key`: another transposition of the song's own mix of notes, and it lasts. `vibe`: colour and weight change
+  on both sides for a long while. The same step taken again elsewhere counts for less, unless it is as big as a drop. `new` (not heard before) and `seam` (any edge) are weak and only fill gaps.
+- `LM` in `19_song` holds the bars where the picture turns over, and how much: 8, 21.5, 40, 56, 60.5, 68, 86, 94, 100, 106. `makeMap` finds the one chain that puts strong turns of the song under
+  strong turns of the picture, lets few strong ones pass unused, and keeps the speed bearable. If a scene is retimed, move its number here too: the plain opens at 21.5, not at 24.
+- On 64 full-length songs, going by the turns it hears itself, 85% of the strong ones move the picture (34% before), and 63% of the six stage changes stand on a real turn (21% before,
+  7% by chance). A song with two or three
+  turns cannot carry all six: the rest go to new music, then to a loud arrival, then to the first beat of a bar.
+- To tune it again: github.com/UltraStar-Deluxe/songs has free songs with every sung note timed; the McGill Billboard set has bridges, solos and key changes marked by hand.
+
 ## Any song: two clocks
 - `src/19_song.js` listens (`analyzeSong`) and lays the film's bars over the song (`makeMap`): a smooth, strictly rising map from seconds to
   film bars 0-130. It is one function with no outside names, because the player runs its text in a Worker. Keep it that way.
-- Landmark bars 8, 24, 38, 40, 56, 60, 68, 84, 92, 96, 100 are put on the song's own arrivals, drops and hushes. `WANT`, `STIFF` and `pull`
-  say what each one looks for. 116 is always the last thing heard; the silent coda after it is always 26.7 s.
+- Where the film's landmark bars fall in the song: see "The drift" above. 116 is always the last thing heard; the silent coda after it is always 26.7 s.
 - Film clock: `barOf(t)`, `tOf(b)`. All staging is written in film bars. A film bar is `BAR` seconds only at normal speed: for anything per second
   use `tOf(b)-tOf(b-d)`, and `speedAt(b)` for how fast the film runs.
 - Beat clock: `Q4(b)`, beats of the song passed at film bar b. Everything that clicks counts these, never `b*4`. `gear` halves or doubles a rate so
@@ -112,7 +137,7 @@ the shut door 98.2, over the last roofs 108.9. The hall stands in two places: at
 inside a room from which nothing else is visible. `camAt` and `buildPath` handle it; anything that differences camera positions must use `shiftP`, `shiftQ`.
 
 ## Code map
-`src/19_song` any song to film bars. `src/20_world` constants, clocks, page timing. `21_pages` books, prints. `22_iris` far view of the books. `23_fabric` belt, ribbons, press, hangings, night. `24_places` places and solids shared by the worlds. `25_sheet` the viewer's own page at the bottom of the frame.
+`src/19_song` any song to film bars: `analyzeSong` (tempo, beats), `hear` and `turns` (where it turns), `makeMap`. `src/20_world` constants, clocks, page timing. `21_pages` books, prints. `22_iris` far view of the books. `23_fabric` belt, ribbons, press, hangings, night. `24_places` places and solids shared by the worlds. `25_sheet` the viewer's own page at the bottom of the frame.
 `26_city` first sighting and the skyline of the plain. `27_props` second sighting, gate, door. `28_arches` third sighting. It draws with the hall's shader (`HALL.skin`, `HALL.reach`). `29_where` where they all stand.
 `30_path` the camera. `40_scene` what is drawn when,
 light, fog (all the timed curves are at the top). `45_post` print finish. `50_player` song loading, controls, quality steps.
@@ -131,6 +156,6 @@ Things that look odd in the code and are deliberate:
   turn at 114.9 and a faint print-to-room swap at 115.9. Anything else is new.
 - `node tools/perf.mjs`: frame cost. `node tools/pathcheck.mjs from to step`: camera path. `node tools/where.mjs bar x y z [place]`: is it on screen.
 - `MAP=<json>` or `SONGFILE=<path>` in front of shoot, continuity, perf or pathcheck lays the film over that song (needs ffmpeg).
-- `node tools/songtest.mjs <files or folders>`: tempo, landmarks, speeds and flags. `PLOT=1` draws loudness with the landmarks, `OUT=<folder>` writes maps.
+- `node tools/songtest.mjs <files or folders>`: tempo, the song's turns, landmarks, speeds and flags. `!` marks a strong turn that moves nothing. `PLOT=1` draws loudness with turns and landmarks, `OUT=<folder>` writes maps.
 - `node tools/anysong.mjs <short> <other> [long]`: swapping songs, calm mode, no Worker, bad file, any length, in the built file.
 - `node tools/play.mjs [song file]`: the built file, played, seeked, context lost, to the end. `node tools/phone.mjs`: emulated phone, calm mode.
