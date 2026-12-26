@@ -43,12 +43,17 @@ const PG=(o,X,w,Y,h,bend,front,back,glow=0,shade=1,curl=0,seed=0,edge=1,dis=0,m=
 // ---------- prints: the rooms, drawn once from the viewer's seat into a texture array
 const P0F=[0,-Math.sin(ROOM_PITCH),-Math.cos(ROOM_PITCH)],P0U=[0,Math.cos(ROOM_PITCH),-Math.sin(ROOM_PITCH)];
 const ROOM8={flat:0,stripe:9,paper:.42,body:1,clock:34,lamp:1,day:0,turn:1,sway:0,blink:0,chair:0}; // the room at the instant it becomes a page
-const PRINTS=[{},
- {fig:[[2.15,0,-4.1,1.02,0]]},{fig:[[2.0,0,-3.3,1.05,0]],variant:{chairCol:[.34,.21,.05]}},{day:.8,fig:[[-1.0,0,-5.3,1.02,0],[2.2,0,-4.2,1.04,2]],variant:{chairCol:[.30,.05,.07]}},
- {chair:1,variant:{body:false}},{variant:{tableRight:true,hide:['chair'],body:true},fig:[[-1.5,0,-4.6,1.05,1]]},
+// Six neighbouring instants around layer 0. The eye travels across the actual room,
+// the book is at a different angle and the clock moves. These are physical prints,
+// available even when we seek backwards, with no feedback from the previous frame.
+const SHOTS=[1,2,3,0,5,10,11];
+const PRINTS=[{}, {}, {}, {}, {chair:1,variant:{body:false}}, {},
  {blank:true},{stage:1},{stage:2,lamp:0,variant:{body:false}},{variant:{body:false}},
- {variant:{body:false},fig:[[2.2,0,-3.2,1.05,0],[-2.1,0,-3.4,1.06,0],[-.7,0,-5.2,1.02,2],[.75,0,-5.3,1.0,0],[1.6,0,-5.4,1.03,1]]},{lamp:.03,fig:[[.4,0,-3.4,1.08,2]]},
- {chair:1}]; // 12: the page we are put back into. Somebody has turned the chair round
+ {}, {}, {chair:1}];
+SHOTS.forEach((layer,j)=>{
+ const u=(j-3)/3;
+ PRINTS[layer]={eye:[.56*u,.06*u,.08*u],turn:1-Math.abs(u)*.92,clock:31+j,sway:u*.04,stripe:9+u*.66};
+});
 function printsInit(low){gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);const w=low?768:1536,h=low?480:960,L=Math.floor(Math.log2(w))+1;prints=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D_ARRAY,prints);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,L,gl.RGBA8,w,h,NL);
  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D_ARRAY,x.TEXTURE_MAX_ANISOTROPY_EXT,low?2:8);
@@ -58,7 +63,8 @@ function printsInit(low){gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(
  const q=qLook(P0F,P0U),M=m4(),SOLID=prog('paper',`void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,.999,1.);}`,`out vec4 o;uniform float k;void main(){vec2 u=gl_FragCoord.xy/vec2(${w}.,${h}.);float x=u.x*7.;vec3 a=mix(CU*.52,CU*.44,h1(floor(gl_FragCoord.xy*.5))*.5);vec3 b=wallp(x+.3,fwidth(x))*.62;float vg=.72+.28*smoothstep(0.,.5,min(u.x,1.-u.x)+min(u.y,1.-u.y));o=vec4(mix(a,b,k)*vg,1.);}`);
  for(let i=0;i<NL;i++){const S=PRINTS[i];gl.bindFramebuffer(gl.FRAMEBUFFER,ms);gl.viewport(0,0,w,h);roomLight(0);mPV(frame.PV,q,.69,1.6,.05,40);frame.res.set([w,h,1.6,0]);frame.push();gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   if(S.blank||S.stage==1){gl.disable(gl.DEPTH_TEST);SOLID.use().f('k',S.stage?1:0);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST)}
-  else{mBasis(M,[1,0,0],[0,1,0],[0,0,1],mul(ROOM_EYE,-1));room.draw({...ROOM8,M,...S});if(S.fig){figs.begin();for(const[x,y,z,s,col]of S.fig)figs.push({p:sub([x,y,z],ROOM_EYE),up:[0,1,0],fwd:nrm([-x*.8,0,-z*.6+.1]),h:2.5*s,lean:[-x*.09,0,.16],look:nrm(sub([0,1.2,0],[x,2.2,z])),tilt:.1*Math.sign(x),col,lod:0});figs.draw()}}
+  else{const eye=S.eye?add(ROOM_EYE,S.eye):ROOM_EYE;
+   mBasis(M,[1,0,0],[0,1,0],[0,0,1],mul(eye,-1));room.draw({...ROOM8,M,...S})}
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER,ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,f);gl.framebufferTextureLayer(gl.DRAW_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,prints,0,i);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST)}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(ms);gl.deleteFramebuffer(f);gl.deleteRenderbuffer(c);gl.deleteRenderbuffer(d);gl.bindTexture(gl.TEXTURE_2D_ARRAY,prints);gl.generateMipmap(gl.TEXTURE_2D_ARRAY)}
 // ordinary light for the ordinary room; pr = how printed it already looks

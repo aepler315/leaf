@@ -1,3 +1,26 @@
+// Reference mesh for the original figure studies only. Never loaded by the film.
+const folkG=y=>{y-=Math.floor(y);const s=y<.5?1:-1;y%=.5;return s*(-1+.50*ss(0,.035,y)+.20*ss(.035,.08,y)-.15*ss(.08,.13,y)-.20*ss(.13,.158,y)+1.50*ss(.158,.21,y)+.10*ss(.21,.30,y)-.25*ss(.30,.42,y)+.30*ss(.42,.50,y))};
+const folkW=y=>.25*(1+.66*folkG(y)),folkC=y=>.07*Math.sin(TAU*y);
+const FACE_GLSL=`
+float fS(float a,float b,float x){return smoothstep(a,b,x);}
+float folkG(float y){y=fract(y);float s=y<.5?1.:-1.;y=mod(y,.5);return s*(-1.+.50*fS(0.,.035,y)+.20*fS(.035,.08,y)-.15*fS(.08,.13,y)-.20*fS(.13,.158,y)+1.50*fS(.158,.21,y)+.10*fS(.21,.30,y)-.25*fS(.30,.42,y)+.30*fS(.42,.50,y));}
+float folkC(float y){return .07*sin(TAU*y);}
+// a surface of them. q: across in pitches, down in heights. x: how much of the dark ones, y: place across the body -1..1, z: place down it, w: how near its edge.
+// Too small to tell apart they are the plain stripe again
+// amp: 1 people, 0 stripes. Too small to tell apart they are the plain wallpaper again
+vec4 folk(vec2 q,float amp){vec2 w=fwidth(q);float s=amp*(1.-smoothstep(.10,.34,max(w.x,w.y*3.2))),k=.66*s,y=q.y,g=folkG(y)*k,u=q.x-folkC(y)*k*1.5,a=fract(u)-.5,wd=.25*(1.+g)-.055*(1.-s),d=wd-abs(a),e=max(fwidth(d),1e-5);
+ float c=mix(smoothstep(-.6*e,.6*e,d),.39,smoothstep(.35,1.1,w.x)),b=fract(u+.5)-.5;bool on=d>0.;float r=on?a/wd:b/(.5-wd);c=max(c,.85*(1.-s)*band(q.x+.04,0.,.08,w.x));return vec4(c,r,fract(on?y:y+.5),s*r*r*(1.-smoothstep(.2,.6,w.x)));}
+
+const vec3 YE=vec3(.92,.63,.10);
+float hol(vec2 p,vec2 c,vec2 r){vec2 q=(p-c)/r;q.y*=q.y>0.?1.55:.85;return exp(-dot(q,q));}
+vec4 face(vec2 p,float w,float sd,float sl){float a=fract(sd*17.3),b=fract(sd*41.7),c=fract(sd*73.9);vec2 s=(gl_FragCoord.xy/res.xy-.5)*vec2(res.z,1.);
+ float fo=exp(-dot(s,s)*7.)*(.72+.28*sin(res.w*.55+a*40.)),k=1.;p+=.05*vec2(sin(p.y*5.+a*9.),sin(p.x*4.+b*9.));
+ for(int i=0;i<6;i++){float j=float(i);vec2 h=vec2(h1(vec2(j+.5,a*7.+.3)),h1(vec2(j+.5,b*9.+.7)));k*=1.-.09*hol(p,(h-.5)*vec2(3.,1.8),vec2(.34+.36*h.y,.24+.26*h.x));}
+ vec2 e=vec2(.47+.12*a,.17+.10*(b-.5));float d=mix(.20,.56,fo);
+ k*=1.-d*hol(p,vec2(-e.x+.06*c,e.y),vec2(.30+.06*b,mix(.22,.11,sl)));k*=1.-d*(.75+.25*c)*hol(p,vec2(e.x,e.y+.09*(c-.5)),vec2(.26+.08*a,mix(.20,.10,sl)));
+ k*=1.-mix(.09,.34,fo)*hol(p,vec2(.12*(b-.5),-.46+.06*c),vec2(.42-.14*a,.09+.07*c));k*=1.-mix(.03,.12,fo)*hol(p,vec2(.16,-.10),vec2(.10,.26));
+ return vec4(vec3(.20,.075,.02),1.-k);}`;
+
 // ---------- the striped figures. All lengths in the mesh are fractions of the figure's height.
 // Local axes: x = the figure's LEFT, y = up, z = the way it faces. One mesh per LOD, one program, posed in the vertex shader from 12 vec4.
 //   figs.init(); each frame: set frame.PV and lights, figs.begin(); figs.push({...}) ...; figs.draw()   (at most 3 draw calls)

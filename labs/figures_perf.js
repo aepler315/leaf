@@ -1,4 +1,4 @@
-// uses: 11_figures.js
+// uses: ../labs/legacy_figures.js
 // timings on the lab machine: ms of GPU+CPU for one full draw, measured with a readback fence
 async function lab(shoot){
  const px=new Uint8Array(4),T0=performance.now();figs.init();mPV(frame.PV,[0,0,0,1],.45,frame.res[2],.1,3000);frame.push();figs.begin();figs.push({p:[0,-3,-9]});figs.draw();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);console.log('init to first pixels ms',(performance.now()-T0).toFixed(0));frame.fog.set([.022,.011,.015,.01]);

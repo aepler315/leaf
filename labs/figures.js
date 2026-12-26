@@ -1,4 +1,4 @@
-// uses: 11_figures.js
+// uses: ../labs/legacy_figures.js
 // node tools/lab.mjs labs/figures.js figures      (ONLY is a comma list in the first line of the body to run some shots)
 const ONLY='';
 let eye=[0,0,0];

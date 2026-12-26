@@ -1,4 +1,4 @@
-// uses: 11_figures.js
+// uses: ../labs/legacy_figures.js
 // close and awkward views: shoulders at every elevation, collar, cuffs, colossal details, black/crimson in the dark, LOD swaps, numbers
 const ONLY='';
 let eye=[0,0,0];
