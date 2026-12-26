@@ -55,7 +55,7 @@ const REG=[
    let f=nrm(add(inn,HA,.12)),u=HA;f=mixv(f,nrm(add(add(HA,inn,.55),tan,.1)),w1);u=mixv(u,mul(inn,-1),w1);f=mixv(f,nrm(add(add(mul(tan,1),inn,.62),HA,.18)),w2);u=mixv(u,HA,w2);
    f=mixv(f,nrm(add(add(mul(HN,mix(.10,-.42,ss(21.4,22.8,b))),HA,.8),HB,-.8)),w3);u=mixv(u,HN,ss(21.1,22.7,b));return{p,f:nrm(f),u:nrm(u),tn:mix(.62,.74,ss(12,13,b))}}],
  [23.2,b=>{const p=FIELDP(b),t=FIELDL(b);return{p,f:toDir(p,t),u:HN,tn:.70}}],
- [31.2,b=>RIDE.queue(b)],                                       // in the line
+ [31.2,b=>RIDE.queue(b)],                                       // in the line. Its start and width (WID[3]) are set in buildPath: 30.8 and 1 with the act
  [39.75,b=>RIDE.pose(b)],                                       // a tooth of the wheel
  [43.95,b=>{ // let go at the top, across the plain, over the rim, toward the lights
    const p=OUT(b),t=toDir(p,OUT(b+.12)),see=ss(48.3,50.6,b);let u=nrm(mixv(HA,HN,ss(43.4,44.8,b))),f=nrm(mixv(t,toDir(p,outP(CITYF,[60,30,-160])),see));
@@ -95,10 +95,11 @@ const rawPose=b=>{let i=REG.length-1;while(i>0&&b<REG[i][0]-WID[i]/2)i--;let P=R
 const HZ=120,TB0=-.5,NSH=(PH+SHIFT*BAR-TB0)*HZ;let TBL=null,NS=0;   // NSH: the sample at which the coordinates pass from one place of the hall to the other
 const SMOOTH=curve([[-1,.16],[7.2,.16],[8,.10],[11,.12],[13,.10],[24,.30],[38,.22],[40,.13],[44,.20],[50,.26],[58,.42],[63,.16],[65,.14],[68,.16],[77,.26],[84,.34],[89,.26],[92,.30],[96,.34],[100,.40],[108,.34],[112,.18],[115,.10],[116,.14],[131,.16]]);
 const SH_=new Float64Array(8),shifted=(T,j,late,o)=>{o.set(shiftP([T[j],T[j+1],T[j+2]],late),0);o.set(shiftQ([T[j+3],T[j+4],T[j+5],T[j+6]],late),3);o[7]=T[j+7]};
+// with the act (WITH.again) the hand-over to the line (REG[3], WID[3]) is earlier and shorter, so that we stand in it before the first round goes past us
 // where the film runs fast the view turns over a wider window, so a glance stays a glance; the position keeps its line, it has things to miss
-function buildPath(){NS=Math.ceil((246+1.5)*HZ);const R=new Float64Array(NS*8),O=new Float64Array(NS*8);let last=null;
+function buildPath(){[REG[3][0],WID[3]]=WITH.again?[30.8,1]:[31.2,1.3];NS=Math.ceil((246+1.5)*HZ);const R=new Float64Array(NS*8),O=new Float64Array(NS*8);let last=null;
  for(let i=0;i<NS;i++){const s=rawPose((TB0+i/HZ-PH)/BAR);let q=s.q;if(last&&i-1<NSH&&i>=NSH)last=shiftQ(last,true);if(last&&q[0]*last[0]+q[1]*last[1]+q[2]*last[2]+q[3]*last[3]<0)q=q.map(x=>-x);last=q;R.set([s.p[0],s.p[1],s.p[2],q[0],q[1],q[2],q[3],s.tn],i*8)}
- for(let i=0;i<NS;i++){const bi=(TB0+i/HZ-PH)/BAR,sg=SMOOTH(bi)*HZ,sq=sg*Math.max(1,speedAt(bi)),K=Math.ceil(sq*2.6);let W=0,Wq=0;const a=[0,0,0,0,0,0,0,0],i8=i*8;for(let k=-K;k<=K;k++){const n=cl(i+k,0,NS-1),j=n*8,w=Math.exp(-.5*k*k/(sg*sg)),v=sq>sg?Math.exp(-.5*k*k/(sq*sq)):w;W+=w;Wq+=v;if((n>=NSH)!=(i>=NSH)){shifted(R,j,i>=NSH,SH_);for(let c=0;c<3;c++)a[c]+=w*(SH_[c]-R[i8+c]);const g=SH_[3]*R[i8+3]+SH_[4]*R[i8+4]+SH_[5]*R[i8+5]+SH_[6]*R[i8+6]<0?-v:v;for(let c=3;c<7;c++)a[c]+=g*SH_[c];a[7]+=v*R[j+7];continue}
+ for(let i=0;i<NS;i++){const bi=(TB0+i/HZ-PH)/BAR,sg=RIDE.alike(bi,SMOOTH(bi),.24*RIDE.due().r)*HZ,sq=sg*Math.max(1,speedAt(bi)),K=Math.ceil(sq*2.6);let W=0,Wq=0;const a=[0,0,0,0,0,0,0,0],i8=i*8;for(let k=-K;k<=K;k++){const n=cl(i+k,0,NS-1),j=n*8,w=Math.exp(-.5*k*k/(sg*sg)),v=sq>sg?Math.exp(-.5*k*k/(sq*sq)):w;W+=w;Wq+=v;if((n>=NSH)!=(i>=NSH)){shifted(R,j,i>=NSH,SH_);for(let c=0;c<3;c++)a[c]+=w*(SH_[c]-R[i8+c]);const g=SH_[3]*R[i8+3]+SH_[4]*R[i8+4]+SH_[5]*R[i8+5]+SH_[6]*R[i8+6]<0?-v:v;for(let c=3;c<7;c++)a[c]+=g*SH_[c];a[7]+=v*R[j+7];continue}
   for(let c=0;c<3;c++)a[c]+=w*(R[j+c]-R[i8+c]);for(let c=3;c<8;c++)a[c]+=v*R[j+c]}
   for(let c=0;c<3;c++)O[i8+c]=R[i8+c]+a[c]/W;const l=Math.hypot(a[3],a[4],a[5],a[6])||1;
   O.set(LEAF.lean([a[3]/l,a[4]/l,a[5]/l,a[6]/l],bi),i8+3);O[i8+7]=a[7]/Wq}TBL=O}    // the lean comes last: smoothed, it would reach into a sighting on a fast song

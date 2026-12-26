@@ -1,6 +1,7 @@
 // ---------- what is where at bar b. Everything below is a function of the song's position and nothing else
 const bump=(b,c,w)=>Math.exp(-Math.pow((b-c)/w,2));
-// a great dark passes over the plain as the queue parts: 1 full light
+// with the act switched off (WITH.again) a great dark passes over the plain as the queue parts: 1 full light.
+// With it the light and the fog (KEYS, FOGN) keep one value from 30.9 to 37.5, see RIDE.alike
 const PASSING=curve([[33.1,1],[34.0,.12],[34.4,.10],[35.4,1]]);
 const KEYS=curve([[6,0],[7.2,.20],[8.6,.45],[10,.72],[12,.95],[24,1.05],[33.3,1.05],[34,.8],[35.8,1.0],[40,1.1],[50,1.1],[60,.9],[62.6,1.05],[66.6,1.0],[67.5,.80],[67.95,.05],[68.3,.10],[69.4,1.15],[84,1.05],[88,1.1],[106,1.1],[110,1.0],[114.6,.95],[115.7,.20],[116,.20]]);
 const GLNT=curve([[6,.7],[24,1],[64,1.5],[68,1],[100,1.1],[107,1.25],[112,1],[116,.8]]);     // how brightly the home rooms burn
@@ -28,6 +29,8 @@ const enter=(F,flip)=>{if(!F){E=EW;AX=AXW}else{const m=flip?mirW:v=>v;E=inP(F,m(
 // Start inside the centre print, then pass through successive viewpoints.
 const LAY=Array.from({length:48},(_,k)=>k%12===9?9:SHOTS[Math.abs((k+3)%12-6)]);
 const finalTurn=b=>b<112?18:Math.max(0,click(MAP?Math.min(18,(Math.round(Q4(115.02))+.08-Q4(b))*Math.min(1,gear(112,115,1))):(115.02-b)*4,.92));
+// the small book in the room does the same, every two bars: its page is lifted by the corner, held, and laid down again. Once at each end it goes over
+const again=(b,L)=>WITH.again?L.reduce((v,a)=>v+.40*sss(a,a+.28,b)*(1-sss(a+.44,a+.78,b)),0):0;
 function homeBook(b,from){const ex=MIR?mix(.30,.25,ss(113,114.6,b)):homeExp(b),T=MIR?finalTurn:homeTurn,t=T(b),t0=T(b-.03),C=homeC(),Y=dirw(HA);let shd=0,sl=0;rollM.n=0;
  for(let k=from;k<HN_;k++){const ru=MIR?(b>113&&t>k&&t<k+1?t-k:-1):rollU(k,b);if(ru>=0){const Ar=homeA(-.5,ex),e=HD(0,Math.sin(Ar),Math.cos(Ar)),s0=mix(1,-ROLLW-.02,ru),F=mix(Math.PI*1.04,-2*Ar,ss(.45,1,ru));shd=-Math.max(.001,s0+ROLLW*.5);if(MAP&&s0+ROLLW*.5<0)shd=-8-(s0+ROLLW*.5)*3; // on a slow song the shadow is seen leaving
    sl=MIR||k?0:LEAF.corner(ru);
@@ -38,7 +41,7 @@ function homeBook(b,from){const ex=MIR?mix(.30,.25,ss(113,114.6,b)):homeExp(b),T
 function nearBooks(b,R){const c=sub(EL,irisC(-1)),alt=c[2],r=Math.hypot(c[0],c[1]),ph=Math.atan2(c[1],c[0]);book0.n=book1.n=0;if(alt>R||alt<-20||r>RL+R||r<RP-R)return;const hx=HA[0]*R0,hy=HA[1]*R0,j0=Math.round(Math.log(r/R0)/Math.log(QJ)),nj=Math.ceil(R/3)+1;let gc=(ph-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);
  for(let g=-2;g<=2;g++)for(let i=0;i<ROWS;i++){const g0=Math.round(gc)+g,gm=((g0%GROUPS)+GROUPS)%GROUPS,p=rowPhi(g0,i);let dp=p-ph;dp-=TAU*Math.floor(dp/TAU+.5);if(Math.abs(dp*r)>R)continue;
   for(let j=j0-nj;j<=j0+nj;j++){if(!gm&&!i&&!j)continue;const rr=R0*Math.pow(QJ,j);if(rr>RL-6||rr<RP+6)continue;const x=rr*Math.cos(p),y=rr*Math.sin(p),d=Math.hypot(x-c[0],y-c[1],alt);if(d>R)continue;const m=d<15?book0:book1;if(m.n>=m.max)continue;const o=m.n++*12,D=m.data,q=H(j*7+i*3+gm*31);
-   D[o]=x-hx;D[o+1]=y-hy;D[o+2]=0;D[o+3]=rr/R0;D[o+4]=p;D[o+5]=Math.floor(q*40);D[o+6]=i%2?-1:1;D[o+7]=H(j*3.3+i+gm*17);D[o+8]=.50+.12*q;D[o+9]=.55;D[o+10]=ss(R*(alt>40?.55:.86),R,d);D[o+11]=0}}}
+   const sd=RIDE.aside(b,x-hx,y-hy);D[o]=x-hx+HB[0]*sd;D[o+1]=y-hy+HB[1]*sd;D[o+2]=0;D[o+3]=rr/R0;D[o+4]=p;D[o+5]=Math.floor(q*40);D[o+6]=i%2?-1:1;D[o+7]=H(j*3.3+i+gm*17);D[o+8]=.50+.12*q;D[o+9]=.55;D[o+10]=ss(R*(alt>40?.55:.86),R,d);D[o+11]=0}}}
 // ----- places
 const plainM=(o,side)=>mBasis(o,[side<0?1:-1,0,0],[0,1,0],[0,0,1],sub(irisC(side),E));      // the coordinates of either plain; the second is the mirror image
 // the drawing of the rollers under them, at height z; k: how light
@@ -103,8 +106,8 @@ function skyDraw(b){gl.disable(gl.DEPTH_TEST);const{r,u,b:bk}=AX;skyP.use().v4('
 const ROOMF=curve([[0,0],[4.6,0],[5.6,.35],[6.6,.985],[7,1],[8,1]]),PAPR=curve([[0,0],[3.6,0],[4.6,.12],[6.4,.42],[8,.42]]),BODP=curve([[0,0],[4.8,0],[6.6,1],[8,1]]);
 const TICK=()=>MAP?tOf(6.3233):12;                            // the second hand stops at 34 here, on the way out, and starts from there on the way back
 function roomDraw(b,t){roomM(M1,SEAT(),E,MIR);
- if(!MIR)room.draw({M:M1,flat:ROOMF(b),stripe:b<1.9?0:Math.min(9,click(MAP?(Q4(b)-Math.round(Q4(1.9)))*gear(1.9,4.2,1):(b-1.9)*4,.5)),paper:PAPR(b),body:BODP(b),clock:((34-Math.max(0,Math.ceil(TICK()-t)))%60+60)%60,sway:Math.sin(t*.9)*.010,lamp:LEVEL(t)*(1-.05*bump(b,2.0,.05)),day:0,turn:sss(2.95,3.7,b),blink:0,chair:0});
- else{const u=t-tOf(116);room.draw({M:M1,flat:1-ss(115.95,118.2,b),stripe:9,paper:.42*(1-ss(116.2,119.2,b)),body:mix(1,.34,ss(117,120.8,b)),clock:((34-Math.floor(Math.max(0,u)))%60+60)%60,sway:Math.sin(t*.9)*.010,lamp:LEVEL(t),day:0,turn:1-sss(127.15,127.95,b),blink:sss(124.42,124.58,b)*(1-sss(124.80,125.02,b)),chair:1})}}
+ if(!MIR)room.draw({M:M1,flat:ROOMF(b),stripe:b<1.9?0:Math.min(9,click(MAP?(Q4(b)-Math.round(Q4(1.9)))*gear(1.9,4.2,1):(b-1.9)*4,.5)),paper:PAPR(b),body:BODP(b),clock:((34-Math.max(0,Math.ceil(TICK()-t)))%60+60)%60,sway:Math.sin(t*.9)*.010,lamp:LEVEL(t)*(1-.05*bump(b,2.0,.05)),day:0,turn:Math.max(sss(2.95,3.7,b),again(b,[.95])),blink:0,chair:0});
+ else{const u=t-tOf(116);room.draw({M:M1,flat:1-ss(115.95,118.2,b),stripe:9,paper:.42*(1-ss(116.2,119.2,b)),body:mix(1,.34,ss(117,120.8,b)),clock:((34-Math.floor(Math.max(0,u)))%60+60)%60,sway:Math.sin(t*.9)*.010,lamp:LEVEL(t),day:0,turn:1-Math.max(sss(127.15,127.95,b),again(b,[119.15,121.15,123.15,125.15])),blink:sss(124.42,124.58,b)*(1-sss(124.80,125.02,b)),chair:1})}}
 // ----- one frame
 // The furthest folds anticipate our arrival. The nearest ones catch up, hold
 // for the sighting and release after we pass. No coupling to flash intensity.
@@ -117,8 +120,8 @@ const OFF_PLAIN=51.2,                                          // the plain is b
  GATED=87.3,                                                   // we are through the gate, and it is behind us
  SHUT=98.2,                                                    // the closed seam fills the picture
  PASSED=108.9;                                                 // over the last folds
-function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);EW=[CAM[0],CAM[1],CAM[2]];EL=MIR?mirW(EW):EW;const q=[CAM[3],CAM[4],CAM[5],CAM[6]],LV=LEVEL(t),K=KEYS(b)*LV;TN=CAM[7];ASP=W/Hh;AXW=qAxes(q);enter(null);
- const shade=b>32&&b<37?PASSING(b):1,am=mix(.35,1,ss(0,.6,K)),rm=RIMS(b),lampOn=b<49||MIR,lpK=b>7&&b<49||b>111?.75*LV*ss(7,11,b)*(1-ss(114.8,115.7,b)):0,cw=Q4(b)*gear(48,60,1),hw=Q4(b)*gear(86,96,1);
+function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);EW=[CAM[0],CAM[1],CAM[2]];EL=MIR?mirW(EW):EW;const q=[CAM[3],CAM[4],CAM[5],CAM[6]],LV=LEVEL(t),K=RIDE.alike(b,KEYS(b),1.05)*LV;TN=CAM[7];ASP=W/Hh;AXW=qAxes(q);enter(null);
+ const shade=!WITH.again&&b>32&&b<37?PASSING(b):1,am=mix(.35,1,ss(0,.6,K)),rm=RIMS(b),lampOn=b<49||MIR,lpK=b>7&&b<49||b>111?.75*LV*ss(7,11,b)*(1-ss(114.8,115.7,b)):0,cw=Q4(b)*gear(48,60,1),hw=Q4(b)*gear(86,96,1);
  const lens=(n,f,clear=true)=>{ZN=n;ZF=f;frame.res.set([W,Hh,ASP,t]);frame.mode.set([1,Hh/(2*TN),0,0]);frame.paper[0]=0;if(clear)gl.clear(gl.DEPTH_BUFFER_BIT)};
  // what opens and shuts to let us through is neither turned nor printed on
  const bare=()=>{flatAgain();frame.paper[0]=0;frame.push()};
@@ -135,7 +138,7 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);EW=[CAM[0],CAM[1],CAM[2]
  const roomy=b<7.25||b>=115.9;if(roomy&&(b<5.6||b>118.3)){roomP();return}
  lens(1,10);enter(b<42?null:LATE?ARCHF:PRESSF);common(1e-6);frame.push();skyDraw(b);
  // from 43.2 the city has its depth to itself, as it does once the plain is gone, so that no ridge changes places with the skyline. At 43.2 the roll hides them both
- if(b<OFF_PLAIN){if(b<52)skylineAt(false);if(b>20)cityAt(20,12000,b>43.2);at(null,.035,9000,FOGN(b));inner(b)}
+ if(b<OFF_PLAIN){if(b<52)skylineAt(false);if(b>20)cityAt(20,12000,b>43.2);at(null,.035,9000,RIDE.alike(b,FOGN(b),.0060));inner(b)}
  else if(b<FOLDED){if(b<52.4)skylineAt(false);if(b<60)cityAt(1.5,6000);
   // near the floor the press needs the finest depth, so the city is laid down first
   else{const low=b>65.15;cityAt(low?3:NEARN(b),6000);at(PRESSF,low?.045:NEARN(b),6000,FOGN(b),low);press(b)}}

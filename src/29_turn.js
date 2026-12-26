@@ -3,7 +3,7 @@
 // runs and how far the leaf has gone at bar b. All of it depends on b alone, so a seek lands in the same turn.
 // RULE: nothing is turned and nothing printed while she can be seen (55.7-57.4, 93.7-95.6, 99.9-101.4, 105.6-107): the skylines she is seen over stand as 26, 27 and 28 made them.
 // What opens and shuts to let us through (the gate, the door) lies flat.
-const WITH={turning:true,rooms:true,hold:true};                // set one to false for the film without it
+const WITH={turning:true,rooms:true,hold:true,again:true};                // set one to false for the film without it
 // p: a point on the crease; l: which way the leaf runs out from it; n: up out of it; all in the coordinates of the place `enter` put us in. th: how far it has gone,
 // R: the radius of the roll, k: how much the part beyond the roll bows. gap: how far from p the crease is; other: angle of the other side (0: it stays);
 // lag: how much further it has got per unit along the crease; top: the most it turns. Takes effect with the next frame.push()

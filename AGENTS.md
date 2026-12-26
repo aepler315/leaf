@@ -72,7 +72,7 @@ stops half way and stays; almost nobody reports flying forward.
   no fold may stand in front of them.
 - Whatever a turned world draws ends its vertex shader with `turnP(P)` or `sheetTurn(P,N)`; anything that does not stays behind in the air. It bends at its corners only, so a long sheet has
   to be cut in pieces (`STOCK.run`). `enter` lays every world flat, so set a turn after it and before `frame.push()`. What opens and shuts to let us through (gate, door) is drawn `bare()`.
-- `WITH` at the top of the file switches the three parts off one by one: `turning`; `rooms`; `hold` (our page, the view, the corner at bar 8 and all of 75-83.5).
+- `WITH` at the top of the file switches the parts off one by one: `turning`; `rooms`; `hold` (our page, the view, the corner at bar 8 and all of 75-83.5); `again` (see below).
 
 What went wrong on the way there, and what it was taken for:
 - Many small rooms in rows, or a printed lamp that shines: a town at night. The print is ink: it never gets lighter than the paper.
@@ -82,6 +82,41 @@ What went wrong on the way there, and what it was taken for:
 - The round end of the last plain when it curls over: a hooded head. It stands up and no further.
 - The wall of prints, seen from outside with a lamp in each: a building. There it is one large picture (`whole`). Left standing at the end of the belt it was a block of flats, so it comes down.
 - The piles of paper round the rim of a plain, over our heads: blocks of flats as well. They sink into it before it is turned (`rim`).
+
+## It was always like this (`ONCE`, `US` in `28_ride`; added 2026-12-26, the owner has not ruled on it yet)
+Something goes through the line the way one goes through a card file. A gap opens at its front and runs down it, a print every half beat: what it is about to reach leans back, what it has
+left drops forward over one corner, shows its room and is stood up again. Nothing has come of it. Every two bars (3.8 s), always the same, and we go over with the others.
+
+| bars | |
+|---|---|
+| 21.5-30 | it is going on when we come: first from beside it, then from above |
+| 31.5, 33.5, 35.5 | it goes past us: back over one shoulder into the dark, forward until our own room lies open before us, upright, and a good second of stillness |
+| 37.5 | the one that is wrong. Those before us have their turn as always; only we are pulled back and not put down again. We hang there until the line is taken, from 38 on, and we after it |
+| 40.9, 42.9 | without us it goes on, through those that were behind us. We see it when we look back (42.8-43.4) |
+| 0.95, and 119.15-125.15 four times | the small book in the room does the same: its page is lifted by the corner, held, laid down again. At 2.95 and at 127.15 it goes over |
+
+- One round has to be like the next to the eye, or it is only movement. So the line does not move up in between, and the main light, the fog and the smoothing keep
+  one value from 30.9 to 37.5 (`alike`). Only the song's slow loudness and the light on the edges (`GLNT`) still move, a little.
+  `node tools/lab.mjs labs/again.js` allows 15% of the picture to change from one round to the next (it is 0 to 2%: the pages turning on the plain) and wants 35% in the last one.
+- One thing is wrong, not several, and nothing announces it. When the line ahead stayed down as well, it was read as the row's ending and not as ours. The light stays as it is.
+- The gap runs from the front to us, so a print never falls before the one ahead of it. The other way round they cut through each other. The front ones have the roll before them and cannot
+  fall far (`stiff`), and a print loses its twist while it lies open.
+- They fall over one corner (`SLANT`). Straight forward they stood behind each other as a stepped tower.
+- The side sheets move in as it passes and lean along. Outward they ran into the pages of the next books. Those books stand back a little
+  beside our place (`aside`): the tips of their pages came through. Their bindings stay where they are; it hardly shows.
+- We keep the lean of the last round. From 38.4 it grows, and we are drawn to the left, to our place in the roll. Straight on, two rows of arches with a lamp under each stand
+  mirrored at 39.1: a face.
+- Several prints fly at once. Each leaves at its own moment from where it stands, and goes over by the angle; mixed as directions, the last of them flipped half way. Each moves on along
+  the line first and goes over in half the time, or they cut through each other right in front of us. The last of the side sheets are drawn down over one place; before, they vanished beside us in one frame.
+- On another song a round is a power of two in beats, aimed at 3 to 5 s (2 to 6 s on most songs, up to 11 on very long ones), and at least two go past us (`DUE`). The last one always comes
+  about a second before the line is taken, whatever the tempo. We come up again with the line, by 39: any sooner and we would be put down after all. In short rounds
+  we go over less far (`g`, on a fast film the smoothing): the view turns at 100 degrees a second on the original and never much faster.
+- Calm mode takes a third of our own lean, and the nine before us are taken at one pace (`EVEN`) instead of faster and faster: three at a time was three shoves. The faster a film runs, the nearer it comes to that;
+  from 1.3 times on it is there.
+- It departs from the rules in three points. Until 38 what stands next to us goes over too; only in the roll does it stay fixed beside us. It keeps to the beat, but as one smooth movement
+  and no ratchet. `EVEN` is off the beat.
+- `WITH.again` switches all of it off. Then the line is as it was: a step at a time from 32.75, its sides opening unevenly before each, the long look up at 33.3-35.5
+  while a great dark passes over the plain, the glances aside at 36.6-39.
 
 ## What people report, and where the film has it (2026-12-26; evidence, not a ruling)
 Most telling first: how common it is, times how far it sets salvia apart. Lab studies are small. The forum count is 212 people in four Drugs-Forum threads, counted once.
@@ -97,11 +132,11 @@ Most telling first: how common it is, times how far it sets salvia apart. Lab st
 | one equal unit in a long row that moves as a whole | forum 30 of 212 | 24-44 |
 | a page that turns with one on it, to nearly the same again | forum 18 of 212, 8 of them are the page | 8-21, 114.9 |
 | somebody else decides | web 62% meet someone, LSD 28%; lab 11 of 30 | the sightings; the paper's reactions |
-| it was always like this; one small act again and again | forum 19 and 25 of 212 | **missing** |
+| it was always like this; one small act again and again | forum 19 and 25 of 212 | 21.5-37.5, 43, and in the room at both ends |
 | depth drains out and one is stuck on the flat | lab 2 of 8; forum 34 of 212 | 7-8, not again |
 | the world is a thin covering, pulled off and hung back | forum 17 of 212 | 8, 44-51, 115.9 |
 | in within seconds, out in pieces | lab 26 of 30 | 8, 116-130 |
-| scenes go past a still seat, then one is in one of them | web 67%, LSD 16% | 24-38 |
+| scenes go past a still seat, then one is in one of them | web 67%, LSD 16% | partly 24-38 |
 
 - What it is not: patterns crawling over a room that stays, a picture that moves with the music, glow or colour as the event, a slow start, flying straight ahead, a show put on for an onlooker.
 - Sources: Addy 2015 (10.1177/0269881115570081), MacLean 2013 (10.1007/s00213-012-2912-9), Maqueda 2015 (10.1093/ijnp/pyv065); web reports: Stiefel 2014 (10.3389/fnint.2014.00020), its
@@ -185,8 +220,8 @@ Which scene belongs to which stage is a reading of the film as it stands.
 |---|---|---|
 | 0-8 | kick and percussion only; the kick stops 7.25-8 | the room; it flattens into a print, then holds still |
 | 8-24 | bass in; voice 8.24-17.7 and 20.0-21.7 | first page turns on 8, by its lower corner; caught between pages; round the spine; the view rolls upright onto the plain (21-23) |
-| 24-38 | drums out; a sung phrase from every even bar + .25 | drop into a queue of prints of the same room. The sides open unevenly and each print joins the roll |
-| 38-40 | snare build | the edges bend in and we slip into a vacant fold |
+| 24-38 | drums out; a sung phrase from every even bar + .25 | drop into a queue of prints of the same room. Every two bars it is gone through from the front to the back, and we with it (31.5, 33.5, 35.5). At 37.5 we are pulled back and not put down again |
+| 38-40 | snare build | the line ahead is taken into the roll in one go, the edges bend in and we slip into a vacant fold |
 | 40-56 | full drop | carried around with the roll, free at the top (44), over the second roll, low over the rim (49) while the plain goes over our heads, slowing between banks of folds (52) |
 | 56-60 | near silence, starts exactly on 56.0 | one stroke of lightning on 56.0 shows the first sighting; held to 57.4, then parallax takes it apart and the hills begin to shut |
 | 60-68 | pads and voice, phrases at 60.36, 62.36, 66.37 | the hills shut on us as we fall between two endless sheets to the press. The surface gathers around us and folds us into our own room (66.7-68) |
@@ -212,6 +247,7 @@ The ridge and hanging sheet builders sample the camera path (`way_`, `wayPts`) t
 Things that look odd in the code and are deliberate:
 - Near pages turn by rolling over themselves (`rollAt` in `21_pages`, `rollU` in `30_path`). A stiff page swings through the camera and reads as a cut.
 - At 44.4-45.5 we go over the second roll. The straight way leads through it, and there one looks down a spoked wheel.
+- The line and the roll are drawn from 19.6 on, while none of them is in the picture. At 22, where it was, they sprang up over a third of the view in one frame.
 - A plain that is being turned is drawn with `rowF`, the same straight pieces cut smaller. Nothing shifts when it takes over from `rowM`.
 - From 43.2 the city has its depth to itself (`scene`), so that no ridge changes places with the skyline when the plain is dropped at 51.2.
 - The valley has a second copy (`G.t` in `27_props`) for while it is turned: its long sheets are in pieces, and its far end stops where it is out of sight.
@@ -225,6 +261,7 @@ Things that look odd in the code and are deliberate:
 - `node tools/lab.mjs labs/folds.js` checks that each room print is distinct and that the bank reacts and returns to the same image on seek.
   The original figure studies use `labs/legacy_figures.js`, which stays outside the player.
 - `node tools/lab.mjs labs/turn.js` checks that the sightings are untouched by the turning and that a seek lands in the same turn, in calm mode and over a short song too.
+- `node tools/lab.mjs labs/again.js` checks that the rounds that go past us in the line are alike, that the last one is not, and seeking, in calm mode and over a short song too.
 - `node tools/continuity.mjs [from to]`: compares every 1/60 s frame with its neighbours and lists jumps. Known and wanted: the last page
   turn at 114.9 and a faint print-to-room swap at 115.9. Anything else is new.
 - `node tools/perf.mjs`: frame cost. `node tools/pathcheck.mjs from to step`: camera path. `node tools/where.mjs bar x y z [place]`: is it on screen.
