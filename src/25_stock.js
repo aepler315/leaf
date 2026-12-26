@@ -60,11 +60,11 @@ void main(){
   uv=vec2(phase-.25*mv.x*i3.w,drop);
   pocket=.32+.68*crest;
   data_=vec4(k-16.,notice,0.,abs(n.z));
-  tile=max(i3.x,i3.y)>40.*pitch?-1.:0.; // a tall sheet carries rooms one above the other
+  tile=max(i3.x,i3.y)>40.*pitch?-1.:-2.-max(0.,floor(log2(pitch)*3.2)); // -1: a tall sheet. Below that: which ridge this is
   if(abs(n.x)>.5)X=top; // no internal end faces
  }else if(k>=8.){
   X=(M*vec4(c+i1.xyz*g.x+i2.xyz*g.y+i3.xyz*g.z,1.)).xyz;
-  vec3 q=g*vec3(length(i1.xyz),length(i2.xyz),length(i3.xyz));
+  vec3 q=g*vec3(length(i1.xyz),length(i2.xyz),length(i3.xyz))+vec3(0.,0.,i3.w);
   uv=(abs(n.x)>.5?q.zy:abs(n.y)>.5?q.xz:q.xy)/i1.w;
   data_=vec4(k-8.,0.,0.,1.);
  }else{
@@ -107,7 +107,12 @@ float open(vec3 w,vec3 n){
  return k*.25;
 }
 // The order reverses at the two limits, so there is no wrap jump.
-float seat(float k){const int views[7]=int[7](${SHOTS.join(',')});return float(views[int(abs(mod(k+3.,12.)-6.)+.5)]);}
+float turnBack(float k){return abs(mod(k+3.,12.)-6.);}
+float seat(float k){const int views[7]=int[7](${SHOTS.join(',')});return float(views[int(turnBack(k)+.5)]);}
+// Printed large, the room's framed flower would be an eye: the frame hangs empty. f: a point of the picture, seen from seat k
+vec2 noEye(vec2 f,float k){vec2 e=f-vec2(.543,.687)+turnBack(k)*vec2(.0155,.0029);if(abs(e.x)<.029&&abs(e.y)<.06)f.x-=e.x+.029;return f;}
+// Ink on paper. The lamp in it gives no light: a few lit ones on dark hills are a village at night
+vec3 ink(vec3 pic){float l=dot(pic,vec3(.3,.6,.1));return mix(vec3(l),pic,.80)/max(1.,l/.46);}
 void main(){
  vec3 n=normalize(cross(dFdx(P),dFdy(P)));if(dot(n,P)>0.)n=-n;
  bool leaf=data_.x>=8.;float K=mod(data_.x,8.);
@@ -124,33 +129,53 @@ void main(){
  vec3 c=mix(ground,K==1.?OX:BK*1.3,stripe*.87);
  c=mix(c,CU*.75,.48*pin+.32*binding);
  c=mix(c,mix(CU*.81,OX,stripe),reveal*.76);
- float ao=.26+.74*pocket;
+ float ao=.26+.74*pocket,film_=data_.z;
  if(leaf&&data_.z>0.){
   // A room can run over a bent leaf or be cropped by a narrow folded one.
-  vec2 film=uv;
+  vec2 film=uv,wide=vec2(0.);float one=0.,row=0.;
   if(tile>0.){
    // Four adjacent strips span one room. Each side of a seam has its own eye.
    float col=mod(floor(tile)-100.,48.)-21.;
-   float row=floor((tile-100.)/48.);
+   row=floor((tile-100.)/48.);
    vec2 strip=vec2((mod(col+2.,4.)+uv.x)*.25,(mod(row,2.)+uv.y)*.5);
    film=mix(strip,uv,2.*fract(tile));
+   // From outside the wall is a single picture of our room. The small ones go out first, from the ends of the wall toward the place that was ours.
+   // paper.y, z: column and course of its middle; w: columns to its width
+   wide=(vec2(col+.5*mod(row,2.)+uv.x,(row+uv.y)*1.6)-vec2(paper.y,paper.z*1.6))/max(paper.w,1.);
+   wide=vec2(wide.x*cos(from.w)-wide.y*sin(from.w),(wide.x*sin(from.w)+wide.y*cos(from.w))*1.6)+vec2(.5);
+   if(paper.x>0.&&fract(tile)==0.){
+    float due=.95*(1.-clamp(length(vec2(col,1.6*(row-2.)))/22.,0.,1.))+.12*h1(vec2(col,row));
+    float gone=smoothstep(due,due+.12,paper.x);film_*=1.-gone;if(K==1.)c*=1.-.6*gone;
+    one=.85*smoothstep(due+.12,due+.24,paper.x)*smoothstep(.36,.46,wide.y)*(1.-smoothstep(.88,.98,wide.y))*smoothstep(0.,.05,wide.x)*(1.-smoothstep(.95,1.,wide.x));
+   }
   }
+  vec2 wx=dFdx(wide),wy=dFdy(wide);
   vec3 ink_=texture(prints,vec3(film,seat(data_.y))).rgb;
-  c=mix(c,ink_*1.65,data_.z*(1.-hem));
+  c=mix(c,ink_*1.65,film_*(1.-hem));
+  if(one>0.){c=mix(c,ink(textureGrad(prints,vec3(noEye(wide,row),seat(row)),wx,wy).rgb*vec3(1.22,1.35,1.56)),one*(1.-hem));film_+=2.*one;}
  }
- // The land is the room's own paper, and the room is still printed on it: a picture so many folds wide, beside it the same from the next seat.
- // It comes and goes strip by strip, the nearest first. A bank that turns toward us loses it.
- float room=0.,wide=mode.w>0.?mode.w:8.;vec2 f=vec2(uv.x,-uv.y*1.24)/wide+vec2(0.,.86),fx=dFdx(f),fy=dFdy(f);
- if(!leaf&&mode.z>0.&&(tile<0.||mode.w==0.)){
-  vec2 k=vec2(floor(f.x),tile<0.?floor(f.y):0.);f-=k;
+ // The land is the room's own paper, and the room is still printed on it: one picture over all the ridges, somewhat askew, whole from one point only, each ridge
+ // seeing its part from another seat. It comes and goes strip by strip, the nearest first. A bank that turns toward us loses it. The lower edge, where our own legs
+ // are, is left out. On the two tall sheets we fall between it is so many folds wide, and there is one below the other.
+ float room=0.;bool tall=paper.y>0.&&tile<0.&&tile>-1.5;vec3 d_=X-from.xyz;
+ vec2 f=tall?vec2(uv.x+14.,-uv.y*1.24)/max(paper.y,1.)+vec2(0.,.54):vec2((atan(d_.x,-d_.z)-paper.z)*1.0186,.22+1.02*d_.y/max(length(d_.xz),1.));
+ if(!tall)f=vec2(f.x*cos(from.w)-f.y*sin(from.w),f.x*sin(from.w)+f.y*cos(from.w))/vec2(1.6,1.)+vec2(.5,.60);
+ vec2 fx=dFdx(f),fy=dFdy(f);
+ if(!leaf&&paper.x>0.&&(tall||paper.w>0.)){
+  vec2 k=vec2(floor(f.x),tall?floor(f.y/.60):0.);f-=k*vec2(1.,.60);if(tall)f.y+=.37;
+  float s_=tall?k.x-k.y:-tile,lid=tall?.88:paper.w;
   float due=.78*clamp(log2(length(P)/45.)/5.2,0.,1.)+.20*h1(vec2(floor(uv.x*3.),7.-k.y));
-  room=.8*smoothstep(due,due+.10,mode.z)*smoothstep(.02,.10,f.y)*(1.-smoothstep(.96,.99,f.y))*(1.-.75*data_.y);
-  c=mix(c,textureGrad(prints,vec3(f.x,clamp(f.y,0.,1.),seat(k.x-k.y)),fx,fy).rgb*1.42,room);
+  room=.8*smoothstep(due,due+.10,paper.x)*smoothstep(.36,.46,f.y)*(1.-smoothstep(lid,lid+.1,f.y))*(1.-.75*data_.y)
+   *(tall?step(k.y,-.5):k.x==0.?smoothstep(0.,.05,f.x)*(1.-smoothstep(.95,1.,f.x)):0.);
+  if(room>0.){                                                // most of the land has none of it, and looking the picture up is what costs
+   f=noEye(f,s_);vec3 pic=textureGrad(prints,vec3(f.x,clamp(f.y,0.,1.),seat(s_)),fx,fy).rgb*vec3(.86,.95,1.1);
+   c=mix(c,ink(pic*(tall?.55+1.1*pic.g:1.42)),room);if(tall)room*=.4;
+  }
  }
  c=mix(c,CU*.68,hem*(tile>0.?.12:.49));
  if(data_.w<.5)c=mix(CR,CU*.65,.35+.4*hem);
  float rimK=pow(1.-clamp(dot(n,normalize(-P)),0.,1.),3.);
- vec3 L=(lit(c,n,P,ao)-rim.rgb*rim.w*rimK*ao*.80+c*(st.z+.26*data_.z+.24*room)*ao)*st.y;
+ vec3 L=(lit(c,n,P,ao)-rim.rgb*rim.w*rimK*ao*.80+c*(st.z+.26*film_+.16*room)*ao)*st.y;
  if(st.x>0.){
   vec3 al=mix(c*1.15,vec3(dot(c,vec3(.7,.35,.12)))*vec3(1.1,.95,.80),.55);
   float d=max(0.,dot(n,SL)),w=d>0.?open(X,n):0.;
@@ -165,6 +190,8 @@ const list=()=>({o:[[],[],[],[]],s:[]});
 // p: centre; X: a pitch across; U: half its height; Z: its depth; d: how far off the camera comes
 const put=(L,p,X,U,Z,kind,seed,d,print=0,lod=-1)=>{const w=len(X)/Math.max(d,1e-3);L.o[lod>=0?lod:w>.5?0:w>.11?1:w>.034?2:3].push([...p,kind,...X,0,...U,seed,...Z,print])};
 const sheet=(L,p,X,Y,Z,kind,sw,seed=0)=>L.s.push([...p,kind+8,...X,sw,...Y,seed,...Z,0]);
+// The same along z from a to b, in pieces: a place that is turned bends between corners only. cut(z): how long the piece that starts at z may be. The stripes run on
+const run=(L,[x,y],a,b,w,h,kind,sw,cut)=>{for(let z=a;z>b;){const e=z-cut(z)<b+4?b:z-cut(z),m=(z+e)/2;sheet(L,[x,y,m],[w,0,0],[0,h,0],[0,0,(z-e)/2],kind,sw);L.s[L.s.length-1][15]=m-(a+b)/2;z=e}};
 // A pleated sheet follows one whole contour. Consecutive spans share both endpoints,
 // their depth axes, phase and height. A null sample cuts a real gap for the camera.
 // Instance layout: two upper endpoints, two horizontal normals, two lengths and pitch.
@@ -207,4 +234,4 @@ function reach(g,le,to,tn,n,f){const S=2560,DP=prog('stock depth',VS,`in vec3 P;
  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,g.l,0);gl.drawBuffers([gl.NONE]);gl.viewport(0,0,S,S);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.CULL_FACE);
  g.le=le;mPV(frame.PV,qLook(nrm(sub(to,le)),[0,1,0]),tn,1,n,f);g.lm=frame.PV.slice();frame.push();DP.use().v3('eye',le).m4('M',I4).v3('off',[0,0,0]).v4('mv',0,0,0,0);for(const x of g.m)x.draw();if(g.s)g.s.draw();
  gl.bindFramebuffer(gl.FRAMEBUFFER,prev);gl.viewport(...vp);gl.deleteFramebuffer(fb);gl.deleteProgram(DP.p)}
-return{RAT,one,live,init,list,put,sheet,rank,pack,gpu,use,draw,reach,count:D=>D.o.map(x=>x.length/16).concat(D.s.length/16)}})();
+return{RAT,one,live,init,list,put,sheet,run,rank,pack,gpu,use,draw,reach,count:D=>D.o.map(x=>x.length/16).concat(D.s.length/16)}})();

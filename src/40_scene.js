@@ -17,7 +17,7 @@ const PRNT=curve([[0,0],[3.8,0],[7,.30],[8.5,.6],[12,1],[113,1],[115.8,.7],[118.
 const SELF=curve([[11.3,-3.2,-.1,0],[12.3,-1.02,.45,-.16],[14,-.98,.45,-.15],[16.6,-1.22,.45,-.10],[24,-1.30,.45,-.08],[29.6,-1.35,.45,-.10],[31,-3.2,.3,0],[44.0,-3.2,.3,0],[45.2,-1.15,.45,-.1],[47.5,-1.02,.45,-.12],[50.2,-1.25,.45,-.08],[52.2,-3.2,.3,0],[60.6,-3.2,.3,0],[61.8,-1.0,.45,-.16],[63.2,-.95,.45,-.18],[64.4,-1.8,.45,0],[65,-3.2,.3,0],[77.4,-3.2,.3,0],[79,-.94,.45,-.13],[84,-.90,.45,-.13],[85.6,-1.0,.45,-.12],[88.4,-3.2,.3,0],[107.6,-3.2,.3,0],[108.7,-1.25,.45,-.1],[112.6,-1.02,.45,-.14],[114,-1.25,.4,-.06],[114.9,-3.2,.3,0]]);
 // ----- shared frame state
 const CAM=new Float64Array(8),CB=new Float64Array(8),CC_=new Float64Array(8),R3=new Float32Array(9);let E=[0,0,0],EL=[0,0,0],MIR=false,B_=0,AX=null;
-const M1=m4(),M2=m4(),M4=m4(),M6=m4();
+const M1=m4(),M2=m4(),M4=m4(),M5=m4(),M6=m4();
 const rel=p=>MIR?[-p[0]-E[0],p[1]-E[1],p[2]-E[2]]:[p[0]-E[0],p[1]-E[1],p[2]-E[2]];
 const dirw=d=>MIR?[-d[0],d[1],d[2]]:d;
 // ----- which place we are drawing in. Every world is drawn in its own coordinates: E and AX become the camera's position and axes there
@@ -28,11 +28,12 @@ const enter=(F,flip)=>{if(!F){E=EW;AX=AXW}else{const m=flip?mirW:v=>v;E=inP(F,m(
 // Start inside the centre print, then pass through successive viewpoints.
 const LAY=Array.from({length:48},(_,k)=>k%12===9?9:SHOTS[Math.abs((k+3)%12-6)]);
 const finalTurn=b=>b<112?18:Math.max(0,click(MAP?Math.min(18,(Math.round(Q4(115.02))+.08-Q4(b))*Math.min(1,gear(112,115,1))):(115.02-b)*4,.92));
-function homeBook(b,from){const ex=MIR?mix(.30,.25,ss(113,114.6,b)):homeExp(b),T=MIR?finalTurn:homeTurn,t=T(b),t0=T(b-.03),C=homeC(),Y=dirw(HA);let shd=0;rollM.n=0;
+function homeBook(b,from){const ex=MIR?mix(.30,.25,ss(113,114.6,b)):homeExp(b),T=MIR?finalTurn:homeTurn,t=T(b),t0=T(b-.03),C=homeC(),Y=dirw(HA);let shd=0,sl=0;rollM.n=0;
  for(let k=from;k<HN_;k++){const ru=MIR?(b>113&&t>k&&t<k+1?t-k:-1):rollU(k,b);if(ru>=0){const Ar=homeA(-.5,ex),e=HD(0,Math.sin(Ar),Math.cos(Ar)),s0=mix(1,-ROLLW-.02,ru),F=mix(Math.PI*1.04,-2*Ar,ss(.45,1,ru));shd=-Math.max(.001,s0+ROLLW*.5);if(MAP&&s0+ROLLW*.5<0)shd=-8-(s0+ROLLW*.5)*3; // on a slow song the shadow is seen leaving
-   PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,F,MIR&&!k?12:LAY[k],LAY[(k*7+3)%48],MIR?mix(.75,.88,ss(114.6,115.7,b)):mix(.88,.42,ss(7.2,13,b)),1,10+s0,MIR||k?0:LEAF.corner(ru),1,0,rollM);continue}
+   sl=MIR||k?0:LEAF.corner(ru);
+   PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,F,MIR&&!k?12:LAY[k],LAY[(k*7+3)%48],MIR?mix(.75,.88,ss(114.6,115.7,b)):mix(.88,.42,ss(7.2,13,b)),1,10+s0,sl,1,0,rollM);continue}
   const A=homeA(t-k-.5,ex),A1=homeA(t0-k-.5,ex);let v=A-A1;if(Math.abs(v)>2)v=0;v/=tOf(b)-tOf(b-.03);const bend=cl(-v*.17,-1.25,1.25)+(k?Math.sin(k*2.4)*.07*ss(8,12,b)*(MAP?ss(0,1,Math.abs(k-t)):1):0),e=HD(0,Math.sin(A),Math.cos(A));
-  const g=MIR?mix(mix(.75,.88,ss(114.6,115.7,b)),.35,ss(1,8,Math.abs(k-t))):mix(.88,.42,ss(7.2,13,b));PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,bend,MIR&&!k?12:LAY[k],k%5==0?-1:LAY[(k*7+3)%48],g,1,bend*.35,H(k)*.6*ss(8,10,b),1,shd);shd=0}}
+  const g=MIR?mix(mix(.75,.88,ss(114.6,115.7,b)),.35,ss(1,8,Math.abs(k-t))):mix(.88,.42,ss(7.2,13,b));PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,bend,MIR&&!k?12:LAY[k],k%5==0?-1:LAY[(k*7+3)%48],g,1,bend*.35,sl?-sl:H(k)*.6*ss(8,10,b),1,shd);shd=sl=0}}
 // meshing books round the viewer
 function nearBooks(b,R){const c=sub(EL,irisC(-1)),alt=c[2],r=Math.hypot(c[0],c[1]),ph=Math.atan2(c[1],c[0]);book0.n=book1.n=0;if(alt>R||alt<-20||r>RL+R||r<RP-R)return;const hx=HA[0]*R0,hy=HA[1]*R0,j0=Math.round(Math.log(r/R0)/Math.log(QJ)),nj=Math.ceil(R/3)+1;let gc=(ph-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);
  for(let g=-2;g<=2;g++)for(let i=0;i<ROWS;i++){const g0=Math.round(gc)+g,gm=((g0%GROUPS)+GROUPS)%GROUPS,p=rowPhi(g0,i);let dp=p-ph;dp-=TAU*Math.floor(dp/TAU+.5);if(Math.abs(dp*r)>R)continue;
@@ -42,9 +43,9 @@ function nearBooks(b,R){const c=sub(EL,irisC(-1)),alt=c[2],r=Math.hypot(c[0],c[1
 const plainM=(o,side)=>mBasis(o,[side<0?1:-1,0,0],[0,1,0],[0,0,1],sub(irisC(side),E));      // the coordinates of either plain; the second is the mirror image
 // the drawing of the rollers under them, at height z; k: how light
 const ground=(M,z,k)=>{discP.use().m4('M',M).v2('rr',615,2010).f('z',z).f('show',k);discM.draw()};
-// what goes over with the plain when it is turned, near: how close to us whole books stand instead
-const leafOf=(M,T,up,near=[0,.001])=>{const R=up?rowF:rowM;rowP.use().m4('M',M).v4('turn',T,0,0,0).v2('near',...near);R.draw(R.count);aisP.use().m4('M',M);aisM.draw(aisM.count);boxP.use().m4('M',M);boxM.draw(boxM.max);shaftP.use().m4('M',M);shaftM.draw()};
-function plainFar(side,b){const M=plainM(M1,side),up=LEAF.plain(b,side>0);if(up)frame.push();leafOf(M,steps(b),up);ground(M,-3,1);
+// what goes over with the plain when it is turned, near: how close to us whole books stand instead; low: how high the piles round the rim still are
+const leafOf=(M,T,up,low,near=[0,.001])=>{const R=up?rowF:rowM;rowP.use().m4('M',M).v4('turn',T,0,0,0).v2('near',...near);R.draw(R.count);aisP.use().m4('M',M);aisM.draw(aisM.count);M5.set(M);for(let c=8;c<11;c++)M5[c]*=low;boxP.use().m4('M',M5);boxM.draw(boxM.max);shaftP.use().m4('M',M);shaftM.draw()};
+function plainFar(side,b){const M=plainM(M1,side),up=LEAF.plain(b,side>0);if(up)frame.push();leafOf(M,steps(b),up,LEAF.rim(b,side>0));ground(M,-3,1);
  if(up){flatAgain();frame.push();ground(M,-40,.3)}} // the next leaf lies under it
 let NEARR=100;                                              // how far whole books are drawn before they become rollers
 function inner(b){ // standing in it
@@ -53,7 +54,7 @@ function inner(b){ // standing in it
  bookP.use().m4('M',M2).v4('turn',T,b>40&&b<44?.55:.35,.16,0).tex('prints',prints).f('gut',1);if(book0.n)book0.draw();if(book1.n)book1.draw();
  pageP.use().tex('prints',prints).f('mir',MIR?-1:1).f('gut',ss(7.25,8.4,b)*(1-ss(114.6,115.8,b)));pageM.draw();rollM.draw();
  axM.n=0;const ar=Math.hypot(c[0],c[1]);if(alt<60&&alt>-20&&ar<RL-70&&ar>RP+70){const r=ar;let gc=(Math.atan2(c[1],c[0])-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);gc=Math.round(gc);for(let g=-1;g<=1;g++)for(let i=0;i<ROWS;i++){const D=axM.data,o=axM.n++*4;D[o]=rowPhi(gc+g,i);D[o+1]=r;D[o+2]=70;D[o+3]=i}axP.use().m4('M',M);axM.draw()}
- const up=LEAF.plain(b,MIR),z=mix(-24,-3,ss(120,400,alt)),k_=mix(.05,1,ss(60,900,alt));if(up)frame.push();leafOf(M,T,up,alt<R?[R*(alt>40?.55:.86),R]:[0,.001]);
+ const up=LEAF.plain(b,MIR),z=mix(-24,-3,ss(120,400,alt)),k_=mix(.05,1,ss(60,900,alt));if(up)frame.push();leafOf(M,T,up,LEAF.rim(b,MIR),alt<R?[R*(alt>40?.55:.86),R]:[0,.001]);
  // the second plain takes its ground along and leaves a darker one; from under the first only the rollers go
  if(up){if(MIR)ground(M,z,k_);flatAgain();frame.push()}up&&MIR?ground(M,z-37,k_*.3):ground(M,z,k_);
  // under every spindle another, turning against it, and another under that
@@ -75,14 +76,17 @@ const ribbons=b=>{mBasis(M4,BX,[0,1,0],BZ,mul(E,-1));ribP.use().tex('prints',pri
 const PLAY=[6,7,8,9,0],ROLR=[7,8,9.4,12],plate=s=>{let i=0;for(const p of PRESS)if(s>p)i++;return i};
 const roll_=(p,r,hl,ro,pr)=>{const D=rolM.data,o=rolM.n++*12;D[o]=p[0]-E[0];D[o+1]=p[1]-E[1];D[o+2]=p[2]-E[2];D[o+3]=r;D[o+4]=BZ[0];D[o+5]=BZ[1];D[o+6]=BZ[2];D[o+7]=hl;D[o+8]=ro;D[o+9]=pr;D[o+10]=0;D[o+11]=0},UP=[0,1,0];
 const FLAP=(b,sd)=>{const c=sd>0?2.08:2.2;return b<68?c*(sd>0?sss(66.7,67.32,b):sss(67.05,67.78,b)):mix(c,-1.55,sss(68.3,69.05,b))}; // angle of a flap, hinged beside us
-function press(b){const s0=BELTS(b);pageM.n=0;folds.begin();rolM.n=0;
+function press(b){const s0=BELTS(b),look=Math.abs(LEAF.haul(b)),far=look>2.4?20:78;pageM.n=0;folds.begin();rolM.n=0;
  mBasis(M4,BX,UP,BZ,mul(E,-1));gndP.use().m4('M',M4).v3('show',[1-ss(77.8,78.5,b),1,mix(2.1,1,ss(63.6,65,b))]);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gndM.draw();gl.disable(gl.BLEND);
- for(let l=-4;l<=4;l++)for(let i=-14;i<78;i++){const s=s0+.35+i*2.35+(l?H(l*3)*.4:0);if(l==0&&i==0||s<-30||s>1400)continue;PG(sub(add(beltW(s),BZ,l*3.75-1.6),E),BZ,3.2,beltT(s),2.0,Math.sin(s*3.1+l)*.05,PLAY[(i*3+l*5+70)%5],-1,.16,1,0,0)}
+ for(let l=-4;l<=4;l++)for(let i=-14;i<far;i++){const s=s0+.35+i*2.35+(l?H(l*3)*.4:0);if(l==0&&i==0||s<-30||s>1400)continue;PG(sub(add(beltW(s),BZ,l*3.75-1.6),E),BZ,3.2,beltT(s),2.0,Math.sin(s*3.1+l)*.05,PLAY[(i*3+l*5+70)%5],-1,.16,1,0,0)}
  // the bed under the prints, so nothing shows between them
- if(b>67.7)for(let i=-14;i<78;i++){const s=s0+.35+i*2.35;if(s<-30||s>1400)continue;PG(sub(add(add(beltW(s),BZ,-17.4),UP,-.11),E),BZ,34.8,beltT(s),2.6,0,11,11,0,.3,0,0,0)}
- if(b>67.9&&b<77.3)RIDE.wall(b);
+ if(b>67.7)for(let i=-14;i<far;i++){const s=s0+.35+i*2.35;if(s<-30||s>1400)continue;PG(sub(add(add(beltW(s),BZ,-17.4),UP,-.11),E),BZ,34.8,beltT(s),2.6,0,11,11,0,.3,0,0,0)}
+ // looking back, the road reaches all the way to the wall we were taken out of. What is beside the picture is left out, and by 78 all of it is
+ if(look>1.2&&b<78)for(let i=-Math.ceil((s0+30)/2.35);i<-14;i++){const s=s0+.35+i*2.35;if(s<-30)continue;const w=sub(beltW(s),E),T=beltT(s),z=20-dot(w,AX.b);if(z<0||Math.abs(dot(w,AX.r))-20>z*TN*ASP)continue;PG(add(add(w,BZ,-17.4),UP,-.11),BZ,34.8,T,2.6,0,11,11,0,.3,0,0,0);
+  for(let l=-4;l<=4;l++)PG(add(add(w,BZ,l*3.75-1.6),T,l?H(l*3)*.4:0),BZ,3.2,T,2.0,Math.sin(s*3.1+l)*.05,PLAY[((i*3+l*5)%5+5)%5],-1,.16,1,0,0)}
+ if(b>67.9&&b<78){LEAF.whole(b);frame.push();RIDE.wall(b);frame.paper[0]=0;frame.push()}
  // pages that fell here before us
- if(b<78)for(let i=0;i<170;i++){const a=H(i*1.7)*TAU,r=4.5+Math.pow(H(i*2.9),1.6)*(i<90?34:230),x=Math.cos(a)*r,z=Math.sin(a)*r;if(b>67&&x>-2&&Math.abs(z)<17.5&&x<560)continue;const y=.10+.5*H(i*4.1),t=H(i*5.3)*TAU,X=nrm([Math.cos(t),(H(i*7.7)-.5)*.5,Math.sin(t)]),Y=nrm(cross([.12*(H(i*3.3)-.5),1,.1],X)),k=r>40?2.2:1,m=add(add(mul(BX,x),BZ,z),UP,y+(Math.sin(x*.021)*Math.cos(z*.017+1)*2.2+Math.sin(x*.07+z*.05)*.5)*ss(14,90,r));PG(sub(m,E),X,3.2*k,Y,2*k,(H(i*6.1)-.5)*1.3,LAY[i%48],i%4?-1:6,.10,.9,(H(i*8.3)-.3)*.6,0)}
+ if(b<78)for(let i=0;i<170;i++){const a=H(i*1.7)*TAU,r=4.5+Math.pow(H(i*2.9),1.6)*(i<90?34:230),x=Math.cos(a)*r,z=Math.sin(a)*r;if(b>67&&x>-2&&Math.abs(z)<17.5&&x<560)continue;const y=.10+.5*H(i*4.1),t=H(i*5.3)*TAU,X=nrm([Math.cos(t),(H(i*7.7)-.5)*.5,Math.sin(t)]),Y=nrm(cross([.12*(H(i*3.3)-.5),1,.1],X)),k=r>40?2.2:1,m=add(add(mul(BX,x),BZ,z),UP,y+(Math.sin(x*.021)*Math.cos(z*.017+1)*2.2+Math.sin(x*.07+z*.05)*.5)*ss(14,90,r)*mix(1,ss(22,60,Math.abs(z)),ss(-20,30,x)));PG(sub(m,E),X,3.2*k,Y,2*k,(H(i*6.1)-.5)*1.3,LAY[i%48],i%4?-1:6,.10,.9,(H(i*8.3)-.3)*.6,0)}
  // The bed wrinkles inward before either flap has moved. The far edge follows last.
  if(b<68.08)for(let i=0;i<7;i++){
   const a=(i+.5)/7*TAU+.1,out=[Math.cos(a),0,Math.sin(a)],j=Math.abs(i-2);
@@ -115,32 +119,33 @@ const OFF_PLAIN=51.2,                                          // the plain is b
  PASSED=108.9;                                                 // over the last folds
 function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);EW=[CAM[0],CAM[1],CAM[2]];EL=MIR?mirW(EW):EW;const q=[CAM[3],CAM[4],CAM[5],CAM[6]],LV=LEVEL(t),K=KEYS(b)*LV;TN=CAM[7];ASP=W/Hh;AXW=qAxes(q);enter(null);
  const shade=b>32&&b<37?PASSING(b):1,am=mix(.35,1,ss(0,.6,K)),rm=RIMS(b),lampOn=b<49||MIR,lpK=b>7&&b<49||b>111?.75*LV*ss(7,11,b)*(1-ss(114.8,115.7,b)):0,cw=Q4(b)*gear(48,60,1),hw=Q4(b)*gear(86,96,1);
- const lens=(n,f,clear=true)=>{ZN=n;ZF=f;frame.res.set([W,Hh,ASP,t]);frame.mode.set([1,Hh/(2*TN),LEAF.rooms(b),0]);if(clear)gl.clear(gl.DEPTH_BUFFER_BIT)};
+ const lens=(n,f,clear=true)=>{ZN=n;ZF=f;frame.res.set([W,Hh,ASP,t]);frame.mode.set([1,Hh/(2*TN),0,0]);frame.paper[0]=0;if(clear)gl.clear(gl.DEPTH_BUFFER_BIT)};
  // what opens and shuts to let us through is neither turned nor printed on
- const bare=()=>{flatAgain();frame.mode[2]=0;frame.push()};
+ const bare=()=>{flatAgain();frame.paper[0]=0;frame.push()};
  // the film's common light, in the place we are in
  const common=fd=>{frame.fog.set([.030,.006,.010,fd]);frame.key.set([-.5571,.5064,.6583,K*shade]);frame.keyC.set([1,.80,.60,.16]);frame.amb.set([.12*am,.042*am,.052*am,1]);frame.rim.set([.5*rm,.05*rm,.07*rm,GLNT(b)]);frame.lampC.set([1,.62,.28,7]);const p=lampOn?rel(add(homeC(),nrm(add(HN,HA,.2)),6)):[0,0,0];frame.lamp.set([p[0],p[1],p[2],lampOn?lpK:0])};
  const at=(F,n,f,fd,clear=true)=>{lens(n,f,clear);enter(F);common(fd);frame.push()};
- const cityAt=(n,f,clear=true)=>{lens(n,f,clear);enter(CITYF);const k=strike(t);CITY.light(LV,k);frame.fog[3]*=mix(.42,1,ss(57.6,61,b))*mix(1,1.25,ss(50.3,52,b)*(1-ss(57.6,60,b)));LEAF.hills(b);frame.push();STORM.draw(CITY.SKY,skyLit(t,b,56,58,59.6),AX,TN,ASP);CITY.city(E,cw,k,attention(b,56))};
- const skylineAt=flip=>{flip?lens(40,2e4):lens(20,9000);enter(PLAINF,flip);CITY.light(LV);frame.key[3]*=shade;frame.fog[3]=flip?1.6e-4:mix(.00095,3.2e-4,ss(46.5,49,b)*(1-ss(50.2,51.1,b)));frame.push();CITY.skyline(E,cw)};
+ const cityAt=(n,f,clear=true)=>{lens(n,f,clear);enter(CITYF);const k=strike(t);CITY.light(LV,k);frame.fog[3]*=mix(.42,1,ss(57.6,61,b))*mix(1,1.25,ss(50.3,52,b)*(1-ss(57.6,60,b)));LEAF.hills(b);LEAF.print(b,b<56?0:1);frame.push();STORM.draw(CITY.SKY,skyLit(t,b,56,58,59.6),AX,TN,ASP);CITY.city(E,cw,k,attention(b,56))};
+ // coming down between the hills we lose sight of the skyline behind them before it is dropped at 52.4
+ const skylineAt=flip=>{flip?lens(40,2e4):lens(20,9000);enter(PLAINF,flip);if(!flip&&b>51.2)E=add(E,[0,1,0],600*sss(51.2,52.35,b));CITY.light(LV);frame.key[3]*=shade;frame.fog[3]=flip?1.6e-4:mix(.00095,3.2e-4,ss(46.5,49,b)*(1-ss(50.2,51.1,b)));frame.push();CITY.skyline(E,cw)};
  // what stands on the second plain, in the same depth as the plain
  const yardAt=()=>{enter(PLAINF,true);CITY.light(LV);frame.fog[3]=Math.min(4e-4,FOGN(b)*1.2);LEAF.yard(b);frame.push();CITY.yard(E,cw)};
- const hallAt=(F,z=0)=>{enter(F);HALL.light(LV,1,HFOG(b),z);LEAF.valley(b);frame.mode[3]=20;frame.push()};
+ const hallAt=(F,z=0)=>{enter(F);HALL.light(LV,1,HFOG(b),z);LEAF.valley(b);LEAF.print(b,4);frame.push()};
  const roomP=()=>{enter(null);roomLight(b<60?0:.8*ss(116,117,b)*(1-ss(117.6,120.5,b)));lens(.035,60);enter(null);frame.push();roomDraw(b,t)};
  const roomy=b<7.25||b>=115.9;if(roomy&&(b<5.6||b>118.3)){roomP();return}
  lens(1,10);enter(b<42?null:LATE?ARCHF:PRESSF);common(1e-6);frame.push();skyDraw(b);
- // from 46.4 the city has its depth to itself, as it does once the plain is gone, so that no ridge changes places with the skyline at 51.2. So early the two hardly meet
- if(b<OFF_PLAIN){if(b<52)skylineAt(false);if(b>20)cityAt(20,12000,b>46.4);at(null,.035,9000,FOGN(b));inner(b)}
+ // from 43.2 the city has its depth to itself, as it does once the plain is gone, so that no ridge changes places with the skyline. At 43.2 the roll hides them both
+ if(b<OFF_PLAIN){if(b<52)skylineAt(false);if(b>20)cityAt(20,12000,b>43.2);at(null,.035,9000,FOGN(b));inner(b)}
  else if(b<FOLDED){if(b<52.4)skylineAt(false);if(b<60)cityAt(1.5,6000);
   // near the floor the press needs the finest depth, so the city is laid down first
   else{const low=b>65.15;cityAt(low?3:NEARN(b),6000);at(PRESSF,low?.045:NEARN(b),6000,FOGN(b),low);press(b)}}
  else if(b<GATED&&!LATE){if(b<77.3){at(PRESSF,60,9000,FOGH(b));curtains(b);at(PRESSF,.045,7000,FOGN(b));press(b)}
   else{if(b>83){lens(300,1.4e5);hallAt(HALL1);HALL.hall(E,hw)}
-   at(PRESSF,NEARN(b),2e5,FOGN(b));if(b<78.6)press(b);ribbons(b);enter(BELTF);HALL.light(LV,1,RIB.fog(b)*1.3);frame.fog.set([.013,.006,.008]);bare();HALL.gate(E,b)}}
+   at(PRESSF,NEARN(b),2e5,FOGN(b));if(b<79.2)press(b);ribbons(b);enter(BELTF);HALL.light(LV,1,RIB.fog(b)*1.3);frame.fog.set([.013,.006,.008]);bare();HALL.gate(E,b)}}
  else if(b<SHUT){const F=LATE?HALL2:HALL1;lens(.5*F.s,1800*F.s);const z=strike(t);hallAt(F,z);STORM.draw(HALL.SKY,skyLit(t,b,94,95.7,97.2),AX,TN,ASP);HALL.hall(E,hw,z,Math.max(mix(1,.25,ss(91.2,93.6,b)),.95*struck(t,94)*ss(93,94,b)),attention(b,94));if(b>96){bare();HALL.door(E,sss(97.6,98.12,b))}}
- else if(b<PASSED){if(b>103){if(b>107.05)skylineAt(true);at(null,40,2e4,FOGN(b),b<=107.05);plainFar(1,b);yardAt()}
+ else if(b<PASSED){if(b>102.8){if(b>107.05)skylineAt(true);at(null,40,2e4,FOGN(b),b<=107.05);plainFar(1,b);yardAt()}
   const z=strike(t),first=b<103.4;lens(1,2600);
-  const half=(k,F)=>{enter(F);HALL.light(LV,1,.0012,z);LEAF.arch(k,b);frame.push();ARCH.draw(k,E,hw,z,archDim(b,t),b>105,attention(b,k?106:100))};
+  const half=(k,F)=>{enter(F);HALL.light(LV,1,.0012,z);LEAF.arch(k,b);LEAF.print(b,2+k);frame.push();ARCH.draw(k,E,hw,z,archDim(b,t),b>105,attention(b,k?106:100))};
   enter(first?ARCHF:ARCH2);HALL.light(LV,1,.0012,z);frame.push();STORM.draw(ARCH.SKY[first?0:1],first?skyLit(t,b,100,101.4,102.6):skyLit(t,b,106,106.95,107.5),AX,TN,ASP);
   half(0,ARCHF);if(b>101.4)half(1,ARCH2);
   if(b<107.05){enter(HALL2);HALL.light(LV,mix(1,.32,ss(98.3,100.2,b)),mix(.0027,.0006,ss(98.2,99.5,b)));bare();HALL.door(E,1)}}

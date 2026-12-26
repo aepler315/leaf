@@ -10,12 +10,16 @@ layout(std140) uniform Frame{
  vec4 rim;     // rim colour, strength
  vec4 lamp;    // position of the warm point light (camera-relative), strength
  vec4 lampC;   // its colour, falloff distance
- vec4 mode;    // x: scale multiplier for fog distance; y: pixels per unit at distance 1; z: how much of the room is printed on the land; w: folds to a picture, on tall sheets only (0: eight, on all)
+ vec4 mode;    // x: scale multiplier for fog distance; y: pixels per unit at distance 1; z,w free
  // the whole place as one sheet that is being turned (29_turn). It lies flat while foldP.w and foldE.y are both 0
  vec4 foldP;   // a point on the crease, from the eye; how far the sheet has turned
  vec4 foldL;   // which way it runs out from there; radius of the roll
  vec4 foldN;   // up out of the sheet; how much the part beyond the roll bows, per unit
  vec4 foldE;   // how far from that point the crease is; angle of the other side (0: it stays); how much further it has got per unit along the crease; the most it turns
+ // the room, printed on the land. x: how much of it is there; y: folds to a picture on the tall sheets, 0: they are part of the one picture; z: which way its
+ // middle lies; w: where it ends above, 0: only the tall sheets have it
+ vec4 paper;
+ vec4 from;    // the one point from which it is a whole room; how far it is askew
 };
 `;
 const VLIB=`#version 300 es

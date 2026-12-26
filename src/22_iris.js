@@ -90,7 +90,7 @@ function irisInit(low){
  // aisles between the runs of books
  aisP=prog('aisle',`layout(location=0) in vec2 g;layout(location=1) in vec4 i0;uniform mat4 M;out vec3 P;out vec3 q;void main(){float r=620.*pow(3.2258,g.y),w=(g.x-.5)*4.6*r/1250.;vec3 a=vec3(cos(i0.x),sin(i0.x),0.),b=vec3(-a.y,a.x,0.);q=vec3((g.x-.5)*4.6,r,i0.y);P=(M*vec4(a*r+b*w+vec3(0.,0.,-1.2),1.)).xyz;turnP(P);gl_Position=PV*vec4(P,1.);}`,
  `in vec3 P;in vec3 q;out vec4 o;${IRIS_GLSL}void main(){float y=q.y/1.15,w=fwidth(y),wl=fwidth(q.x);float ln=band(y,.0,.10,w);float h=mix(h1(vec2(floor(y),q.z*50.)),.5,smoothstep(.18,.5,w));float e=1.-smoothstep(2.12-.5*wl,2.12+.5*wl,abs(q.x));vec3 c=mix(mix(CR,OX,h*.8),BK,ln);c=mix(CU*.45,c,e);c=mix(c,CR*.42,smoothstep(.22,.8,wl));vec3 n=normalize(cross(dFdx(P),dFdy(P)));if(dot(n,P)>0.)n=-n;o=vec4(fogged(lit(c,n,P,.8),P),1.);}`);
- const A=grid(1,14),ai=new Float32Array(GROUPS*4);for(let g=0;g<GROUPS;g++)ai.set([PHI0+g*GP+AISLE/R0,H(g+.3),0,0],g*4);aisM=mesh({attrs:[{data:A.uv,size:2}],idx:A.idx,inst:{vecs:1,max:GROUPS,data:ai}});aisM.count=GROUPS;
+ const A=grid(1,60),ai=new Float32Array(GROUPS*4);for(let g=0;g<GROUPS;g++)ai.set([PHI0+g*GP+AISLE/R0,H(g+.3),0,0],g*4);aisM=mesh({attrs:[{data:A.uv,size:2}],idx:A.idx,inst:{vecs:1,max:GROUPS,data:ai}});aisM.count=GROUPS;
  // stacks of paper round the rim: each is a pile of slabs, the upper ones slipped and turned. g.z counts slab faces 0..NS
  // i0 centre, seed | i1 half-size along x,y,z in its own frame, tone | i2 x axis | i3 y axis
  const NS=low?4:7,ZL=low?[0,.42,.80,.95,1]:[0,.30,.56,.78,.90,.955,.982,1];

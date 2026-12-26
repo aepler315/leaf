@@ -68,8 +68,8 @@ const REG=[
    const s=BELTS(b),T=beltT(s),q=beltW(s),h=BELTH(b);const p=add(q,[0,1,0],h+RIDE.jolt(b));const lie=1-ss(67.8,69.2,b);
    const far=ss(76.6,79,b);let f=nrm(add(T,[0,1,0],mix(mix(-.02,-.13,ss(75.5,76.3,b)),.02,far)));
    // a brick: we look along the course at the ones beside us
-   const[gy,lk]=RIDE.glance(b);f=rotv(f,[0,1,0],-gy);f=nrm(add(mul(f,Math.cos(lk)),[0,1,0],Math.sin(lk)));f=nrm(mixv(f,nrm([0,.86,-.5]),lie));
-   const tw=ss(80.6,82.6,b);f=nrm(mixv(f,toDir(p,inP(PRESSF,outP(HALL1,GATEI))),tw));return from(PRESSF,{p,f,u:nrm(mixv(nrm(add([0,1,0],T,-.9*Math.sin(lk))),nrm([0,.5,.86]),lie)),tn:mix(.80,.70,far)})}],
+   const[gy,lk]=RIDE.glance(b);f=rotv(f,[0,1,0],-gy-LEAF.haul(b));f=nrm(add(mul(f,Math.cos(lk)),[0,1,0],Math.sin(lk)));f=nrm(mixv(f,nrm([0,.86,-.5]),lie));
+   const tw=WITH.hold?ss(81.5,83.5,b):ss(80.6,82.6,b);f=nrm(mixv(f,toDir(p,inP(PRESSF,outP(HALL1,GATEI))),tw));return from(PRESSF,{p,f,u:nrm(mixv(nrm(add([0,1,0],T,-.9*Math.sin(lk))),nrm([0,.5,.86]),lie)),tn:mix(.80,.70,far)})}],
  [85.4,b=>{ // between the towers, and up among the props to the place where nothing stands
    const p=HALLIN(b),f=nrm(mixv(toDir(p,GATEI),toDir(p,[0,0,-170]),sss(84.6,86,b)));return from(HALL1,{p,f,u:[0,1,0],tn:mix(.70,.62,ss(86,88.5,b))},b)}],
  [95.4,b=>{ // the retreat that shows what it was; the arches twice; over the roofs and through the wheel
@@ -90,7 +90,7 @@ const lcurveSeat=lcurve([[112.8,14],[113.4,6.5],[114,2.2],[114.6,.55],[115.3,.06
 const HOMEHEAD=curve([[115,0,0,0,0,0],[117.6,0,0,0,0,0],[118.6,.10,.0,0,-.06,0],[119.8,-.02,0,0,.14,0],[121.4,0,0,0,.10,.05],[123.0,.02,0,-.08,-.06,.02],[124.3,.06,.02,-.62,-.02,.10],[125.2,.06,.02,-.66,-.02,.10],[126.4,.02,0,-.10,.10,-.02],[127.2,.05,0,-.22,.20,-.07],[128.2,.05,0,-.24,.20,-.07],[131,0,0,-.10,.05,0]],true);
 const rawPose=b=>{let i=REG.length-1;while(i>0&&b<REG[i][0]-WID[i]/2)i--;let P=REG[i][1](b);
  if(i>0&&b<REG[i][0]+WID[i]/2){const w=sss(REG[i][0]-WID[i]/2,REG[i][0]+WID[i]/2,b),Q=REG[i-1][1](b);P={p:mixv(Q.p,P.p,w),q:qMix(qLook(Q.f,Q.u),qLook(P.f,P.u),w),tn:mix(Q.tn,P.tn,w)}}
- return{p:P.p,q:LEAF.lean(P.q||qLook(P.f,P.u),b),tn:P.tn}};
+ return{p:P.p,q:P.q||qLook(P.f,P.u),tn:P.tn}};
 // ----- sample, smooth, play back
 const HZ=120,TB0=-.5,NSH=(PH+SHIFT*BAR-TB0)*HZ;let TBL=null,NS=0;   // NSH: the sample at which the coordinates pass from one place of the hall to the other
 const SMOOTH=curve([[-1,.16],[7.2,.16],[8,.10],[11,.12],[13,.10],[24,.30],[38,.22],[40,.13],[44,.20],[50,.26],[58,.42],[63,.16],[65,.14],[68,.16],[77,.26],[84,.34],[89,.26],[92,.30],[96,.34],[100,.40],[108,.34],[112,.18],[115,.10],[116,.14],[131,.16]]);
@@ -100,7 +100,8 @@ function buildPath(){NS=Math.ceil((246+1.5)*HZ);const R=new Float64Array(NS*8),O
  for(let i=0;i<NS;i++){const s=rawPose((TB0+i/HZ-PH)/BAR);let q=s.q;if(last&&i-1<NSH&&i>=NSH)last=shiftQ(last,true);if(last&&q[0]*last[0]+q[1]*last[1]+q[2]*last[2]+q[3]*last[3]<0)q=q.map(x=>-x);last=q;R.set([s.p[0],s.p[1],s.p[2],q[0],q[1],q[2],q[3],s.tn],i*8)}
  for(let i=0;i<NS;i++){const bi=(TB0+i/HZ-PH)/BAR,sg=SMOOTH(bi)*HZ,sq=sg*Math.max(1,speedAt(bi)),K=Math.ceil(sq*2.6);let W=0,Wq=0;const a=[0,0,0,0,0,0,0,0],i8=i*8;for(let k=-K;k<=K;k++){const n=cl(i+k,0,NS-1),j=n*8,w=Math.exp(-.5*k*k/(sg*sg)),v=sq>sg?Math.exp(-.5*k*k/(sq*sq)):w;W+=w;Wq+=v;if((n>=NSH)!=(i>=NSH)){shifted(R,j,i>=NSH,SH_);for(let c=0;c<3;c++)a[c]+=w*(SH_[c]-R[i8+c]);const g=SH_[3]*R[i8+3]+SH_[4]*R[i8+4]+SH_[5]*R[i8+5]+SH_[6]*R[i8+6]<0?-v:v;for(let c=3;c<7;c++)a[c]+=g*SH_[c];a[7]+=v*R[j+7];continue}
   for(let c=0;c<3;c++)a[c]+=w*(R[j+c]-R[i8+c]);for(let c=3;c<8;c++)a[c]+=v*R[j+c]}
-  for(let c=0;c<3;c++)O[i8+c]=R[i8+c]+a[c]/W;const l=Math.hypot(a[3],a[4],a[5],a[6])||1;for(let c=3;c<7;c++)O[i8+c]=a[c]/l;O[i8+7]=a[7]/Wq}TBL=O}
+  for(let c=0;c<3;c++)O[i8+c]=R[i8+c]+a[c]/W;const l=Math.hypot(a[3],a[4],a[5],a[6])||1;
+  O.set(LEAF.lean([a[3]/l,a[4]/l,a[5]/l,a[6]/l],bi),i8+3);O[i8+7]=a[7]/Wq}TBL=O}    // the lean comes last: smoothed, it would reach into a sighting on a fast song
 const P4=new Float64Array(32);let LATE=false;                      // LATE: which place of the hall the last camera was given in
 const camAt=(t,o)=>{const x=cl((filmT(t)-TB0)*HZ,1,NS-3),i=x|0,u=x-i,T=TBL,u2=u*u,u3=u2*u;LATE=x>=NSH;let S=T,at=(i-1)*8;
  if(i+2>=NSH&&i-1<NSH){for(let k=0;k<4;k++){const j=(i-1+k)*8;if((i-1+k>=NSH)!=LATE){shifted(T,j,LATE,SH_);let d=0;const r=(LATE?Math.ceil(NSH):Math.ceil(NSH)-1)*8;for(let c=3;c<7;c++)d+=SH_[c]*T[r+c];if(d<0)for(let c=3;c<7;c++)SH_[c]*=-1;P4.set(SH_,k*8)}else for(let c=0;c<8;c++)P4[k*8+c]=T[j+c]}S=P4;at=0}
