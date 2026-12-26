@@ -1,5 +1,5 @@
 // Asset lab. node tools/lab.mjs <lab.js> [out-prefix]
-// Concatenates src/00..02 plus the files named in the lab's first line  "// uses: 11_figures.js ..."  and runs the lab body in hardware Chrome.
+// Concatenates src/00..02 plus the files named in the lab's first line  "// uses: 10_room.js ..."  and runs the lab body in hardware Chrome.
 // The lab body runs in the same scope as the sources, after gl and frame are ready. It must define  async function lab(shoot){...}
 // shoot(name) saves shots/<prefix>_<name>.png of the canvas. A lab fails if any GL error, shader error or context loss happens.
 import fs from 'fs';import path from 'path';import {chromium} from 'playwright-core';import {fileURLToPath} from 'url';import {lintGLSL} from './lint.mjs';import {embedAssets} from './assets.mjs';

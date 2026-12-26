@@ -37,7 +37,7 @@ const IRP=(r,d,z)=>{const c=irisC(-1),a=PHI0+d;return[c[0]+Math.cos(a)*r,c[1]+Ma
 const HW=(x,y,z)=>{const c=homeC();return[c[0]+HA[0]*x+HB[0]*y+HN[0]*z,c[1]+HA[1]*x+HB[1]*y+HN[1]*z,c[2]+z]};
 const HD=(x,y,z)=>[HA[0]*x+HB[0]*y,HA[1]*x+HB[1]*y,z];   // direction only
 const POL=(A,r,x)=>HW(x,r*Math.sin(A),r*Math.cos(A));      // round a book's own axle: A=0 is out of the iris, + turns toward b
-// rows of spindles: groups of 5 meshing rows, then an aisle for the figures
+// rows of spindles: groups of 5 meshing rows, then an aisle for the queue
 const PITCH=7.4,GROUPS=184,GP=TAU/GROUPS,ROWS=5,AISLE=-6.54,NP=40;
 const rowPhi=(g,i)=>PHI0+g*GP+i*PITCH/R0;
 const QJ=1.0024;                                           // books sit at R0*QJ^j along a spindle, growing outward

@@ -1,4 +1,4 @@
-// uses: 11_figures.js
+// uses: ../labs/legacy_figures.js
 // critic's lab: angles, distances and in-between values the builder's lab does not show, plus numeric checks
 const ONLY='';
 let eye=[0,0,0];

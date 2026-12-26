@@ -84,7 +84,7 @@ function irisInit(low){
  discP=prog('disc',`layout(location=0) in vec2 g;uniform mat4 M;uniform vec2 rr;uniform float z;out vec3 P;out vec2 q;void main(){float r=mix(rr.x,rr.y,g.y)+70.*step(.999,g.y),a=g.x*TAU;q=vec2(a,r);P=(M*vec4(cos(a)*r,sin(a)*r,z,1.)).xyz;gl_Position=PV*vec4(P,1.);}`,
  `in vec3 P;in vec2 q;out vec4 o;uniform float show;${IRIS_GLSL}void main(){vec2 w=fwidth(q)*.8;o=vec4(fogged(irisFlat(irisCol(q.x,q.y,w.x*${(1/GP).toFixed(5)},w.y/(q.y*.0023971)),q.x,q.y,w.x*${(1/GP).toFixed(5)},max(w.y,w.x*q.y))*show,P),1.);}`);
  const D=grid(160,8);discM=mesh({attrs:[{data:D.uv,size:2}],idx:D.idx});
- // aisles: the catwalks the figures use
+ // aisles between the runs of books
  aisP=prog('aisle',`layout(location=0) in vec2 g;layout(location=1) in vec4 i0;uniform mat4 M;out vec3 P;out vec3 q;void main(){float r=620.*pow(3.2258,g.y),w=(g.x-.5)*4.6*r/1250.;vec3 a=vec3(cos(i0.x),sin(i0.x),0.),b=vec3(-a.y,a.x,0.);q=vec3((g.x-.5)*4.6,r,i0.y);P=(M*vec4(a*r+b*w+vec3(0.,0.,-1.2),1.)).xyz;gl_Position=PV*vec4(P,1.);}`,
  `in vec3 P;in vec3 q;out vec4 o;${IRIS_GLSL}void main(){float y=q.y/1.15,w=fwidth(y),wl=fwidth(q.x);float ln=band(y,.0,.10,w);float h=mix(h1(vec2(floor(y),q.z*50.)),.5,smoothstep(.18,.5,w));float e=1.-smoothstep(2.12-.5*wl,2.12+.5*wl,abs(q.x));vec3 c=mix(mix(CR,OX,h*.8),BK,ln);c=mix(CU*.45,c,e);c=mix(c,CR*.42,smoothstep(.22,.8,wl));vec3 n=normalize(cross(dFdx(P),dFdy(P)));if(dot(n,P)>0.)n=-n;o=vec4(fogged(lit(c,n,P,.8),P),1.);}`);
  const A=grid(1,14),ai=new Float32Array(GROUPS*4);for(let g=0;g<GROUPS;g++)ai.set([PHI0+g*GP+AISLE/R0,H(g+.3),0,0],g*4);aisM=mesh({attrs:[{data:A.uv,size:2}],idx:A.idx,inst:{vecs:1,max:GROUPS,data:ai}});aisM.count=GROUPS;
