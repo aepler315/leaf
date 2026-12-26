@@ -56,7 +56,7 @@ stops half way and stays; almost nobody reports flying forward.
 | 57.8-62.5 | the hills shut like a book along the line we drop on, the left first | the view gives way half a bar after them |
 | 75-83.5 | we are. It pulls us out of the wall, turns us to face it and drags us off, backwards along the belt, then sideways along the strips. Once round, slowly, always the same way; only the seam is met face on | from outside, the wall is one picture of our own room, and the place that was ours is in its chair. It comes down behind us, column by column |
 | 83-93 | the valley's left side gets up as the seam opens, stands over us and is laid open before the sighting | the view leans from 77.2 to 85.8 |
-| 96.5-98.2 | it goes over again behind us as we are drawn out, the far end first | |
+| 96.5-98.2 | it gets up again as we are drawn out backwards, the far end first, and stops half way | |
 | 101.5-105.2 | the land we saw first goes up behind us as the next one is laid down | the view gives way half a bar after it |
 | 107-111.7 | half of the last plain stands up beside us like a page, and is laid down | our own page |
 
@@ -90,7 +90,7 @@ Most telling first: how common it is, times how far it sets salvia apart. Lab st
 |---|---|---|
 | hauled along one line, as if down were somewhere else | forum 117 of 212: down 29, sideways 28, back 14, up 7, forward 1; lab 6 of 30 | 57.8-65, 75.6-83.5, 96-98 |
 | being a piece of the thing one looks at, held in its place | forum 47 of 212, for 16 the room's own wall, bed or carpet; lab 3 of 8 | 31-44, 68-76 |
-| a part-turn that stops and stays | forum 53 of 212; lab 6 of 30 | 46-51, 59-60, 79-84, 103 |
+| a part-turn that stops and stays | forum 53 of 212; lab 6 of 30 | 46-51, 59-60, 79-84, 97.4-98.2, 103 |
 | two places at once, oneself on the join | lab 5 of 8; forum only 17 of 212 | partly 101.5-105.2 |
 | one whole place exchanged for another | web 73%, LSD 31% | throughout |
 | one fold that goes through the room and through oneself | lab 4 of 30 | 8, 44-51 |

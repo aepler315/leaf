@@ -149,10 +149,11 @@ void main(){
     one=.85*smoothstep(due+.12,due+.24,paper.x)*smoothstep(.36,.46,wide.y)*(1.-smoothstep(.88,.98,wide.y))*smoothstep(0.,.05,wide.x)*(1.-smoothstep(.95,1.,wide.x));
    }
   }
-  vec2 wx=dFdx(wide),wy=dFdy(wide);
-  vec3 ink_=texture(prints,vec3(film,seat(data_.y))).rgb;
-  c=mix(c,ink_*1.65,film_*(1.-hem));
-  if(one>0.){c=mix(c,ink(textureGrad(prints,vec3(noEye(wide,row),seat(row)),wx,wy).rgb*vec3(1.22,1.35,1.56)),one*(1.-hem));film_+=2.*one;}
+  vec2 wx=dFdx(wide),wy=dFdy(wide),ux=dFdx(film),uy=dFdy(film);
+  if(tile>0.&&paper.x>0.){                                   // the small one is out before the large one comes: each place looks up only one. Elsewhere the plain lookup, it is cheaper
+   if(film_>0.)c=mix(c,textureGrad(prints,vec3(film,seat(data_.y)),ux,uy).rgb*1.65,film_*(1.-hem));
+   if(one>0.){c=mix(c,ink(textureGrad(prints,vec3(noEye(wide,row),seat(row)),wx,wy).rgb*vec3(1.22,1.35,1.56)),one*(1.-hem));film_+=2.*one;}
+  }else c=mix(c,texture(prints,vec3(film,seat(data_.y))).rgb*1.65,film_*(1.-hem));
  }
  // The land is the room's own paper, and the room is still printed on it: one picture over all the ridges, somewhat askew, whole from one point only, each ridge
  // seeing its part from another seat. It comes and goes strip by strip, the nearest first. A bank that turns toward us loses it. The lower edge, where our own legs
@@ -161,6 +162,8 @@ void main(){
  vec2 f=tall?vec2(uv.x+14.,-uv.y*1.24)/max(paper.y,1.)+vec2(0.,.54):vec2((atan(d_.x,-d_.z)-paper.z)*1.0186,.22+1.02*d_.y/max(length(d_.xz),1.));
  if(!tall)f=vec2(f.x*cos(from.w)-f.y*sin(from.w),f.x*sin(from.w)+f.y*cos(from.w))/vec2(1.6,1.)+vec2(.5,.60);
  vec2 fx=dFdx(f),fy=dFdy(f);
+ // the tall sheets rush past at a slant: read as if seen straight on, their picture looks the same and costs less
+ if(tall){float m=max(length(fx*vec2(1.6,1.)),length(fy*vec2(1.6,1.)));fx=vec2(m*.625,0.);fy=vec2(0.,m);}
  if(!leaf&&paper.x>0.&&(tall||paper.w>0.)){
   vec2 k=vec2(floor(f.x),tall?floor(f.y/.60):0.);f-=k*vec2(1.,.60);if(tall)f.y+=.37;
   float s_=tall?k.x-k.y:-tile,lid=tall?.88:paper.w;

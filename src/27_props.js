@@ -4,11 +4,11 @@ const HALL=(()=>{
 const SKY={a:[-.030,.296,.049,.017],b:[.138,.281,.058,.024],l:[-.03,-1,.075,1],s:[31.7,9.2]},GATE=beltPt(61000),DOOR=[0,3,64],R_=STOCK.RAT;
 // ----- the valley
 const P=7,FRONT_=-13,END=-700,STEPS=14,sx=k=>25+14.5*k,sy=k=>-46+5.5*k+.72*k*k,topAt=x=>{const k=(Math.abs(x)-25)/14.5;return k<0?-68:sy(Math.min(STEPS-1,Math.floor(k)))};
-// bent: the same for while it is turned. The long sheets are in pieces that can bend, and the far end stops where it is out of sight: all that hangs below
-// would come up as a wheel
+// bent: the same for while it is turned. The long sheets are in pieces that can bend, the left tiers go on into the end wall, which no longer hides where they
+// stop, and the far end stops where it is out of sight: all that hangs below would come up as a wheel
 const valley=bent=>{const L=STOCK.list();
  for(const s of[-1,1])for(let k=0;k<STEPS;k++){const z0=s<0?FRONT_-4:420,rise=k?sy(k)-sy(k-1):22,m=Math.max(1,Math.ceil(rise/(P*R_)-.35));
-  STOCK.rank(L,0,Math.floor((z0-END)/P),P,m,i=>{const z=z0-i*P;return{o:[s*sx(k),0,z],top:sy(k),Z:[-s,0,0],d:Math.hypot(sx(k)*.8,z,sy(k))+(z>0?40:0)}},[[0,1],[2,0],[0,2],[2,1]][k%4],{slide:k&1?1:-1});
+  STOCK.rank(L,bent&&s<0?-1:0,Math.floor((z0-END)/P),P,m,i=>{const z=s<0?Math.min(z0-i*P,FRONT_-1):z0-i*P;return{o:[s*sx(k),0,z],top:sy(k),Z:[-s,0,0],d:Math.hypot(sx(k)*.8,z,sy(k))+(z>0?40:0)}},[[0,1],[2,0],[0,2],[2,1]][k%4],{slide:k&1?1:-1});
   // underside of the terraces
   STOCK.run(L,[s*(sx(k)+7.25+3),sy(k)-P*R_-6],z0,END,7.25,6,2,P,z=>!bent?1e4:z>56?z-56:s<0&&z>-110?14:50)}
  // the end of the left side, and what we come up along

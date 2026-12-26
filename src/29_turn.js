@@ -24,9 +24,9 @@ const LC=add(irisC(1),[1,0,0],330);
 // they would wind into a tunnel. [bar, left, radius, right]
 const CLOSE=curve([[57.8,0,220,0],[58.4,.05,210,0],[59.0,.34,190,.03],[59.5,.85,160,.14],[60.05,1.15,130,.45],[60.6,1.25,100,.95],[61.4,1.3,80,1.2],[62.5,1.3,70,1.3]]);
 const DL=(()=>{const f=CITY.way(60.2).f;return nrm([f[2],0,-f[0]])})(),DC=add(CITY.DOWN,Y,-40);
-// 83-93: the left side of the valley gets up as the seam opens, stands over us as we climb to it and is laid open for the sighting; 96.5-98.2: it goes over behind us as we are drawn out. Far off it
-// has always got further than beside us. [bar, angle beside us, radius, most it turns]
-const VALLEY=curve([[83.1,0,60,0],[84.2,.14,60,.40],[85.8,.85,60,1.08],[89.6,.85,60,1.08],[90.8,.64,60,1.08],[91.8,.28,60,.90],[92.5,.09,60,.38],[93.0,0,60,0],[96.5,0,60,0],[97.0,.16,60,.30],[97.5,.42,60,.55],[98.2,.64,60,.72]]);
+// 83-93: the left side of the valley gets up as the seam opens, stands over us as we climb to it and is laid open for the sighting; 96.5-98.2: it gets up again as we are drawn out and stops half way,
+// so that the sky above us stays open. Far off it has always got further than beside us. [bar, angle beside us, radius, most it turns]
+const VALLEY=curve([[83.1,0,60,0],[84.2,.14,60,.40],[85.8,.85,60,1.08],[89.6,.85,60,1.08],[90.8,.64,60,1.08],[91.8,.28,60,.90],[92.5,.09,60,.38],[93.0,0,60,0],[96.5,0,60,0],[97.0,.16,60,.26],[97.4,.34,60,.42],[98.2,.44,60,.46]]);
 // 101.5-105.2: the land we saw first goes up and over behind us while the next one is laid down before us
 const FIRST=curve([[101.5,0,150],[102.3,.35,150],[103.2,1.25,140],[104.2,2.0,120],[104.7,2.0,110],[105.2,0,150]]),NEXT=curve([[101.5,0,210],[102.7,1.25,190],[103.3,1.3,185],[104.2,.72,200],[104.9,.08,210],[105.2,0,210]]);
 // how much of the room is still printed on the land. It drains out of it before every sighting
@@ -45,7 +45,7 @@ const HAUL=curve([[74.6,0],[75.1,.35],[75.6,1.35],[76.05,2.55],[76.5,3.15],[77.0
 return{
  haul:b=>!WITH.hold||b>90?0:CALM?-.9*ss(75.2,78.2,b):HAUL(b),    // calm: a look to the side
  // how far a column of that wall has come down behind us, x: its place from one end to the other. A row of cards; left standing it would be a building at the end of a road
- fall:(b,x)=>{const u=WITH.hold?cl((b-75.92-.34*x)/.40):0;return 1.46*u*u*(1.5-.5*u*u)},
+ fall:(b,x)=>{const u=WITH.hold?cl((b-75.84-.24*x)/.36):0;return 1.46*u*u*(1.5-.5*u*u)},
  // seen from outside, the many rooms of that wall are one room, our own. As rows of lit rooms it would be a building
  whole:b=>{frame.paper.set([WITH.hold&&!CALM?1.4*ss(74.8,75.55,b):0,-6,2.6,32]);frame.from[3]=.12},
  // the piles round the rim of a plain sink into it before it is turned: over our heads they would be blocks of flats

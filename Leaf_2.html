@@ -1337,10 +1337,11 @@ void main(){
     one=.85*smoothstep(due+.12,due+.24,paper.x)*smoothstep(.36,.46,wide.y)*(1.-smoothstep(.88,.98,wide.y))*smoothstep(0.,.05,wide.x)*(1.-smoothstep(.95,1.,wide.x));
    }
   }
-  vec2 wx=dFdx(wide),wy=dFdy(wide);
-  vec3 ink_=texture(prints,vec3(film,seat(data_.y))).rgb;
-  c=mix(c,ink_*1.65,film_*(1.-hem));
-  if(one>0.){c=mix(c,ink(textureGrad(prints,vec3(noEye(wide,row),seat(row)),wx,wy).rgb*vec3(1.22,1.35,1.56)),one*(1.-hem));film_+=2.*one;}
+  vec2 wx=dFdx(wide),wy=dFdy(wide),ux=dFdx(film),uy=dFdy(film);
+  if(tile>0.&&paper.x>0.){                                   // the small one is out before the large one comes: each place looks up only one. Elsewhere the plain lookup, it is cheaper
+   if(film_>0.)c=mix(c,textureGrad(prints,vec3(film,seat(data_.y)),ux,uy).rgb*1.65,film_*(1.-hem));
+   if(one>0.){c=mix(c,ink(textureGrad(prints,vec3(noEye(wide,row),seat(row)),wx,wy).rgb*vec3(1.22,1.35,1.56)),one*(1.-hem));film_+=2.*one;}
+  }else c=mix(c,texture(prints,vec3(film,seat(data_.y))).rgb*1.65,film_*(1.-hem));
  }
  // The land is the room's own paper, and the room is still printed on it: one picture over all the ridges, somewhat askew, whole from one point only, each ridge
  // seeing its part from another seat. It comes and goes strip by strip, the nearest first. A bank that turns toward us loses it. The lower edge, where our own legs
@@ -1349,6 +1350,8 @@ void main(){
  vec2 f=tall?vec2(uv.x+14.,-uv.y*1.24)/max(paper.y,1.)+vec2(0.,.54):vec2((atan(d_.x,-d_.z)-paper.z)*1.0186,.22+1.02*d_.y/max(length(d_.xz),1.));
  if(!tall)f=vec2(f.x*cos(from.w)-f.y*sin(from.w),f.x*sin(from.w)+f.y*cos(from.w))/vec2(1.6,1.)+vec2(.5,.60);
  vec2 fx=dFdx(f),fy=dFdy(f);
+ // the tall sheets rush past at a slant: read as if seen straight on, their picture looks the same and costs less
+ if(tall){float m=max(length(fx*vec2(1.6,1.)),length(fy*vec2(1.6,1.)));fx=vec2(m*.625,0.);fy=vec2(0.,m);}
  if(!leaf&&paper.x>0.&&(tall||paper.w>0.)){
   vec2 k=vec2(floor(f.x),tall?floor(f.y/.60):0.);f-=k*vec2(1.,.60);if(tall)f.y+=.37;
   float s_=tall?k.x-k.y:-tile,lid=tall?.88:paper.w;
@@ -1493,11 +1496,11 @@ const HALL=(()=>{
 const SKY={a:[-.030,.296,.049,.017],b:[.138,.281,.058,.024],l:[-.03,-1,.075,1],s:[31.7,9.2]},GATE=beltPt(61000),DOOR=[0,3,64],R_=STOCK.RAT;
 // ----- the valley
 const P=7,FRONT_=-13,END=-700,STEPS=14,sx=k=>25+14.5*k,sy=k=>-46+5.5*k+.72*k*k,topAt=x=>{const k=(Math.abs(x)-25)/14.5;return k<0?-68:sy(Math.min(STEPS-1,Math.floor(k)))};
-// bent: the same for while it is turned. The long sheets are in pieces that can bend, and the far end stops where it is out of sight: all that hangs below
-// would come up as a wheel
+// bent: the same for while it is turned. The long sheets are in pieces that can bend, the left tiers go on into the end wall, which no longer hides where they
+// stop, and the far end stops where it is out of sight: all that hangs below would come up as a wheel
 const valley=bent=>{const L=STOCK.list();
  for(const s of[-1,1])for(let k=0;k<STEPS;k++){const z0=s<0?FRONT_-4:420,rise=k?sy(k)-sy(k-1):22,m=Math.max(1,Math.ceil(rise/(P*R_)-.35));
-  STOCK.rank(L,0,Math.floor((z0-END)/P),P,m,i=>{const z=z0-i*P;return{o:[s*sx(k),0,z],top:sy(k),Z:[-s,0,0],d:Math.hypot(sx(k)*.8,z,sy(k))+(z>0?40:0)}},[[0,1],[2,0],[0,2],[2,1]][k%4],{slide:k&1?1:-1});
+  STOCK.rank(L,bent&&s<0?-1:0,Math.floor((z0-END)/P),P,m,i=>{const z=s<0?Math.min(z0-i*P,FRONT_-1):z0-i*P;return{o:[s*sx(k),0,z],top:sy(k),Z:[-s,0,0],d:Math.hypot(sx(k)*.8,z,sy(k))+(z>0?40:0)}},[[0,1],[2,0],[0,2],[2,1]][k%4],{slide:k&1?1:-1});
   // underside of the terraces
   STOCK.run(L,[s*(sx(k)+7.25+3),sy(k)-P*R_-6],z0,END,7.25,6,2,P,z=>!bent?1e4:z>56?z-56:s<0&&z>-110?14:50)}
  // the end of the left side, and what we come up along
@@ -1754,9 +1757,9 @@ const LC=add(irisC(1),[1,0,0],330);
 // they would wind into a tunnel. [bar, left, radius, right]
 const CLOSE=curve([[57.8,0,220,0],[58.4,.05,210,0],[59.0,.34,190,.03],[59.5,.85,160,.14],[60.05,1.15,130,.45],[60.6,1.25,100,.95],[61.4,1.3,80,1.2],[62.5,1.3,70,1.3]]);
 const DL=(()=>{const f=CITY.way(60.2).f;return nrm([f[2],0,-f[0]])})(),DC=add(CITY.DOWN,Y,-40);
-// 83-93: the left side of the valley gets up as the seam opens, stands over us as we climb to it and is laid open for the sighting; 96.5-98.2: it goes over behind us as we are drawn out. Far off it
-// has always got further than beside us. [bar, angle beside us, radius, most it turns]
-const VALLEY=curve([[83.1,0,60,0],[84.2,.14,60,.40],[85.8,.85,60,1.08],[89.6,.85,60,1.08],[90.8,.64,60,1.08],[91.8,.28,60,.90],[92.5,.09,60,.38],[93.0,0,60,0],[96.5,0,60,0],[97.0,.16,60,.30],[97.5,.42,60,.55],[98.2,.64,60,.72]]);
+// 83-93: the left side of the valley gets up as the seam opens, stands over us as we climb to it and is laid open for the sighting; 96.5-98.2: it gets up again as we are drawn out and stops half way,
+// so that the sky above us stays open. Far off it has always got further than beside us. [bar, angle beside us, radius, most it turns]
+const VALLEY=curve([[83.1,0,60,0],[84.2,.14,60,.40],[85.8,.85,60,1.08],[89.6,.85,60,1.08],[90.8,.64,60,1.08],[91.8,.28,60,.90],[92.5,.09,60,.38],[93.0,0,60,0],[96.5,0,60,0],[97.0,.16,60,.26],[97.4,.34,60,.42],[98.2,.44,60,.46]]);
 // 101.5-105.2: the land we saw first goes up and over behind us while the next one is laid down before us
 const FIRST=curve([[101.5,0,150],[102.3,.35,150],[103.2,1.25,140],[104.2,2.0,120],[104.7,2.0,110],[105.2,0,150]]),NEXT=curve([[101.5,0,210],[102.7,1.25,190],[103.3,1.3,185],[104.2,.72,200],[104.9,.08,210],[105.2,0,210]]);
 // how much of the room is still printed on the land. It drains out of it before every sighting
@@ -1775,7 +1778,7 @@ const HAUL=curve([[74.6,0],[75.1,.35],[75.6,1.35],[76.05,2.55],[76.5,3.15],[77.0
 return{
  haul:b=>!WITH.hold||b>90?0:CALM?-.9*ss(75.2,78.2,b):HAUL(b),    // calm: a look to the side
  // how far a column of that wall has come down behind us, x: its place from one end to the other. A row of cards; left standing it would be a building at the end of a road
- fall:(b,x)=>{const u=WITH.hold?cl((b-75.92-.34*x)/.40):0;return 1.46*u*u*(1.5-.5*u*u)},
+ fall:(b,x)=>{const u=WITH.hold?cl((b-75.84-.24*x)/.36):0;return 1.46*u*u*(1.5-.5*u*u)},
  // seen from outside, the many rooms of that wall are one room, our own. As rows of lit rooms it would be a building
  whole:b=>{frame.paper.set([WITH.hold&&!CALM?1.4*ss(74.8,75.55,b):0,-6,2.6,32]);frame.from[3]=.12},
  // the piles round the rim of a plain sink into it before it is turned: over our heads they would be blocks of flats
