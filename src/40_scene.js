@@ -23,7 +23,7 @@ const dirw=d=>MIR?[-d[0],d[1],d[2]]:d;
 // ----- which place we are drawing in. Every world is drawn in its own coordinates: E and AX become the camera's position and axes there
 let EW=[0,0,0],AXW=null,TN=.6,ASP=1.78,ZN=1,ZF=10;             // the camera in space; tan of half its angle, picture shape, near and far plane
 // F: a place, or null for space itself. flip: that place seen in the mirror
-const enter=(F,flip)=>{if(!F){E=EW;AX=AXW}else{const m=flip?mirW:v=>v;E=inP(F,m(EW));AX={r:inD(F,m(AXW.r)),u:inD(F,m(AXW.u)),b:inD(F,m(AXW.b))}}const s=F?F.s:1;pvAxes(frame.PV,AX,TN,ASP,ZN/s,ZF/s)};
+const enter=(F,flip)=>{if(!F){E=EW;AX=AXW}else{const m=flip?mirW:v=>v;E=inP(F,m(EW));AX={r:inD(F,m(AXW.r)),u:inD(F,m(AXW.u)),b:inD(F,m(AXW.b))}}flatAgain();const s=F?F.s:1;pvAxes(frame.PV,AX,TN,ASP,ZN/s,ZF/s)};
 // ----- the home book
 // Start inside the centre print, then pass through successive viewpoints.
 const LAY=Array.from({length:48},(_,k)=>k%12===9?9:SHOTS[Math.abs((k+3)%12-6)]);
@@ -40,8 +40,12 @@ function nearBooks(b,R){const c=sub(EL,irisC(-1)),alt=c[2],r=Math.hypot(c[0],c[1
    D[o]=x-hx;D[o+1]=y-hy;D[o+2]=0;D[o+3]=rr/R0;D[o+4]=p;D[o+5]=Math.floor(q*40);D[o+6]=i%2?-1:1;D[o+7]=H(j*3.3+i+gm*17);D[o+8]=.50+.12*q;D[o+9]=.55;D[o+10]=ss(R*(alt>40?.55:.86),R,d);D[o+11]=0}}}
 // ----- places
 const plainM=(o,side)=>mBasis(o,[side<0?1:-1,0,0],[0,1,0],[0,0,1],sub(irisC(side),E));      // the coordinates of either plain; the second is the mirror image
-function plainFar(side,b){const M=plainM(M1,side);rowP.use().m4('M',M).v4('turn',steps(b),0,0,0).v2('near',0,.001);rowM.draw(rowM.count);aisP.use().m4('M',M);aisM.draw(aisM.count);
- discP.use().m4('M',M).v2('rr',615,2010).f('z',-3).f('show',1);discM.draw();boxP.use().m4('M',M);boxM.draw(boxM.max);shaftP.use().m4('M',M);shaftM.draw()}
+// the drawing of the rollers under them, at height z; k: how light
+const ground=(M,z,k)=>{discP.use().m4('M',M).v2('rr',615,2010).f('z',z).f('show',k);discM.draw()};
+// what goes over with the plain when it is turned, near: how close to us whole books stand instead
+const leafOf=(M,T,up,near=[0,.001])=>{const R=up?rowF:rowM;rowP.use().m4('M',M).v4('turn',T,0,0,0).v2('near',...near);R.draw(R.count);aisP.use().m4('M',M);aisM.draw(aisM.count);boxP.use().m4('M',M);boxM.draw(boxM.max);shaftP.use().m4('M',M);shaftM.draw()};
+function plainFar(side,b){const M=plainM(M1,side),up=LEAF.plain(b,side>0);if(up)frame.push();leafOf(M,steps(b),up);ground(M,-3,1);
+ if(up){flatAgain();frame.push();ground(M,-40,.3)}} // the next leaf lies under it
 let NEARR=100;                                              // how far whole books are drawn before they become rollers
 function inner(b){ // standing in it
  const s=MIR?1:-1,M=plainM(M1,s),hc=homeC();mBasis(M2,[MIR?-1:1,0,0],[0,1,0],[0,0,1],rel(hc));const c=sub(EL,irisC(-1)),alt=c[2],R=NEARR,T=steps(b);
@@ -49,11 +53,12 @@ function inner(b){ // standing in it
  bookP.use().m4('M',M2).v4('turn',T,b>40&&b<44?.55:.35,.16,0).tex('prints',prints).f('gut',1);if(book0.n)book0.draw();if(book1.n)book1.draw();
  pageP.use().tex('prints',prints).f('mir',MIR?-1:1).f('gut',ss(7.25,8.4,b)*(1-ss(114.6,115.8,b)));pageM.draw();rollM.draw();
  axM.n=0;const ar=Math.hypot(c[0],c[1]);if(alt<60&&alt>-20&&ar<RL-70&&ar>RP+70){const r=ar;let gc=(Math.atan2(c[1],c[0])-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);gc=Math.round(gc);for(let g=-1;g<=1;g++)for(let i=0;i<ROWS;i++){const D=axM.data,o=axM.n++*4;D[o]=rowPhi(gc+g,i);D[o+1]=r;D[o+2]=70;D[o+3]=i}axP.use().m4('M',M);axM.draw()}
- rowP.use().m4('M',M).v4('turn',T,0,0,0).v2('near',alt<R?R*(alt>40?.55:.86):0,alt<R?R:.001);rowM.draw(rowM.count);
+ const up=LEAF.plain(b,MIR),z=mix(-24,-3,ss(120,400,alt)),k_=mix(.05,1,ss(60,900,alt));if(up)frame.push();leafOf(M,T,up,alt<R?[R*(alt>40?.55:.86),R]:[0,.001]);
+ // the second plain takes its ground along and leaves a darker one; from under the first only the rollers go
+ if(up){if(MIR)ground(M,z,k_);flatAgain();frame.push()}up&&MIR?ground(M,z-37,k_*.3):ground(M,z,k_);
  // under every spindle another, turning against it, and another under that
- if(alt<220)for(let k=1;k<3;k++){M6.set(M);for(let c=0;c<3;c++)M6[12+c]-=M[8+c]*10.8*k;rowP.m4('M',M6).v4('turn',k%2?-T:T,k>1?.86:.62,0,0).v2('near',0,.001);rowM.draw(rowM.count)}
- aisP.use().m4('M',M);aisM.draw(aisM.count);discP.use().m4('M',M).v2('rr',615,2010).f('z',mix(-24,-3,ss(120,400,alt))).f('show',mix(.05,1,ss(60,900,alt)));discM.draw();
- boxP.use().m4('M',M);boxM.draw(boxM.max);shaftP.use().m4('M',M);shaftM.draw();folds.draw()}
+ if(alt<220){rowP.use();for(let k=1;k<3;k++){M6.set(M);for(let c=0;c<3;c++)M6[12+c]-=M[8+c]*10.8*k;rowP.m4('M',M6).v4('turn',k%2?-T:T,k>1?.86:.62,0,0).v2('near',0,.001);rowM.draw(rowM.count)}}
+ folds.draw()}
 // The lips of the last page yield to us, then return to the plane of the book.
 function guides(b){
  const s=SEAT(),open=ss(112.6,113.9,b)*(1-ss(114.8,115.55,b));
@@ -114,10 +119,11 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);EW=[CAM[0],CAM[1],CAM[2]
  // the film's common light, in the place we are in
  const common=fd=>{frame.fog.set([.030,.006,.010,fd]);frame.key.set([-.5571,.5064,.6583,K*shade]);frame.keyC.set([1,.80,.60,.16]);frame.amb.set([.12*am,.042*am,.052*am,1]);frame.rim.set([.5*rm,.05*rm,.07*rm,GLNT(b)]);frame.lampC.set([1,.62,.28,7]);const p=lampOn?rel(add(homeC(),nrm(add(HN,HA,.2)),6)):[0,0,0];frame.lamp.set([p[0],p[1],p[2],lampOn?lpK:0])};
  const at=(F,n,f,fd,clear=true)=>{lens(n,f,clear);enter(F);common(fd);frame.push()};
- const cityAt=(n,f,clear=true)=>{lens(n,f,clear);enter(CITYF);const k=strike(t);CITY.light(LV,k);frame.fog[3]*=mix(.42,1,ss(57.6,61,b))*mix(1,1.25,ss(50.3,52,b)*(1-ss(57.6,60,b)));frame.push();STORM.draw(CITY.SKY,skyLit(t,b,56,58,59.6),AX,TN,ASP);CITY.city(E,cw,k,attention(b,56))};
+ const cityAt=(n,f,clear=true)=>{lens(n,f,clear);enter(CITYF);const k=strike(t);CITY.light(LV,k);frame.fog[3]*=mix(.42,1,ss(57.6,61,b))*mix(1,1.25,ss(50.3,52,b)*(1-ss(57.6,60,b)));LEAF.hills(b);frame.push();STORM.draw(CITY.SKY,skyLit(t,b,56,58,59.6),AX,TN,ASP);CITY.city(E,cw,k,attention(b,56))};
  const skylineAt=flip=>{flip?lens(40,2e4):lens(20,9000);enter(PLAINF,flip);CITY.light(LV);frame.key[3]*=shade;frame.fog[3]=flip?1.6e-4:mix(.00095,3.2e-4,ss(46.5,49,b)*(1-ss(50.2,51.1,b)));frame.push();CITY.skyline(E,cw)};
  // what stands on the second plain, in the same depth as the plain
- const yardAt=()=>{enter(PLAINF,true);CITY.light(LV);frame.fog[3]=Math.min(4e-4,FOGN(b)*1.2);frame.push();CITY.yard(E,cw)};
+ const yardAt=()=>{enter(PLAINF,true);CITY.light(LV);frame.fog[3]=Math.min(4e-4,FOGN(b)*1.2);LEAF.yard(b);frame.push();CITY.yard(E,cw)};
+ const hallAt=(F,z=0)=>{enter(F);HALL.light(LV,1,HFOG(b),z);LEAF.valley(b);frame.push()};
  const roomP=()=>{enter(null);roomLight(b<60?0:.8*ss(116,117,b)*(1-ss(117.6,120.5,b)));lens(.035,60);enter(null);frame.push();roomDraw(b,t)};
  const roomy=b<7.25||b>=115.9;if(roomy&&(b<5.6||b>118.3)){roomP();return}
  lens(1,10);enter(b<42?null:LATE?ARCHF:PRESSF);common(1e-6);frame.push();skyDraw(b);
@@ -127,12 +133,12 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);EW=[CAM[0],CAM[1],CAM[2]
   // near the floor the press needs the finest depth, so the city is laid down first
   else{const low=b>65.15;cityAt(low?3:NEARN(b),6000);at(PRESSF,low?.045:NEARN(b),6000,FOGN(b),low);press(b)}}
  else if(b<GATED&&!LATE){if(b<77.3){at(PRESSF,60,9000,FOGH(b));curtains(b);at(PRESSF,.045,7000,FOGN(b));press(b)}
-  else{if(b>83){lens(300,1.4e5);enter(HALL1);HALL.light(LV,1,HFOG(b));frame.push();HALL.hall(E,hw)}
+  else{if(b>83){lens(300,1.4e5);hallAt(HALL1);HALL.hall(E,hw)}
    at(PRESSF,NEARN(b),2e5,FOGN(b));if(b<78.6)press(b);ribbons(b);enter(BELTF);HALL.light(LV,1,RIB.fog(b)*1.3);frame.fog.set([.013,.006,.008]);frame.push();HALL.gate(E,b)}}
- else if(b<SHUT){const F=LATE?HALL2:HALL1;lens(.5*F.s,1800*F.s);enter(F);const z=strike(t);HALL.light(LV,1,HFOG(b),z);frame.push();STORM.draw(HALL.SKY,skyLit(t,b,94,95.7,97.2),AX,TN,ASP);HALL.hall(E,hw,z,Math.max(mix(1,.25,ss(91.2,93.6,b)),.95*struck(t,94)*ss(93,94,b)),attention(b,94));if(b>96)HALL.door(E,sss(97.6,98.12,b))}
+ else if(b<SHUT){const F=LATE?HALL2:HALL1;lens(.5*F.s,1800*F.s);const z=strike(t);hallAt(F,z);STORM.draw(HALL.SKY,skyLit(t,b,94,95.7,97.2),AX,TN,ASP);HALL.hall(E,hw,z,Math.max(mix(1,.25,ss(91.2,93.6,b)),.95*struck(t,94)*ss(93,94,b)),attention(b,94));if(b>96){flatAgain();frame.push();HALL.door(E,sss(97.6,98.12,b))}}
  else if(b<PASSED){if(b>103){if(b>107.05)skylineAt(true);at(null,40,2e4,FOGN(b),b<=107.05);plainFar(1,b);yardAt()}
   const z=strike(t),first=b<103.4;lens(1,2600);
-  const half=(k,F)=>{enter(F);HALL.light(LV,1,.0012,z);frame.push();ARCH.draw(k,E,hw,z,archDim(b,t),b>105,attention(b,k?106:100))};
+  const half=(k,F)=>{enter(F);HALL.light(LV,1,.0012,z);LEAF.arch(k,b);frame.push();ARCH.draw(k,E,hw,z,archDim(b,t),b>105,attention(b,k?106:100))};
   enter(first?ARCHF:ARCH2);HALL.light(LV,1,.0012,z);frame.push();STORM.draw(ARCH.SKY[first?0:1],first?skyLit(t,b,100,101.4,102.6):skyLit(t,b,106,106.95,107.5),AX,TN,ASP);
   half(0,ARCHF);if(b>101.4)half(1,ARCH2);
   if(b<107.05){enter(HALL2);HALL.light(LV,mix(1,.32,ss(98.3,100.2,b)),mix(.0027,.0006,ss(98.2,99.5,b)));frame.push();HALL.door(E,1)}}

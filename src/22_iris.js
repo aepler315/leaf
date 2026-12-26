@@ -41,14 +41,16 @@ const vec3 AM=vec3(.95,.50,.15),AC=vec3(.58,.11,.05);
 vec3 irisFlat(vec3 c,float ph,float r,float w,float wu){c*=.35+key.w*.9;vec4 g=glint(ph,r,wu);float u=irU(ph);
  vec3 am=mix(AM,AC,g.w)*(g.z*(1.-.24*(1.-smoothstep(.12,.3,w))*step(.5,fract(floor(u)*.5)))*.68*rim.w);c=mix(c,BK*.8,g.y);return mix(c,am,g.x);}
 `;
-let rowP,rowM,discP,discM,aisP,aisM,boxP,boxM,shaftP,shaftM,axP,axM;
+let rowP,rowM,rowF,discP,discM,aisP,aisM,boxP,boxM,shaftP,shaftM,axP,axM;
 function irisInit(low){
  // far spindles: one ribbed cone per row. Seen small they are the drawing above; as they grow the same stripes open into books with rooms in them
- const ROWPX=5;
+ const ROWPX=5,PIECES=low?6:10; // a roller is this many straight pieces, each a little longer than the last
  rowP=prog('rows',`layout(location=0) in vec2 g;layout(location=1) in vec4 i0;uniform mat4 M;out vec3 P;out vec3 N;out vec4 q;flat out vec4 f;flat out vec3 bb;flat out vec3 nn;
- void main(){float r=620.*pow(3.2258,g.y),sc=r/1250.,c=cos(i0.x),s=sin(i0.x);vec3 a=vec3(c,s,0.),b=vec3(-s,c,0.);
+ void main(){float y=g.y*${PIECES}.,j_=min(floor(y+.01),${PIECES-1}.),f_=y-j_;vec2 ends=620.*pow(vec2(3.2258),vec2(j_,j_+1.)/${PIECES}.),le=log(ends/1250.)/${Math.log(QJ).toFixed(8)};
+  float r=mix(ends.x,ends.y,f_),sc=r/1250.,c=cos(i0.x),s=sin(i0.x);vec3 a=vec3(c,s,0.),b=vec3(-s,c,0.);
   // a roller a few pixels wide needs four sides, not twelve
-  float gx=8.3*sc*mode.y<18.*length((M*vec4(a*r,1.)).xyz)?floor(g.x*4.+.5)*.25:g.x,A=gx*TAU;vec3 e=vec3(0.,0.,cos(A))+b*sin(A);P=(M*vec4(a*r+e*4.15*sc,1.)).xyz;N=mat3(M)*e;bb=mat3(M)*b;nn=mat3(M)[2];q=vec4(gx,log(r/1250.)/${Math.log(QJ).toFixed(8)},r,sin(A)*.00332);f=i0;gl_Position=PV*vec4(P,1.);
+  float gx=8.3*sc*mode.y<18.*length((M*vec4(a*r,1.)).xyz)?floor(g.x*4.+.5)*.25:g.x,A=gx*TAU;vec3 e=vec3(0.,0.,cos(A))+b*sin(A);P=(M*vec4(a*r+e*4.15*sc,1.)).xyz;N=mat3(M)*e;bb=mat3(M)*b;nn=mat3(M)[2];q=vec4(gx,mix(le.x,le.y,f_),r,sin(A)*.00332);f=i0;
+  vec3 p1=P,p2=P;sheetTurn(p1,bb);sheetTurn(p2,nn);sheetTurn(P,N);gl_Position=PV*vec4(P,1.);
   // seen from high up a whole spindle thinner than a few pixels is only the drawing, and the disc below already is that drawing: do not draw it twice
   vec3 e0=-M[3].xyz,ax=mat3(M)*a;if(dot(e0,M[2].xyz)>700.){float rc=clamp(dot(e0,ax),620.,2000.),px=0.;for(int j=0;j<3;j++){float rj=j==0?rc:j==1?1250.:2000.;px=max(px,rj/length(ax*rj-e0));}if(px*mode.y*.00664<${ROWPX}.)gl_Position=vec4(2.,2.,2.,1.);}}`,
  `in vec3 P;in vec3 N;in vec4 q;flat in vec4 f;flat in vec3 bb;flat in vec3 nn;out vec4 o;uniform vec4 turn;uniform vec2 near;uniform sampler2DArray prints;${IRIS_GLSL}
@@ -78,14 +80,15 @@ function irisInit(low){
    float on=in_*gap*gl.x*step(mix(.0,.16,smoothstep(26.,60.,pn)),h2);l*=1.-.8*in_*gl.x*tn;float nr=max(smoothstep(22.,64.,pn),1.-smoothstep(.20,.50,cn));vec3 rm_=mix(mix(AM,AC,gl.w)*(.62+.24*h2+.14*step(.8,h2)),pic*(.75+.75*h2*h2)*vec3(1.05,.86,.66)*1.25,nr);l=mix(l,rm_*gl.z*rim.w,on*mix(.92,.8,nr));
    l*=1.-turn.y;}
   o=vec4(fogged(mix(far,l,k),P),1.);}`);
- const G=grid(low?8:12,low?6:10),ph=new Float32Array(GROUPS*ROWS*4);for(let g=0;g<GROUPS;g++)for(let i=0;i<ROWS;i++)ph.set([rowPhi(g,i),H(g*5+i),i%2?-1:1,0],(g*ROWS+i)*4);
- rowM=mesh({attrs:[{data:G.uv,size:2}],idx:G.idx,inst:{vecs:1,max:GROUPS*ROWS,data:ph}});rowM.count=GROUPS*ROWS;{const dr=rowM.draw;rowM.draw=function(n){rowP.tex('prints',prints);dr.call(rowM,n)}}
+ const ph=new Float32Array(GROUPS*ROWS*4);for(let g=0;g<GROUPS;g++)for(let i=0;i<ROWS;i++)ph.set([rowPhi(g,i),H(g*5+i),i%2?-1:1,0],(g*ROWS+i)*4);
+ // rowF is for when the plain is being turned: each straight piece cut into shorter ones that lie along it, so nothing shifts when it takes over
+ const rows=n=>{const G=grid(low?8:12,n),m=mesh({attrs:[{data:G.uv,size:2}],idx:G.idx,inst:{vecs:1,max:GROUPS*ROWS,data:ph}}),dr=m.draw;m.count=GROUPS*ROWS;m.draw=n=>{rowP.tex('prints',prints);dr.call(m,n)};return m};rowM=rows(PIECES);rowF=rows(PIECES*(low?4:3));
  // the whole iris as one disc, for when a spindle is thinner than a pixel; also the darkness under the rows
- discP=prog('disc',`layout(location=0) in vec2 g;uniform mat4 M;uniform vec2 rr;uniform float z;out vec3 P;out vec2 q;void main(){float r=mix(rr.x,rr.y,g.y)+70.*step(.999,g.y),a=g.x*TAU;q=vec2(a,r);P=(M*vec4(cos(a)*r,sin(a)*r,z,1.)).xyz;gl_Position=PV*vec4(P,1.);}`,
+ discP=prog('disc',`layout(location=0) in vec2 g;uniform mat4 M;uniform vec2 rr;uniform float z;out vec3 P;out vec2 q;void main(){float r=mix(rr.x,rr.y,g.y)+70.*step(.999,g.y),a=g.x*TAU;q=vec2(a,r);P=(M*vec4(cos(a)*r,sin(a)*r,z,1.)).xyz;turnP(P);gl_Position=PV*vec4(P,1.);}`,
  `in vec3 P;in vec2 q;out vec4 o;uniform float show;${IRIS_GLSL}void main(){vec2 w=fwidth(q)*.8;o=vec4(fogged(irisFlat(irisCol(q.x,q.y,w.x*${(1/GP).toFixed(5)},w.y/(q.y*.0023971)),q.x,q.y,w.x*${(1/GP).toFixed(5)},max(w.y,w.x*q.y))*show,P),1.);}`);
- const D=grid(160,8);discM=mesh({attrs:[{data:D.uv,size:2}],idx:D.idx});
+ const D=grid(160,24);discM=mesh({attrs:[{data:D.uv,size:2}],idx:D.idx});
  // aisles between the runs of books
- aisP=prog('aisle',`layout(location=0) in vec2 g;layout(location=1) in vec4 i0;uniform mat4 M;out vec3 P;out vec3 q;void main(){float r=620.*pow(3.2258,g.y),w=(g.x-.5)*4.6*r/1250.;vec3 a=vec3(cos(i0.x),sin(i0.x),0.),b=vec3(-a.y,a.x,0.);q=vec3((g.x-.5)*4.6,r,i0.y);P=(M*vec4(a*r+b*w+vec3(0.,0.,-1.2),1.)).xyz;gl_Position=PV*vec4(P,1.);}`,
+ aisP=prog('aisle',`layout(location=0) in vec2 g;layout(location=1) in vec4 i0;uniform mat4 M;out vec3 P;out vec3 q;void main(){float r=620.*pow(3.2258,g.y),w=(g.x-.5)*4.6*r/1250.;vec3 a=vec3(cos(i0.x),sin(i0.x),0.),b=vec3(-a.y,a.x,0.);q=vec3((g.x-.5)*4.6,r,i0.y);P=(M*vec4(a*r+b*w+vec3(0.,0.,-1.2),1.)).xyz;turnP(P);gl_Position=PV*vec4(P,1.);}`,
  `in vec3 P;in vec3 q;out vec4 o;${IRIS_GLSL}void main(){float y=q.y/1.15,w=fwidth(y),wl=fwidth(q.x);float ln=band(y,.0,.10,w);float h=mix(h1(vec2(floor(y),q.z*50.)),.5,smoothstep(.18,.5,w));float e=1.-smoothstep(2.12-.5*wl,2.12+.5*wl,abs(q.x));vec3 c=mix(mix(CR,OX,h*.8),BK,ln);c=mix(CU*.45,c,e);c=mix(c,CR*.42,smoothstep(.22,.8,wl));vec3 n=normalize(cross(dFdx(P),dFdy(P)));if(dot(n,P)>0.)n=-n;o=vec4(fogged(lit(c,n,P,.8),P),1.);}`);
  const A=grid(1,14),ai=new Float32Array(GROUPS*4);for(let g=0;g<GROUPS;g++)ai.set([PHI0+g*GP+AISLE/R0,H(g+.3),0,0],g*4);aisM=mesh({attrs:[{data:A.uv,size:2}],idx:A.idx,inst:{vecs:1,max:GROUPS,data:ai}});aisM.count=GROUPS;
  // stacks of paper round the rim: each is a pile of slabs, the upper ones slipped and turned. g.z counts slab faces 0..NS
@@ -97,7 +100,7 @@ function irisInit(low){
   float a=h.x*(.03+.20*hi*hi),ca=cos(a),sa=sin(a);vec2 c=vec2(h1(vec2(g.x*3.+g.y,s*19.)),h1(vec2(g.y*3.-g.x,s*23.)))-.5,hs=i1.xy*(1.+.05*h.w)+c*vec2(3.,2.2)+h.yz*vec2(4.,2.5)*step(${NS-2}.5,k)*0.;
   vec2 l=g.xy*hs,w=mat2(ca,sa,-sa,ca)*l+h.yz*(vec2(3.,2.)+vec2(17.,8.)*hi*hi);
   float zz=(g.z*2.-1.)*i1.z-(c.x+.5)*2.2*g.z*g.z;P=(M*vec4(i0.xyz+x*w.x+y*w.y+z*zz,1.)).xyz;vec3 nn=vec3(mat2(ca,sa,-sa,ca)*n.xy,n.z);N=mat3(M)*(x*nn.x+y*nn.y+z*nn.z);
-  q=vec3(l,(g.z*2.-1.)*i1.z);f=vec4(s,i1.w,k,abs(n.z));e=vec4(hs,h.w+.5,i1.z);gl_Position=PV*vec4(P,1.);}`,
+  q=vec3(l,(g.z*2.-1.)*i1.z);f=vec4(s,i1.w,k,abs(n.z));e=vec4(hs,h.w+.5,i1.z);sheetTurn(P,N);gl_Position=PV*vec4(P,1.);}`,
  `in vec3 P;in vec3 N;in vec3 q;flat in vec4 f;flat in vec4 e;out vec4 o;${SHEETS}
  float eg(float d,float h,float w){return 1.-smoothstep(h-w*.5,h+w*.5,d);}
  void main(){vec3 c;float ao=1.,h=h1(vec2(f.x*77.,3.)),h2=h1(vec2(f.x*41.,8.));
@@ -120,7 +123,7 @@ function irisInit(low){
   T.set([x[0]*r,x[1]*r,k?-30:-15+h*.2,H(i+k*300),k?62:56+(H(i*5.7)-.5)*8,k?16.4:13.6+2.2*H(i*4.3),h,k?.2:.75,...x,0,...y,0],(k*NT+i)*16)}
  boxM=mesh({attrs:[{data:new Float32Array(bv),size:3},{data:new Float32Array(bn),size:4}],idx:new Uint16Array(bi),inst:{vecs:4,max:NT*2,data:T}});boxM.half=NT;
  // the hub: the binding every spindle runs into
- shaftP=prog('shaft',`layout(location=0) in vec2 g;uniform mat4 M;out vec3 P;out vec3 q;void main(){float a=g.x*TAU,r=mix(626.,380.,g.y)*step(g.y,.97);P=(M*vec4(cos(a)*r,sin(a)*r,14.-g.y*g.y*1700.,1.)).xyz;q=vec3(a,g.y*1700.*g.y,g.y);gl_Position=PV*vec4(P,1.);}`,
+ shaftP=prog('shaft',`layout(location=0) in vec2 g;uniform mat4 M;out vec3 P;out vec3 q;void main(){float a=g.x*TAU,r=mix(626.,380.,g.y)*step(g.y,.97);P=(M*vec4(cos(a)*r,sin(a)*r,14.-g.y*g.y*1700.,1.)).xyz;q=vec3(a,g.y*1700.*g.y,g.y);turnP(P);gl_Position=PV*vec4(P,1.);}`,
  `in vec3 P;in vec3 q;out vec4 o;${SHEETS}void main(){vec3 k=sheets(q.y,fwidth(q.y));float x=q.x/TAU*184.;vec3 c=mix(BK,OX*.8,strp(x,fwidth(x)));c=mix(c,CU*.35,k.x*.16);o=vec4(fogged(c*exp(-clamp(q.z,0.,1.)*6.)*(.25+key.w*.7),P),1.);}`);
  const Sg=grid(120,10);shaftM=mesh({attrs:[{data:Sg.uv,size:2}],idx:Sg.idx})
  // the binding itself, seen from between the pages: folded gatherings of paper, sewn round raised twisted cords. i0 row angle, centre radius, half length, seed

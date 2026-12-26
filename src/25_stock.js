@@ -92,7 +92,7 @@ void main(){
   }
   data_.x=8.+(tile>0.?k-6.:k);
  }
- P=X-eye;gl_Position=PV*vec4(P,1.);
+ P=X-eye;turnP(P);gl_Position=PV*vec4(P,1.);
 }`;
 const FS=`flat in float tile;in vec3 P,X;in vec2 uv;in float pocket;flat in vec4 data_;
 out vec4 o;uniform sampler2D shade;uniform sampler2DArray prints;
