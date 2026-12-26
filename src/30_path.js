@@ -26,8 +26,9 @@ const roomM=(o,s,cam,mirror)=>{const X=s.e,Y=add(mul(HA,P0U[1]),s.N,-P0F[1]),Z=a
 const HEAD=curve([[-1,0,0,0,0,0],[.9,0,0,0,0,.01],[2.1,-.03,0,0,.17,.02],[3.1,.02,-.03,-.10,.13,-.07],[4.1,.05,0,-.04,-.12,.02],[5,0,0,0,-.03,0],[5.7,.02,-.02,-.02,.0,-.16],[6.3,.02,0,0,0,-.02],[6.95,.52,.05,.02,.17,0],[7.35,.60,.05,.0,.20,0],[8,.30,.02,0,.10,0],[8.7,.05,0,0,0,0],[10,0,0,-.05,0,0]],true);
 const beltW=s=>{const p=BELT(s);return[BX[0]*p[0]+BZ[0]*p[2],p[1],BX[2]*p[0]+BZ[2]*p[2]]};   // press coordinates
 const beltT=s=>{const h=Math.max(.5,s*.004);return toDir(beltW(s),beltW(s+h))};
-// low across the turning rows to the rim, over the stacks of paper, over the roofs and down into the city
-const OUT=(()=>{const I=(x,d,z)=>IRP(R0+x,d,z);return V3([43.6,...HW(RIDE.TOP[0]-5.5,RIDE.TOP[1],RIDE.TOP[2]-.6)],[44,...HW(...RIDE.TOP)],[44.6,...I(93,.008,13.5)],[45.2,...I(106,.040,7.4)],[46,...I(124,.092,6.1)],[46.6,...I(165,.140,7.6)],[47.2,...I(250,.215,7.4)],[48,...I(430,.38,19)],[49,...I(660,.60,56)],[49.7,...I(850,.735,120)],...CITY.OVER.map(([b,...p])=>[b,...outP(CITYF,p)]),...[52.1,52.5,53].map(b=>[b,...outP(CITYF,CITY.way(b).p)]))})();
+// over the second roll (through it we would be looking down a ribbed tunnel), low across the turning rows to the rim, over the stacks of paper, over the roofs and
+// down into the city. H: off the top of our own roll
+const OUT=(()=>{const I=(x,d,z)=>IRP(R0+x,d,z),T=RIDE.TOP,H=(x,y,z)=>HW(T[0]+x,T[1]+y,T[2]+z);return V3([43.6,...H(-5.5,0,-.6)],[44,...H(0,0,0)],[44.35,...H(11,1,1.9)],[44.7,...H(24,11,1.2)],[45.1,...H(35,34,-6.5)],[45.5,...H(42,66,8.6-T[2])],[46,...I(124,.092,6.1)],[46.6,...I(165,.140,7.6)],[47.2,...I(250,.215,7.4)],[48,...I(430,.38,19)],[49,...I(660,.60,56)],[49.7,...I(850,.735,120)],...CITY.OVER.map(([b,...p])=>[b,...outP(CITYF,p)]),...[52.1,52.5,53].map(b=>[b,...outP(CITYF,CITY.way(b).p)]))})();
 const CITYIN=b=>inP(CITYF,OUT(b));                             // the same, in the city's coordinates
 // height of the fall down to the floor, distance of the plunge
 const FALL=lcurve([[59.4,CITY.DOWN[1]-CITY.FLOOR],[60.3,CITY.DOWN[1]-CITY.FLOOR],[61,588],[61.8,480],[62.5,338],[63.05,210],[63.55,112],[64.05,46],[64.45,15],[64.9,4.4],[65.4,1.25],[68.4,1.0]]);
@@ -58,7 +59,7 @@ const REG=[
  [39.75,b=>RIDE.pose(b)],                                       // a tooth of the wheel
  [43.95,b=>{ // let go at the top, across the plain, over the rim, toward the lights
    const p=OUT(b),t=toDir(p,OUT(b+.12)),see=ss(48.3,50.6,b);let u=nrm(mixv(HA,HN,ss(43.4,44.8,b))),f=nrm(mixv(t,toDir(p,outP(CITYF,[60,30,-160])),see));
-   const bank=(.34*bump_(b,45.35,.42)-.40*bump_(b,46.55,.45)+.22*bump_(b,47.6,.4));u=rotv(u,f,bank);return{p,f,u,tn:mix(mix(.86,.90,ss(44,46,b)),.56,ss(48.8,51.8,b))}}],
+   return{p,f,u,tn:mix(mix(.86,.90,ss(44,46,b)),.56,ss(48.8,51.8,b))}}],
  [51.9,b=>from(CITYF,CITY.way(b))],
  [60.2,b=>{ // the fall. like a leaf: it swings, tips, and lands on its back
    const d=FALL(b),k=ss(64.35,65.3,b),q=1-ss(62.4,63.5,b),on=ss(60.3,61.7,b),sw=Math.sin((b-59)*2.35)*on*q,th=mix(-1.45+.32*Math.sin((b-59)*2.9)*q,1.02,sss(64.05,65.15,b)),h=nrm([.12*sw,0,-1]),f=add(mul(h,Math.cos(th)),[0,1,0],Math.sin(th)),u=add(mul(h,-Math.sin(th)),[0,1,0],Math.cos(th)),early=1-sss(60,61.7,b);
@@ -67,8 +68,8 @@ const REG=[
    const s=BELTS(b),T=beltT(s),q=beltW(s),h=BELTH(b);const p=add(q,[0,1,0],h+RIDE.jolt(b));const lie=1-ss(67.8,69.2,b);
    const far=ss(76.6,79,b);let f=nrm(add(T,[0,1,0],mix(mix(-.02,-.13,ss(75.5,76.3,b)),.02,far)));
    // a brick: we look along the course at the ones beside us
-   const[gy,lk]=RIDE.glance(b);f=rotv(f,[0,1,0],-gy);f=nrm(add(mul(f,Math.cos(lk)),[0,1,0],Math.sin(lk)));f=nrm(mixv(f,nrm([0,.86,-.5]),lie));
-   const tw=ss(80.6,82.6,b);f=nrm(mixv(f,toDir(p,inP(PRESSF,outP(HALL1,GATEI))),tw));return from(PRESSF,{p,f,u:nrm(mixv(nrm(add([0,1,0],T,-.9*Math.sin(lk))),nrm([0,.5,.86]),lie)),tn:mix(.80,.70,far)})}],
+   const[gy,lk]=RIDE.glance(b);f=rotv(f,[0,1,0],-gy-LEAF.haul(b));f=nrm(add(mul(f,Math.cos(lk)),[0,1,0],Math.sin(lk)));f=nrm(mixv(f,nrm([0,.86,-.5]),lie));
+   const tw=WITH.hold?ss(81.5,83.5,b):ss(80.6,82.6,b);f=nrm(mixv(f,toDir(p,inP(PRESSF,outP(HALL1,GATEI))),tw));return from(PRESSF,{p,f,u:nrm(mixv(nrm(add([0,1,0],T,-.9*Math.sin(lk))),nrm([0,.5,.86]),lie)),tn:mix(.80,.70,far)})}],
  [85.4,b=>{ // between the towers, and up among the props to the place where nothing stands
    const p=HALLIN(b),f=nrm(mixv(toDir(p,GATEI),toDir(p,[0,0,-170]),sss(84.6,86,b)));return from(HALL1,{p,f,u:[0,1,0],tn:mix(.70,.62,ss(86,88.5,b))},b)}],
  [95.4,b=>{ // the retreat that shows what it was; the arches twice; over the roofs and through the wheel
@@ -99,7 +100,8 @@ function buildPath(){NS=Math.ceil((246+1.5)*HZ);const R=new Float64Array(NS*8),O
  for(let i=0;i<NS;i++){const s=rawPose((TB0+i/HZ-PH)/BAR);let q=s.q;if(last&&i-1<NSH&&i>=NSH)last=shiftQ(last,true);if(last&&q[0]*last[0]+q[1]*last[1]+q[2]*last[2]+q[3]*last[3]<0)q=q.map(x=>-x);last=q;R.set([s.p[0],s.p[1],s.p[2],q[0],q[1],q[2],q[3],s.tn],i*8)}
  for(let i=0;i<NS;i++){const bi=(TB0+i/HZ-PH)/BAR,sg=SMOOTH(bi)*HZ,sq=sg*Math.max(1,speedAt(bi)),K=Math.ceil(sq*2.6);let W=0,Wq=0;const a=[0,0,0,0,0,0,0,0],i8=i*8;for(let k=-K;k<=K;k++){const n=cl(i+k,0,NS-1),j=n*8,w=Math.exp(-.5*k*k/(sg*sg)),v=sq>sg?Math.exp(-.5*k*k/(sq*sq)):w;W+=w;Wq+=v;if((n>=NSH)!=(i>=NSH)){shifted(R,j,i>=NSH,SH_);for(let c=0;c<3;c++)a[c]+=w*(SH_[c]-R[i8+c]);const g=SH_[3]*R[i8+3]+SH_[4]*R[i8+4]+SH_[5]*R[i8+5]+SH_[6]*R[i8+6]<0?-v:v;for(let c=3;c<7;c++)a[c]+=g*SH_[c];a[7]+=v*R[j+7];continue}
   for(let c=0;c<3;c++)a[c]+=w*(R[j+c]-R[i8+c]);for(let c=3;c<8;c++)a[c]+=v*R[j+c]}
-  for(let c=0;c<3;c++)O[i8+c]=R[i8+c]+a[c]/W;const l=Math.hypot(a[3],a[4],a[5],a[6])||1;for(let c=3;c<7;c++)O[i8+c]=a[c]/l;O[i8+7]=a[7]/Wq}TBL=O}
+  for(let c=0;c<3;c++)O[i8+c]=R[i8+c]+a[c]/W;const l=Math.hypot(a[3],a[4],a[5],a[6])||1;
+  O.set(LEAF.lean([a[3]/l,a[4]/l,a[5]/l,a[6]/l],bi),i8+3);O[i8+7]=a[7]/Wq}TBL=O}    // the lean comes last: smoothed, it would reach into a sighting on a fast song
 const P4=new Float64Array(32);let LATE=false;                      // LATE: which place of the hall the last camera was given in
 const camAt=(t,o)=>{const x=cl((filmT(t)-TB0)*HZ,1,NS-3),i=x|0,u=x-i,T=TBL,u2=u*u,u3=u2*u;LATE=x>=NSH;let S=T,at=(i-1)*8;
  if(i+2>=NSH&&i-1<NSH){for(let k=0;k<4;k++){const j=(i-1+k)*8;if((i-1+k>=NSH)!=LATE){shifted(T,j,LATE,SH_);let d=0;const r=(LATE?Math.ceil(NSH):Math.ceil(NSH)-1)*8;for(let c=3;c<7;c++)d+=SH_[c]*T[r+c];if(d<0)for(let c=3;c<7;c++)SH_[c]*=-1;P4.set(SH_,k*8)}else for(let c=0;c<8;c++)P4[k*8+c]=T[j+c]}S=P4;at=0}

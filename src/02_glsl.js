@@ -10,8 +10,16 @@ layout(std140) uniform Frame{
  vec4 rim;     // rim colour, strength
  vec4 lamp;    // position of the warm point light (camera-relative), strength
  vec4 lampC;   // its colour, falloff distance
- vec4 env;     // low, mid, high loudness, beat ratchet 0..1
- vec4 mode;    // x: scale multiplier for fog distance; y,z,w free
+ vec4 mode;    // x: scale multiplier for fog distance; y: pixels per unit at distance 1; z,w free
+ // the whole place as one sheet that is being turned (29_turn). It lies flat while foldP.w and foldE.y are both 0
+ vec4 foldP;   // a point on the crease, from the eye; how far the sheet has turned
+ vec4 foldL;   // which way it runs out from there; radius of the roll
+ vec4 foldN;   // up out of the sheet; how much the part beyond the roll bows, per unit
+ vec4 foldE;   // how far from that point the crease is; angle of the other side (0: it stays); how much further it has got per unit along the crease; the most it turns
+ // the room, printed on the land. x: how much of it is there; y: folds to a picture on the tall sheets, 0: they are part of the one picture; z: which way its
+ // middle lies; w: where it ends above, 0: only the tall sheets have it
+ vec4 paper;
+ vec4 from;    // the one point from which it is a whole room; how far it is askew
 };
 `;
 const VLIB=`#version 300 es
@@ -19,6 +27,22 @@ precision highp float;precision highp int;precision highp sampler2D;precision hi
 ${FRAME_GLSL}
 const float PI=3.14159265,TAU=6.2831853;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+// Everything a world draws goes through this last, position and normal: beyond the crease it goes round the roll and on, keeping its height over the sheet
+void sheetTurn(inout vec3 P,inout vec3 N){
+ if(foldP.w!=0.||foldE.y!=0.){
+  vec3 l=foldL.xyz,n=foldN.xyz,d=P-foldP.xyz;float s=dot(d,l),h=dot(d,n),T=foldP.w,along=dot(d,cross(n,l));
+  if(s<0.&&foldE.y!=0.){s=-s;l=-l;T=foldE.y;}
+  s-=foldE.x;T=clamp(T*max(0.,1.+foldE.z*along),0.,foldE.w);
+  if(s>0.&&T>0.){
+   // a: how far round the roll; m: what is left beyond it, an arc of half angle x
+   float R=foldL.w,a=min(s/R,T),m=max(0.,s-T*R),x=.5*foldN.w*m,b=a+2.*x,c=cos(b),q=sin(b);
+   vec2 p=R*vec2(sin(a),1.-cos(a))+m*(1.-x*x/6.+x*x*x*x/120.)*vec2(cos(a+x),sin(a+x));
+   P+=l*(p.x-h*q-s)+n*(p.y+h*c-h);
+   float nl=dot(N,l),nn=dot(N,n);N+=l*(nl*(c-1.)-nn*q)+n*(nl*q+nn*(c-1.));
+  }
+ }
+}
+void turnP(inout vec3 P){vec3 n=vec3(0.);sheetTurn(P,n);}
 `;
 const FLIB=`#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DArray;

@@ -45,6 +45,68 @@ A second roll closes into ours at 41.75. `turnedTo` in `28_ride` takes the angle
 and the loading flight in `line`. Calm mode keeps a quarter turn and skips the glance back. At bars 68-76 we occupy the missing strip in a wall.
 Keep the sky openings clear. A sagging line below them reads as a smile, a closed lens as a mask.
 
+## The place is turned too (`29_turn`; added 2026-12-26, the owner has not ruled on it yet)
+We lie on a page, and something turns it. The camera used to fly straight ahead over ground that lay still. People report being hauled down, sideways or backwards, and a turn that
+stops half way and stays; almost nobody reports flying forward.
+
+| bars | what is turned | how it has hold of us |
+|---|---|---|
+| 8 | the first page, by its lower corner, so that the fold climbs the room from our feet | |
+| 44-51 | the plain rolls up behind us and goes over our heads | our own page is lifted on the left and rolls right over, then the view leans that way and stays there |
+| 57.8-62.5 | the hills shut like a book along the line we drop on, the left first | the view gives way half a bar after them |
+| 75-83.5 | we are. It pulls us out of the wall, turns us to face it and drags us off, backwards along the belt, then sideways along the strips. Once round, slowly, always the same way; only the seam is met face on | from outside, the wall is one picture of our own room, and the place that was ours is in its chair. It comes down behind us, column by column |
+| 83-93 | the valley's left side gets up as the seam opens, stands over us and is laid open before the sighting | the view leans from 77.2 to 85.8 |
+| 96.5-98.2 | it gets up again as we are drawn out backwards, the far end first, and stops half way | |
+| 101.5-105.2 | the land we saw first goes up behind us as the next one is laid down | the view gives way half a bar after it |
+| 107-111.7 | half of the last plain stands up beside us like a page, and is laid down | our own page |
+
+- It has hold of us before it turns the place: first our page, then the view. Right after a sighting (57.8, 101.5) the place begins, because until then the view has to be still. At 96.5-98.2 nothing goes before it.
+  It takes one side, holds, and lets go. The view does not rock from side to side.
+- The room stays printed on the land. It is **one** picture, a quarter of the horizon wide, whole from a single point of the camera's way (`SEAT`). Each ridge shows its part from the
+  next seat, so the room comes apart as we move on and is folded up together with the land. In the valley the crease runs through it: lamp and window go up with the side that is turned,
+  the chair stays. Only the two sheets we fall between (60-63) carry it more than once. The last plain carries none: its folds are too small and too many for a picture.
+  Looking the picture up is what costs, so the shader does it only where it shows.
+- `PAPER` says how much of it is there: it comes strip by strip, the nearest first, and has drained out before every sighting.
+- **None of it may touch a sighting.** Within the four windows the picture must be the same to the byte with and without it: `node tools/lab.mjs labs/turn.js`. The lean is
+  put on after the camera path has been smoothed; smoothed in, it reached into the sightings on a fast song. After the second one the two dark places take until 97.2 to fade; until then
+  no fold may stand in front of them.
+- Whatever a turned world draws ends its vertex shader with `turnP(P)` or `sheetTurn(P,N)`; anything that does not stays behind in the air. It bends at its corners only, so a long sheet has
+  to be cut in pieces (`STOCK.run`). `enter` lays every world flat, so set a turn after it and before `frame.push()`. What opens and shuts to let us through (gate, door) is drawn `bare()`.
+- `WITH` at the top of the file switches the three parts off one by one: `turning`; `rooms`; `hold` (our page, the view, the corner at bar 8 and all of 75-83.5).
+
+What went wrong on the way there, and what it was taken for:
+- Many small rooms in rows, or a printed lamp that shines: a town at night. The print is ink: it never gets lighter than the paper.
+- A picture that hangs level: a furnished room standing there. It hangs askew.
+- Its floor, its legs and its framed flower: eyes and knees. They are left out.
+- Folds that wind round the line we look along, because they turn past upright or some places are further than others: a tunnel. The hills and the valley stop short of upright.
+- The round end of the last plain when it curls over: a hooded head. It stands up and no further.
+- The wall of prints, seen from outside with a lamp in each: a building. There it is one large picture (`whole`). Left standing at the end of the belt it was a block of flats, so it comes down.
+- The piles of paper round the rim of a plain, over our heads: blocks of flats as well. They sink into it before it is turned (`rim`).
+
+## What people report, and where the film has it (2026-12-26; evidence, not a ruling)
+Most telling first: how common it is, times how far it sets salvia apart. Lab studies are small. The forum count is 212 people in four Drugs-Forum threads, counted once.
+
+| reported | how often | bars |
+|---|---|---|
+| hauled along one line, as if down were somewhere else | forum 117 of 212: down 29, sideways 28, back 14, up 7, forward 1; lab 6 of 30 | 57.8-65, 75.6-83.5, 96-98 |
+| being a piece of the thing one looks at, held in its place | forum 47 of 212, for 16 the room's own wall, bed or carpet; lab 3 of 8 | 31-44, 68-76 |
+| a part-turn that stops and stays | forum 53 of 212; lab 6 of 30 | 46-51, 59-60, 79-84, 97.4-98.2, 103 |
+| two places at once, oneself on the join | lab 5 of 8; forum only 17 of 212 | partly 101.5-105.2 |
+| one whole place exchanged for another | web 73%, LSD 31% | throughout |
+| one fold that goes through the room and through oneself | lab 4 of 30 | 8, 44-51 |
+| one equal unit in a long row that moves as a whole | forum 30 of 212 | 24-44 |
+| a page that turns with one on it, to nearly the same again | forum 18 of 212, 8 of them are the page | 8-21, 114.9 |
+| somebody else decides | web 62% meet someone, LSD 28%; lab 11 of 30 | the sightings; the paper's reactions |
+| it was always like this; one small act again and again | forum 19 and 25 of 212 | **missing** |
+| depth drains out and one is stuck on the flat | lab 2 of 8; forum 34 of 212 | 7-8, not again |
+| the world is a thin covering, pulled off and hung back | forum 17 of 212 | 8, 44-51, 115.9 |
+| in within seconds, out in pieces | lab 26 of 30 | 8, 116-130 |
+| scenes go past a still seat, then one is in one of them | web 67%, LSD 16% | 24-38 |
+
+- What it is not: patterns crawling over a room that stays, a picture that moves with the music, glow or colour as the event, a slow start, flying straight ahead, a show put on for an onlooker.
+- Sources: Addy 2015 (10.1177/0269881115570081), MacLean 2013 (10.1007/s00213-012-2912-9), Maqueda 2015 (10.1093/ijnp/pyv065); web reports: Stiefel 2014 (10.3389/fnint.2014.00020), its
+  coding counted again. The comparison is almost only with LSD, and on side, axis and speed nobody has measured anything.
+
 ## Who the Lady is (owner's decision, 2026-12-23; overrides anything here that describes her body)
 - She is a presence, a spirit. She is not a female human and has no single physical shape: no modelled face, hand, hair, dress or lap.
 - Her presence is distinct from the local reactions of the paper.
@@ -122,26 +184,26 @@ Which scene belongs to which stage is a reading of the film as it stands.
 | bars | song (measured on the stems) | film |
 |---|---|---|
 | 0-8 | kick and percussion only; the kick stops 7.25-8 | the room; it flattens into a print, then holds still |
-| 8-24 | bass in; voice 8.24-17.7 and 20.0-21.7 | first page turns on 8; caught between pages; round the spine; the view rolls upright onto the plain (21-23) |
+| 8-24 | bass in; voice 8.24-17.7 and 20.0-21.7 | first page turns on 8, by its lower corner; caught between pages; round the spine; the view rolls upright onto the plain (21-23) |
 | 24-38 | drums out; a sung phrase from every even bar + .25 | drop into a queue of prints of the same room. The sides open unevenly and each print joins the roll |
 | 38-40 | snare build | the edges bend in and we slip into a vacant fold |
-| 40-56 | full drop | carried around with the roll, free at the top (44), low over the rim (49), slowing between banks of folds (52) |
-| 56-60 | near silence, starts exactly on 56.0 | one stroke of lightning on 56.0 shows the first sighting; held to 57.4, then parallax takes it apart |
-| 60-68 | pads and voice, phrases at 60.36, 62.36, 66.37 | fall between two endless sheets to the press. The surface gathers around us and folds us into our own room (66.7-68) |
-| 68-84 | bass, no drums | the wall tightens ahead of each arriving print. Pushed out at 75.6, we follow the belt as it parts into ribbons and gathers at the seam |
-| 84-92 | light drums return on 83.75 | the seam opens to release us over the tiers |
+| 40-56 | full drop | carried around with the roll, free at the top (44), over the second roll, low over the rim (49) while the plain goes over our heads, slowing between banks of folds (52) |
+| 56-60 | near silence, starts exactly on 56.0 | one stroke of lightning on 56.0 shows the first sighting; held to 57.4, then parallax takes it apart and the hills begin to shut |
+| 60-68 | pads and voice, phrases at 60.36, 62.36, 66.37 | the hills shut on us as we fall between two endless sheets to the press. The surface gathers around us and folds us into our own room (66.7-68) |
+| 68-84 | bass, no drums | the wall tightens ahead of each arriving print. Pulled out at 75.6 we face it: it is our own room. We are dragged backwards along the belt while it comes down, then sideways along the ribbons to the seam |
+| 84-92 | light drums return on 83.75 | the seam opens to release us over the tiers. One side of the valley gets up and stands over us, and is laid open |
 | 92-95.75 | voice, drums and bass all stop | second sighting: the valley dims, one stroke of lightning on 94.0 shows it, held to 95.6 |
 | 96-100 | rise | backwards through an opening (97.5). Its two edges meet behind us (98.12) |
-| 100-116 | full drop; voice 100.21-101.37, 103.25-103.92, unbroken from 104.12 | third sighting, struck by lightning on the drop (100.0, held to 101.4), apart, round to the right, again under hanging folds (106.0, held to 107), between two giant sheets (108.5), low across the mirrored plain and back into the slot |
+| 100-116 | full drop; voice 100.21-101.37, 103.25-103.92, unbroken from 104.12 | third sighting, struck by lightning on the drop (100.0, held to 101.4), apart, round to the right, again under hanging folds (106.0, held to 107), between two giant sheets (108.5), low across the mirrored plain as its raised half is laid down, and back into the slot |
 | 116-130 | silence | the room, mirrored; clock backward, chair turned round, stripes left on our hands, the picture blinks at 124.6, the book turns a page back by itself at 127.5 |
 
-Worlds are exchanged only where something hides it (constants above `scene`): the plain is behind us at 51.2, two printed flaps at 68.05, past the gate 87.3,
+Worlds are exchanged only where something hides it (constants above `scene`): the plain is behind us at 51.2, its skyline has sunk behind the hills by 52.4, two printed flaps at 68.05, past the gate 87.3,
 the shut door 98.2, over the last folds 108.9. The hall stands in two places: at `SHIFT` (94.6) the camera's coordinates pass from one to the other,
 inside a room from which nothing else is visible. `camAt` and `buildPath` handle it; anything that differences camera positions must use `shiftP`, `shiftQ`.
 
 ## Code map
 `src/19_song` any song to film bars: `analyzeSong` (tempo, beats), `hear` and `turns` (where it turns), `makeMap`. `src/20_world` constants, clocks, page timing. `21_pages` books, prints. `22_iris` far view of the books. `23_fabric` belt, ribbons, press, hangings, night. `24_places` places and solids shared by the worlds. `25_sheet` the viewer's own page at the bottom of the frame.
-`25_stock` curved paper, connected sheets, room fragments, levels of detail and lightning shadows. `26_city` first sighting and the skyline of the plain. `27_props` second sighting, gate, door. `28_ride` the line, the roll, the wall. `28_arches` third sighting. `29_where` where they all stand.
+`25_stock` curved paper, connected sheets, room fragments, levels of detail and lightning shadows. `26_city` first sighting and the skyline of the plain. `27_props` second sighting, gate, door. `28_ride` the line, the roll, the wall. `28_arches` third sighting. `29_turn` how the places are turned and how it takes hold of us first. `29_where` where they all stand.
 `30_path` the camera. `40_scene` what is drawn when,
 light, fog (all the timed curves are at the top). `45_post` print finish. `50_player` song loading, controls, quality steps.
 `10_room` draws the room baked by `tools/bake_room.mjs` into `assets/`. `11_folds` batches the moving leaves close to the camera.
@@ -149,6 +211,11 @@ The ridge and hanging sheet builders sample the camera path (`way_`, `wayPts`) t
 
 Things that look odd in the code and are deliberate:
 - Near pages turn by rolling over themselves (`rollAt` in `21_pages`, `rollU` in `30_path`). A stiff page swings through the camera and reads as a cut.
+- At 44.4-45.5 we go over the second roll. The straight way leads through it, and there one looks down a spoked wheel.
+- A plain that is being turned is drawn with `rowF`, the same straight pieces cut smaller. Nothing shifts when it takes over from `rowM`.
+- From 43.2 the city has its depth to itself (`scene`), so that no ridge changes places with the skyline when the plain is dropped at 51.2.
+- The valley has a second copy (`G.t` in `27_props`) for while it is turned: its long sheets are in pieces, and its far end stops where it is out of sight.
+- The floor of the press is level under the belt. We look back along it, and a rise would stand in front of the wall.
 - `pageA` is never wrapped to +-180 degrees. Wrapping it sent the camera through the spine.
 - The ribbons are the `RIB` block at the end of `23_fabric`. `night()` there copies the backdrop's colour: change both together.
 - Below 65.15 the city shares one depth buffer with the press floor; after that the press has its own, because it needs a near plane of 0.045.
@@ -157,6 +224,7 @@ Things that look odd in the code and are deliberate:
 - `node tools/shoot.mjs name 20 20.5 21` or `name 40:44:.15`: stills by bar, plus `shots/name_sheet.jpg`. Env: W H TW TC, LOW=1.
 - `node tools/lab.mjs labs/folds.js` checks that each room print is distinct and that the bank reacts and returns to the same image on seek.
   The original figure studies use `labs/legacy_figures.js`, which stays outside the player.
+- `node tools/lab.mjs labs/turn.js` checks that the sightings are untouched by the turning and that a seek lands in the same turn, in calm mode and over a short song too.
 - `node tools/continuity.mjs [from to]`: compares every 1/60 s frame with its neighbours and lists jumps. Known and wanted: the last page
   turn at 114.9 and a faint print-to-room swap at 115.9. Anything else is new.
 - `node tools/perf.mjs`: frame cost. `node tools/pathcheck.mjs from to step`: camera path. `node tools/where.mjs bar x y z [place]`: is it on screen.

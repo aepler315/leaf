@@ -27,13 +27,13 @@ const rollBuild=own=>{
   const gap=own?(1-ss(1,5,d))*(1-ss(0,2,q)):0;
   const h=HT-4.2*gap;
   STOCK.put(L,add([COLX(2*j),0,0],e,FEET+h/2),[-2*PW_,0,0],mul(e,h/2),mul(t,PW_*2),
-   i%3===1?2:0,i+j,0,own?.78:.44,q<3&&(!own||d<4)?0:q<5?1:q<14?2:3)
+   i%3===1?2:0,i+j,0,own?.78:.44,q<3&&(!own||d<4)?0:q<5||!own&&j>0?1:q<14?2:3)
  }
  for(let i=0;i<16;i++){const a=i/16*TAU,e=[0,Math.cos(a),Math.sin(a)];STOCK.sheet(L,add([SIDE,0,0],e,3.6),[66,0,0],mul([0,-e[2],e[1]],.8),mul(e,.15),2,PW_)}
  return STOCK.pack(L)
 };
 const init=()=>{DT_=DT_||[rollBuild(true),rollBuild(false)];G=DT_.map(d=>[0,1,2].map(k=>STOCK.gpu(d,k)));W=STOCK.live(700,0);S_=STOCK.live(24,0)};
-const roll=(g,cx,A)=>{const p=rel(HW(cx,CY,CZ));mBasis(MR,HB,eA(A),tA(A),p);const d=len(p);STOCK.draw(g[d>45?2:d>24?1:0],[0,0,0],0,{M:MR,st:STR,room:2.18})};
+const roll=(g,cx,A)=>{const p=rel(HW(cx,CY,CZ));mBasis(MR,HB,eA(A),tA(A),p);const d=len(add(p,HB,cl(-dot(p,HB),-62,62)));STOCK.draw(g[d>45?2:d>24?1:0],[0,0,0],0,{M:MR,st:STR,room:2.18})};
 const back_=b=>CALM?0:sss(41.95,42.25,b)*(1-sss(42.62,42.95,b));
 // As a closure approaches, one bank starts to bend early. The opposite bank
 // yields late. The impulse comes back down the queue after we have moved.
@@ -114,9 +114,11 @@ function wall(b){
     if(d<7&&t>-.45&&t<.5)curl+=ss(-.45,.02,t)*(1-ss(.07,.5,t))*(1-d/7);
    }
    if(missing)continue;
-   const {o,n,t}=brickAt(c,r);
+   const B=brickAt(c,r),{t}=B,x=c+(r%2?.5:0);let{o,n}=B,up=UP,wide=1;
+   // coming down it stays one sheet: it lies further out than it stood, so every strip gets as much wider
+   const fl=LEAF.fall(b,.5+x/COLS);if(fl>0){const y=(r+.5)*BH,s=Math.sin(fl),k=Math.cos(fl);wide+=y*s/(RW+BD);o=add(add(o,UP,y*(k-1)+.4*s),n,-y*s);up=add(mul(UP,k),n,-s);n=add(mul(n,k),UP,s)}
    const pull=curl*(CALM?.25:.64);
-   W.put(rel(add(o,UP,(1-u*u)*7)),mul(t,-BW*1.07),[0,BH*.52,0],mul(n,BW),r%3===2?7:6,121+c+48*r,pull,.90);
+   W.put(rel(add(o,UP,(1-u*u)*7)),mul(t,-BW*1.07*wide),mul(up,BH*.52),mul(n,BW),r%3===2?7:6,121+c+48*r,pull,.90);
   }
  }
  // The same sheet leaves the line, turns and folds down to its final width.
