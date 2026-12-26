@@ -74,65 +74,35 @@ void main(){float h=i0.w,part=a0.w,ao=a1.w;vec3 U=i1.xyz,F=i2.xyz,p,n;vU=U;
  vP=p;vN=n;vS=vec4(a2.x,a2.y*h,ao,a2.w);vC=vec4(i3.w,i5.w,h,part);gl_Position=PV*vec4(p,1.);}`;
 const figFS=`${FACE_GLSL}
 in vec3 vP;centroid in vec3 vN;in vec4 vS;flat in vec4 vC;in vec3 vU;out vec4 o;
-void main(){vec3 n=normalize(vN),v=normalize(-vP);float x=vS.x,w=fwidth(x),y=vS.y,fy=max(length(vec2(dFdx(y),dFdy(y))),1e-6),ao=vS.z,ln=0.,tn=0.;
- // a colossal figure is stacks of paper: sheet edges, spaced by pixel footprint in octaves that crossfade. px: a pixel, on a figure 6 tall.
- // Lines (a) go first with distance, then the sheet-to-sheet tone, tilt and print offset (b). Human-size cloth keeps only a faint line
- float px=fy*6./vC.z,gi=smoothstep(30.,300.,vC.z),pp=vS.w*step(vC.w,1.5)*smoothstep(4e-6,2e-5,px),a=pp*mix(.15*(1.-smoothstep(.0050,.0145,px)),(1.-smoothstep(.016,.045,px))*mix(1.,.30,smoothstep(.0045,.0125,px)),gi),b=pp*gi*(1.-smoothstep(.022,.060,px));
- // Every strength below is a function of (octave - level), so nothing jumps as the level moves
- if(max(a,b)>.001){float u=vC.z*7.5e-5,lv=max(log2(fy*6./u),0.),k=floor(lv),f=lv-k,s0=u*exp2(k),W=.17*u*exp2(lv);vec3 sp=s0*vec3(1.,2.,4.),q=y/sp,id=floor(q),wa=fy/sp,
-   e=vec3(1.-band(q.x,W/sp.x,1.,wa.x),1.-band(q.y,W/sp.y,1.,wa.y),1.-band(q.z,W/sp.z,1.,wa.z)),g=vec3(.6*(1.-f),1.-.4*f,1.),hs=vec3(h1(vec2(id.x,3.)),h1(vec2(id.y,3.)),h1(vec2(id.z,3.)))-.5,wt=vec3(1.-f,2.-abs(f-.5),f)*.62;
-  e*=g;ln=max(max(e.x,e.y),e.z);tn=dot(hs,wt);
-  x+=b*clamp(w*5.,0.,.035)*tn*smoothstep(.92,.98,vS.w);
-  n=normalize(n+vU*b*(mix(fract(q.x),fract(q.y),smoothstep(0.,1.,f))-.45)*.5);}
- float s=strp(x,w),nv=max(0.,dot(n,v)),rd=smoothstep(.40,1.,ao);vec3 c=vC.x<.5?mix(CU,OX,s):vC.x<1.5?mix(CU,TE,s):vC.x>2.5?mix(TE*1.35,BK,s*.8):mix(mix(vec3(.215,.022,.034),vec3(.50,.110,.105),rd),mix(BK,vec3(.048,.017,.024),rd),s);
- bool skin=vC.w>.5&&vC.w<2.05||vC.w>4.5;float sat=step(1.5,vC.x)*step(vC.x,2.5)*(skin||vC.w>2.05&&vC.w<2.5?0.:1.);if(skin){c=YE;if(vC.w>1.5&&vC.w<2.05&&vS.w>.60){vec2 q=vec2(vS.x,vS.y/vC.z);vec4 k=face(q,fy/vC.z*.8,fract(vC.z*7.31),0.);c=mix(c,k.rgb,k.a*smoothstep(.60,.72,vS.w));}}
- else if(vC.w>2.05&&vC.w<2.5)c=mix(TE*2.1,CU,step(abs(vS.x-.5),.16));
- c*=1.+(b*mix(.35,.11,smoothstep(.0045,.0125,px))+a*.10)*tn;ao*=1.-a*ln*.65;
- vec3 l=lit(c,n,vP,ao);
- // black and crimson is satin: a sheen on the ridges that the black stripes catch too
- if(skin)l+=c*.16*ao;
- if(sat>.5){float k=max(0.,dot(n,normalize(key.xyz+v)));k*=k;k*=k;l+=(vec3(.34,.050,.060)*(k*k*key.w*.55)+rim.rgb*(rim.w*.30*(1.-nv)*(1.-nv)))*mix(.35,1.,rd)*mix(1.,.62,s);}
- // glow: more of the light that is there, and some from the viewer's side, so the form stays
- l+=vC.y*ao*(l*.45+c*(.05+.32*nv*nv)*ao+rim.rgb*(.30*pow(1.-nv,3.)))*(1.-.6*min(l,1.));
- if(sat>.5)l/=1.+.75*max(l.r-.38,0.); // crimson never burns out to signal red
+void main(){vec3 n=normalize(vN),v=normalize(-vP);float x=vS.x,t=vS.y/vC.z,ao=vS.z,nv=max(0.,dot(n,v)),w=max(fwidth(x),fwidth(t)*3.);
+ vec4 k=folk(vec2(x+.22,(1.-t)*4.),smoothstep(.030,.008,w));vec3 a=vC.x<1.5?CU:vC.x<2.5?vec3(.30,.034,.046):TE*1.1,b=vC.x<.5?OX:vC.x<1.5?TE*.9:vC.x<2.5?BK*1.3:BK,c=mix(a,b,k.x)*(1.-.35*k.w*k.w);
+ // where a head is, the cloth has soft hollows (see FACE_GLSL)
+ if(t>.86&&x<1.5){vec4 q=face(vec2(vS.w*1.15,(t-.924)/.050),w*1.5,fract(vC.z*7.31),0.);c=mix(c,q.rgb*.6,q.a*(1.-smoothstep(.02,.07,w))*smoothstep(1.5,1.1,x));}
+ vec3 l=lit(c,n,vP,ao);l+=vC.y*ao*(l*.45+c*(.05+.32*nv*nv)*ao+rim.rgb*(.30*pow(1.-nv,3.)))*(1.-.6*min(l,1.));
+ if(vC.x>1.5&&vC.x<2.5){float h=max(0.,dot(n,normalize(key.xyz+v)));h*=h;h*=h;l+=(vec3(.34,.050,.060)*(h*h*key.w*.4)+rim.rgb*(rim.w*.22*(1.-nv)*(1.-nv)))*ao;}
  o=vec4(fogged(l,vP),1.);}`;
 // ---- the meshes, built once
 const figTh=(g,G,tf)=>g<FIG_GF?g/FIG_GF*tf:tf+(g-FIG_GF)/(G-FIG_GF)*(Math.PI-tf);  // distance from the front in periods -> angle
-const figPleat=g=>{const x=g<.36?g/.72:g+.14;return Math.pow(Math.abs(Math.cos(Math.PI*x)),.62)}; // 1 on a ridge, a crease in the middle of each broad stripe
 const figTab=(T,y)=>{let i=0;while(i<T.length-2&&y>T[i+1][0])i++;const a=T[Math.max(i-1,0)],b=T[i],c=T[i+1],d=T[Math.min(i+2,T.length-1)],h=c[0]-b[0],t=cl((y-b[0])/h);return b.map((v,k)=>{const m0=(c[k]-a[k])/((c[0]-a[0])||1)*h,m1=(d[k]-b[k])/((d[0]-b[0])||1)*h,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*v+(t3-2*t2+t)*m0+(3*t2-2*t3)*c[k]+(t3-t2)*m1})};
 // columns: a dense front panel, then n to a flute (near: for the first two flutes)
 const figCols=(G,n,front,near)=>{const g=[...front];let x=.36;while(x<G-1e-6){g.push(x);x+=1/(near&&x<2.36-1e-6?near:n)}g.push(G);return[...g,...g.slice(1,-1).reverse().map(x=>-x)]};
 const figRows=(...seg)=>{const r=[];for(const[a,b,n,e=1]of seg)for(let i=r.length?1:0;i<=n;i++)r.push(a+(b-a)*Math.pow(i/n,e));return r};
-//      y     rx    rz   pleat depth
-const FIG_ROBE=[[0,.122,.098,.060],[.02,.120,.096,.060],[.07,.117,.093,.058],[.18,.112,.089,.056],[.34,.106,.083,.052],[.50,.100,.077,.048],[.62,.094,.070,.045],[.70,.084,.061,.04],[.76,.064,.048,.03],[.788,.047,.037,.02],[.806,.026,.025,0]];
-//      k    r     y       the mantle, from the collar over the shoulders to its rolled edge and back under
-const FIG_MANT=[[0,.025,.824],[.16,.036,.812],[.32,.058,.800],[.5,.0800,.784],[.68,.0925,.758],[.80,.0965,.736],[.86,.0960,.727],[.92,.089,.725],[1,.066,.741]];
-//      k    r     y      pleat   the collar: two small ruffs of folded page, one on the other
-const FIG_RUFF=[[0,.029,.8055,0],[.09,.0385,.8080,.5],[.18,.0462,.8125,1],[.25,.0482,.8162,1],[.32,.0462,.8194,1],[.43,.0365,.8194,.5],[.51,.0310,.8204,.2],[.59,.0350,.8226,.7],[.67,.0392,.8258,1],[.74,.0404,.8290,1],[.81,.0384,.8318,1],[.91,.0285,.8328,.4],[1,.0185,.8338,0]];
 const figBuild=q=>{const P=[],N=[],S=[],I=[];
  // a closed ring of columns swept along rows. f(a,b)->xyz, s(a,b)->[stripe,height,extra,paper,ao]; rows run "up" (sg=1) or "down" (-1)
  const surf=(part,cols,rows,f,s,sg=1,ea=.02,eb=.003)=>{const o=P.length/4,n=cols.length,b0=rows[0],b1=rows[rows.length-1],lo=Math.min(b0,b1),hi=Math.max(b0,b1);
   for(const b of rows)for(const a of cols){const p=f(a,b),k=cl(b,lo+eb,hi-eb),m=nrm(cross(sub(f(a+ea,k),f(a-ea,k)),sub(f(a,k+eb),f(a,k-eb)))),t=s(a,b);P.push(...p,part);N.push(m[0]*sg,m[1]*sg,m[2]*sg,t[4]);S.push(t[0],t[1],t[2],t[3])}
   for(let j=0;j<rows.length-1;j++)for(let i=0;i<n;i++){const u=o+j*n+i,v=o+j*n+(i+1)%n;sg>0?I.push(u,v,v+n,u,v+n,u+n):I.push(u,v+n,v,u,u+n,v+n)}};
  const fold=(a,G)=>{let g=Math.abs(a),s=a<0?-1:1;if(g>G){g=2*G-g;s=-s}return[g,s]};
- // nobody has a body: slabs, set one on another with a little air between, that stand and lean and turn as somebody would
- const Gh=5.86,hth=g=>g/Gh*Math.PI;
- // the head is a block with its corners worn off, wider than it is high. stripe and height carry the place on the face, paper how far forward it is
- const box=(part,c,r,p,hc,rows,st)=>surf(part,hc,rows,(a,f)=>{const[g,s]=fold(a,Gh),t=s*hth(g),d=[Math.sin(f)*Math.sin(t),-Math.cos(f),Math.sin(f)*Math.cos(t)],k=Math.pow(Math.pow(Math.abs(d[0]),p)+Math.pow(Math.abs(d[1]),p)+Math.pow(Math.abs(d[2]),p),-1/p);return[c[0]+d[0]*k*r[0],c[1]+d[1]*k*r[1],c[2]+d[2]*k*r[2]]},st,1,.02,.02);
- const HR=[.098,.064,.062],HC=[0,.885,.004],q3=(c,r,p,a,f)=>{const[g,s]=fold(a,Gh),t=s*hth(g),d=[Math.sin(f)*Math.sin(t),-Math.cos(f),Math.sin(f)*Math.cos(t)],k=Math.pow(Math.pow(Math.abs(d[0]),p)+Math.pow(Math.abs(d[1]),p)+Math.pow(Math.abs(d[2]),p),-1/p);return mul(d,k)},hd=q.hd;
- box(2,HC,HR,6,hd,q.head,(a,f)=>{const v=q3(HC,HR,6,a,f);return[v[0]*HR[0]/HR[1],v[1],0,v[2],mix(.55,1,ss(-1,.2,v[1]))]});
- // the attendant's cap: only a slab of another colour
- box(2.3,[.010,.980,.004],[.112,.022,.070],7,hd,q.head,(a,f)=>{const v=q3(0,0,4,a,f);return[v[1]*.5+.75,0,0,0,.9]});
- const st=(k,lo)=>(a,f)=>{const g=fold(a,Gh)[0],y=-Math.cos(f);return[FIG_C0+g*k,.5+.4*y,0,1,mix(lo,1,ss(-1.1,-.2,y))]};
- box(0,[0,.300,0],[.082,.300,.066],9,hd,q.body,st(1,.5));          // what it stands on
- box(0,[.006,.706,0],[.112,.088,.074],7,hd,q.body,st(1.3,.45));     // wider, where shoulders would be
- box(0,[-.010,.560,.074],[.090,.024,.026],5,hd,q.head,st(1.3,.6));  // a bar across the front, as arms are folded
+ // a body is the same outline as everything else here (`folkG` in 25_folk), one strip of cloth from the floor to the top of the head: no arms, no hands, no hem
+ {const K=1/3.2,wd=y=>Math.max(folkW(y),y>.6?mix(.2,.235,ss(.72,1,y)):0)*K,rows=q.body.slice().reverse().map(y=>1-y); // height from the soles
+ surf(1,q.hd,rows,(a,t)=>{const y=cl(1-t),g=fold(a,3),th=g[1]*g[0]/3*Math.PI,w=wd(y),e=y<.004?.05:1;return[folkC(y)*K+w*e*Math.sin(th),t,.80*w*e*Math.cos(th)]},(a,t)=>{const g=fold(a,3);return[g[0],t,ss(.825,.875,t),g[1]*Math.sin(g[0]/3*Math.PI),mix(.5,1,ss(0,.22,t))*mix(1,.62,ss(.10,.13,1-t)*(1-ss(.17,.26,1-t)))]},1,.02,.003)}
  const nv=P.length/4;figs.tris.push(I.length/3);return mesh({attrs:[{data:new Float32Array(P),size:4},{data:new Float32Array(N),size:4},{data:new Float32Array(S),size:4}],idx:nv>65535?new Uint32Array(I):new Uint16Array(I),inst:{vecs:FIG_VECS,max:q.max}})};
-const HCOL=n=>{const r=[];for(let i=0;i<=n/2;i++)r.push(5.86*i/(n/2));return[...r,...r.slice(1,-1).reverse().map(x=>-x)]};
+const HCOL=n=>{const r=[];for(let i=0;i<=n/2;i++)r.push(3*i/(n/2));return[...r,...r.slice(1,-1).reverse().map(x=>-x)]};
+const BROW=[0,.004,.015,.035,.055,.08,.105,.13,.145,.158,.171,.184,.197,.21,.25,.30,.36,.42,.46,.5,.512,.535,.555,.58,.605,.63,.645,.658,.71,.78,.88,1],BFAR=[0,.004,.035,.055,.08,.105,.13,.158,.184,.21,.30,.42,.5,.535,.58,.63,.66,.75,1];
 const figLods=()=>[
- {max:FIG_CAP[0],body:figRows([0,Math.PI,36]),pleat:1,crump:1,n:12,near:22,front:[0,.0275,.055,.0825,.11,.1375,.165,.197,.23,.262,.295,.327],robe:figRows([0,.03,3],[.03,.76,30],[.76,.806,3]),mant:figRows([0,.8,16],[.8,1,8]),ruff:figRows([0,.18,3],[.18,.32,5],[.32,.59,4],[.59,.81,5],[.81,1,2]),hn:12,hd:HCOL(56),neck:figRows([.80,.885,6]),head:figRows([0,Math.PI,30]),sn:11,sfront:[0,.12,.24],slv:figRows([-.09,0,4,.6],[0,.28,6],[.28,.72,28],[.72,.9,5]),cuff:[0,.03,.12,.33,.66,1,1.2,1.4,1.6,1.8,2,2.08,2.3,2.65,3],fing:1,fs:10,fr:[0,.08,.2,.35,.5,.65,.78,.88,.93,.965,.99,1],pr:[0,.06,.16,.3,.45,.6,.72,.82,.90,.94,.97,.99,1]},
- {max:FIG_CAP[1],body:figRows([0,Math.PI,16]),pleat:1,n:4,front:[0,.165],robe:[0,.08,.18,.30,.42,.52,.59,.645,.70,.76,.806],mant:[0,.2,.5,.8,.9,1],ruff:[0,.18,.29,.51,.67,.78,1],hn:4,hd:HCOL(28),neck:[.81,.84,.88],head:figRows([0,Math.PI,11]),sn:4,sfront:[0,.18],slv:figRows([-.09,0,2,.6],[0,.28,2],[.28,.72,8],[.72,.9,2]),cuff:[0,.1,1,1.5,2,2.15,3],fing:1,fs:4,fr:[0,.4,.75,.93,1],pr:[0,.12,.45,.75,.93,1]},
- {max:FIG_CAP[2],body:figRows([0,Math.PI,8]),pleat:0,n:1,front:[0,.165],robe:[0,.07,.2,.42,.55,.645,.70,.76,.806],mant:[0,.5,.86,1],ruff:[0,.25,.74,1],hn:1,hd:HCOL(16),neck:[.81,.88],head:figRows([0,Math.PI,6]),sn:1,sfront:[0],slv:[-.09,0,.33,.5,.67,.9],cuff:[0,.1,1,3],fing:0}];
+ {max:FIG_CAP[0],body:BROW.flatMap((y,i)=>i<BROW.length-1?[y,(y+BROW[i+1])/2]:[y]),pleat:1,crump:1,n:12,near:22,front:[0,.0275,.055,.0825,.11,.1375,.165,.197,.23,.262,.295,.327],robe:figRows([0,.03,3],[.03,.76,30],[.76,.806,3]),mant:figRows([0,.8,16],[.8,1,8]),ruff:figRows([0,.18,3],[.18,.32,5],[.32,.59,4],[.59,.81,5],[.81,1,2]),hn:12,hd:HCOL(40),neck:figRows([.80,.885,6]),head:figRows([0,Math.PI,30]),sn:11,sfront:[0,.12,.24],slv:figRows([-.09,0,4,.6],[0,.28,6],[.28,.72,28],[.72,.9,5]),cuff:[0,.03,.12,.33,.66,1,1.2,1.4,1.6,1.8,2,2.08,2.3,2.65,3],fing:1,fs:10,fr:[0,.08,.2,.35,.5,.65,.78,.88,.93,.965,.99,1],pr:[0,.06,.16,.3,.45,.6,.72,.82,.90,.94,.97,.99,1]},
+ {max:FIG_CAP[1],body:BFAR,pleat:1,n:4,front:[0,.165],robe:[0,.08,.18,.30,.42,.52,.59,.645,.70,.76,.806],mant:[0,.2,.5,.8,.9,1],ruff:[0,.18,.29,.51,.67,.78,1],hn:4,hd:HCOL(20),neck:[.81,.84,.88],head:figRows([0,Math.PI,11]),sn:4,sfront:[0,.18],slv:figRows([-.09,0,2,.6],[0,.28,2],[.28,.72,8],[.72,.9,2]),cuff:[0,.1,1,1.5,2,2.15,3],fing:1,fs:4,fr:[0,.4,.75,.93,1],pr:[0,.12,.45,.75,.93,1]},
+ {max:FIG_CAP[2],body:[0,.004,.035,.08,.13,.158,.21,.42,.5,.58,.64,.75,1],pleat:0,n:1,front:[0,.165],robe:[0,.07,.2,.42,.55,.645,.70,.76,.806],mant:[0,.5,.86,1],ruff:[0,.25,.74,1],hn:1,hd:HCOL(10),neck:[.81,.88],head:figRows([0,Math.PI,6]),sn:1,sfront:[0],slv:[-.09,0,.33,.5,.67,.9],cuff:[0,.1,1,3],fing:0}];
 // ---- posing. push() solves the bones into a staging buffer; draw() culls, picks LODs and uploads. Nothing is allocated after init
 const figs={P:null,m:null,st:null,lod:null,n:0,drawn:[0,0,0],tris:[],
  init(){this.P=prog('figures',figVS,figFS);this.m=figLods().map(figBuild);this.st=new Float32Array(FIG_MAX*FIG_N);this.lod=new Int8Array(FIG_MAX);this.cr=new Float32Array(FIG_MAX*3);this.n=0},
