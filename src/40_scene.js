@@ -14,7 +14,7 @@ const HFOG=lcurve([[86,.0015],[88.5,.0016],[92,.0015]]);                        
 const EXPO=curve([[0,1],[6,1],[9,1.12],[12,1.22],[106,1.22],[108,1.28],[113,1.15],[115.6,1],[120,1]]);
 const PRNT=curve([[0,0],[3.8,0],[7,.30],[8.5,.6],[12,1],[113,1],[115.8,.7],[118.5,.18],[131,.18]]);       // how much the image itself is a print
 // the viewer's own page: height below the eye, near edge, tilt
-const SELF=curve([[11.3,-3.2,-.1,0],[12.3,-1.02,.45,-.16],[14,-.98,.45,-.15],[16.6,-1.22,.45,-.10],[24,-1.30,.45,-.08],[29.6,-1.35,.45,-.10],[31,-3.2,.3,0],[44.4,-3.2,.3,0],[45.6,-1.2,.45,-.1],[50.5,-1.3,.45,-.08],[52.6,-3.2,.3,0],[60.6,-3.2,.3,0],[61.8,-1.0,.45,-.16],[63.2,-.95,.45,-.18],[64.4,-1.8,.45,0],[65,-3.2,.3,0],[77.4,-3.2,.3,0],[79,-.94,.45,-.13],[84,-.90,.45,-.13],[85.6,-1.0,.45,-.12],[88.4,-3.2,.3,0],[108.8,-3.2,.3,0],[110.4,-1.25,.45,-.1],[112.6,-1.02,.45,-.14],[114,-1.25,.4,-.06],[114.9,-3.2,.3,0]]);
+const SELF=curve([[11.3,-3.2,-.1,0],[12.3,-1.02,.45,-.16],[14,-.98,.45,-.15],[16.6,-1.22,.45,-.10],[24,-1.30,.45,-.08],[29.6,-1.35,.45,-.10],[31,-3.2,.3,0],[44.0,-3.2,.3,0],[45.2,-1.15,.45,-.1],[47.5,-1.02,.45,-.12],[50.2,-1.25,.45,-.08],[52.2,-3.2,.3,0],[60.6,-3.2,.3,0],[61.8,-1.0,.45,-.16],[63.2,-.95,.45,-.18],[64.4,-1.8,.45,0],[65,-3.2,.3,0],[77.4,-3.2,.3,0],[79,-.94,.45,-.13],[84,-.90,.45,-.13],[85.6,-1.0,.45,-.12],[88.4,-3.2,.3,0],[107.6,-3.2,.3,0],[108.7,-1.25,.45,-.1],[112.6,-1.02,.45,-.14],[114,-1.25,.4,-.06],[114.9,-3.2,.3,0]]);
 // ----- shared frame state
 const CAM=new Float64Array(8),CB=new Float64Array(8),CC_=new Float64Array(8),R3=new Float32Array(9);let E=[0,0,0],EL=[0,0,0],MIR=false,B_=0,AX=null;
 const M1=m4(),M2=m4(),M4=m4(),M6=m4();
@@ -30,7 +30,7 @@ const LAY=Array.from({length:48},(_,k)=>k%12===9?9:SHOTS[Math.abs((k+3)%12-6)]);
 const finalTurn=b=>b<112?18:Math.max(0,click(MAP?Math.min(18,(Math.round(Q4(115.02))+.08-Q4(b))*Math.min(1,gear(112,115,1))):(115.02-b)*4,.92));
 function homeBook(b,from){const ex=MIR?mix(.30,.25,ss(113,114.6,b)):homeExp(b),T=MIR?finalTurn:homeTurn,t=T(b),t0=T(b-.03),C=homeC(),Y=dirw(HA);let shd=0;rollM.n=0;
  for(let k=from;k<HN_;k++){const ru=MIR?(b>113&&t>k&&t<k+1?t-k:-1):rollU(k,b);if(ru>=0){const Ar=homeA(-.5,ex),e=HD(0,Math.sin(Ar),Math.cos(Ar)),s0=mix(1,-ROLLW-.02,ru),F=mix(Math.PI*1.04,-2*Ar,ss(.45,1,ru));shd=-Math.max(.001,s0+ROLLW*.5);if(MAP&&s0+ROLLW*.5<0)shd=-8-(s0+ROLLW*.5)*3; // on a slow song the shadow is seen leaving
-   PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,F,MIR&&!k?12:LAY[k],LAY[(k*7+3)%48],MIR?mix(.75,.88,ss(114.6,115.7,b)):mix(.88,.42,ss(7.2,13,b)),1,10+s0,0,1,0,rollM);continue}
+   PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,F,MIR&&!k?12:LAY[k],LAY[(k*7+3)%48],MIR?mix(.75,.88,ss(114.6,115.7,b)):mix(.88,.42,ss(7.2,13,b)),1,10+s0,MIR||k?0:LEAF.corner(ru),1,0,rollM);continue}
   const A=homeA(t-k-.5,ex),A1=homeA(t0-k-.5,ex);let v=A-A1;if(Math.abs(v)>2)v=0;v/=tOf(b)-tOf(b-.03);const bend=cl(-v*.17,-1.25,1.25)+(k?Math.sin(k*2.4)*.07*ss(8,12,b)*(MAP?ss(0,1,Math.abs(k-t)):1):0),e=HD(0,Math.sin(A),Math.cos(A));
   const g=MIR?mix(mix(.75,.88,ss(114.6,115.7,b)),.35,ss(1,8,Math.abs(k-t))):mix(.88,.42,ss(7.2,13,b));PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,bend,MIR&&!k?12:LAY[k],k%5==0?-1:LAY[(k*7+3)%48],g,1,bend*.35,H(k)*.6*ss(8,10,b),1,shd);shd=0}}
 // meshing books round the viewer
@@ -150,5 +150,5 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);EW=[CAM[0],CAM[1],CAM[2]
  // what is left of us
  const S=SELF(b);if(S[0]<-3)return;camAt(t-.06,CB);camAt(t+.06,CC_);const a=CB,c=CC_,w0=(a[6]*c[3]-a[3]*c[6]-a[4]*c[5]+a[5]*c[4])*16.7,w1=(a[6]*c[4]-a[4]*c[6]-a[5]*c[3]+a[3]*c[5])*16.7,w2=(a[6]*c[5]-a[5]*c[6]-a[3]*c[4]+a[4]*c[3])*16.7;
  camAt(t-.12,CC_);const v1=Math.hypot(CAM[0]-CC_[0],CAM[1]-CC_[1],CAM[2]-CC_[2]);camAt(t+.12,CC_);const v2=Math.hypot(CAM[0]-CC_[0],CAM[1]-CC_[1],CAM[2]-CC_[2]),ru=cl(Math.log((v2+.02)/(v1+.02))*1.2,-1,1);
- lens(.03,20);enter(null);common(0);frame.lamp[3]=0;frame.push();const s0=BELTS(b);let A=0,B=6,z=mix(1.2,-.2,ss(45,63,b));if(b>66){A=0;B=0;z=1.2}
- R3.set(AX.r,0);R3.set(AX.u,3);R3.set(AX.b,6);selfP.use().tex('prints',prints).v4('pos',.42*ss(24,45,b)*(b<100?1:-1.4),S[0],S[1],S[2]).v4('flex',cl(w1*.16+w2*.2,-.5,.5),cl(-w0*.22+ru*.2,-.6,.6),.012+.05*Math.abs(ru)+.02*Math.min(1,Math.abs(w1)),1).v4('ink_',A,B,z,0).f('glow',.12);gl.uniformMatrix3fv(selfP.u.R,false,R3);selfM.draw()}
+ const x=.42*ss(24,45,b)*(b<100?1:-1.4);lens(.03,20);enter(null);common(0);frame.lamp[3]=0;LEAF.self(b,x,S);frame.push();const s0=BELTS(b);let A=0,B=6,z=mix(1.2,-.2,ss(45,63,b));if(b>66){A=0;B=0;z=1.2}
+ R3.set(AX.r,0);R3.set(AX.u,3);R3.set(AX.b,6);selfP.use().tex('prints',prints).v4('pos',x,S[0],S[1],S[2]).v4('flex',cl(w1*.16+w2*.2,-.5,.5),cl(-w0*.22+ru*.2,-.6,.6),.012+.05*Math.abs(ru)+.02*Math.min(1,Math.abs(w1)),1).v4('ink_',A,B,z,0).f('glow',.12);gl.uniformMatrix3fv(selfP.u.R,false,R3);selfM.draw()}

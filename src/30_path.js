@@ -59,7 +59,7 @@ const REG=[
  [39.75,b=>RIDE.pose(b)],                                       // a tooth of the wheel
  [43.95,b=>{ // let go at the top, across the plain, over the rim, toward the lights
    const p=OUT(b),t=toDir(p,OUT(b+.12)),see=ss(48.3,50.6,b);let u=nrm(mixv(HA,HN,ss(43.4,44.8,b))),f=nrm(mixv(t,toDir(p,outP(CITYF,[60,30,-160])),see));
-   const bank=(.34*bump_(b,45.35,.42)-.40*bump_(b,46.55,.45)+.22*bump_(b,47.6,.4));u=rotv(u,f,bank);return{p,f,u,tn:mix(mix(.86,.90,ss(44,46,b)),.56,ss(48.8,51.8,b))}}],
+   return{p,f,u,tn:mix(mix(.86,.90,ss(44,46,b)),.56,ss(48.8,51.8,b))}}],
  [51.9,b=>from(CITYF,CITY.way(b))],
  [60.2,b=>{ // the fall. like a leaf: it swings, tips, and lands on its back
    const d=FALL(b),k=ss(64.35,65.3,b),q=1-ss(62.4,63.5,b),on=ss(60.3,61.7,b),sw=Math.sin((b-59)*2.35)*on*q,th=mix(-1.45+.32*Math.sin((b-59)*2.9)*q,1.02,sss(64.05,65.15,b)),h=nrm([.12*sw,0,-1]),f=add(mul(h,Math.cos(th)),[0,1,0],Math.sin(th)),u=add(mul(h,-Math.sin(th)),[0,1,0],Math.cos(th)),early=1-sss(60,61.7,b);
@@ -90,7 +90,7 @@ const lcurveSeat=lcurve([[112.8,14],[113.4,6.5],[114,2.2],[114.6,.55],[115.3,.06
 const HOMEHEAD=curve([[115,0,0,0,0,0],[117.6,0,0,0,0,0],[118.6,.10,.0,0,-.06,0],[119.8,-.02,0,0,.14,0],[121.4,0,0,0,.10,.05],[123.0,.02,0,-.08,-.06,.02],[124.3,.06,.02,-.62,-.02,.10],[125.2,.06,.02,-.66,-.02,.10],[126.4,.02,0,-.10,.10,-.02],[127.2,.05,0,-.22,.20,-.07],[128.2,.05,0,-.24,.20,-.07],[131,0,0,-.10,.05,0]],true);
 const rawPose=b=>{let i=REG.length-1;while(i>0&&b<REG[i][0]-WID[i]/2)i--;let P=REG[i][1](b);
  if(i>0&&b<REG[i][0]+WID[i]/2){const w=sss(REG[i][0]-WID[i]/2,REG[i][0]+WID[i]/2,b),Q=REG[i-1][1](b);P={p:mixv(Q.p,P.p,w),q:qMix(qLook(Q.f,Q.u),qLook(P.f,P.u),w),tn:mix(Q.tn,P.tn,w)}}
- return{p:P.p,q:P.q||qLook(P.f,P.u),tn:P.tn}};
+ return{p:P.p,q:LEAF.lean(P.q||qLook(P.f,P.u),b),tn:P.tn}};
 // ----- sample, smooth, play back
 const HZ=120,TB0=-.5,NSH=(PH+SHIFT*BAR-TB0)*HZ;let TBL=null,NS=0;   // NSH: the sample at which the coordinates pass from one place of the hall to the other
 const SMOOTH=curve([[-1,.16],[7.2,.16],[8,.10],[11,.12],[13,.10],[24,.30],[38,.22],[40,.13],[44,.20],[50,.26],[58,.42],[63,.16],[65,.14],[68,.16],[77,.26],[84,.34],[89,.26],[92,.30],[96,.34],[100,.40],[108,.34],[112,.18],[115,.10],[116,.14],[131,.16]]);

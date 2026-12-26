@@ -14,14 +14,18 @@ void main(){if(f4.w>0.&&h1(gl_FragCoord.xy*.71)<f4.w)discard;
  o=vec4(fogged(k,P),1.);}`;
 function pagesInit(){
  // one sheet: i0 spine-edge midpoint, bend | i1 X axis, width | i2 Y axis, height | i3 front print, back print, glow, shade | i4 curl at the free edge, flutter seed, edge light, dissolve (or minus the shadow's edge)
- // curl over 5: the sheet rolls back over itself instead. bend is the whole angle, curl-10 where the roll begins
+ // curl over 5: the sheet rolls back over itself instead. bend is the whole angle, curl-10 where the roll begins, seed the slant of its crease: with one the sheet comes up by a corner
  pageP=prog('page',`layout(location=0) in vec2 g;layout(location=1) in vec4 i0;layout(location=2) in vec4 i1;layout(location=3) in vec4 i2;layout(location=4) in vec4 i3;layout(location=5) in vec4 i4;
  out vec3 P;out vec3 N;out vec3 q;flat out vec4 f3;flat out vec4 f4;uniform float mir;
  vec2 rollAt(float s,float s0,float F){float w=${ROLLW},r=w/F,u=clamp(s-s0,0.,w),t=u/r;return vec2(min(s,s0),0.)+r*vec2(sin(t),1.-cos(t))+max(s-s0-w,0.)*vec2(cos(F),sin(F));}
  void main(){vec3 X=i1.xyz,Y=i2.xyz,Z=cross(X,Y)*mir;float th=0.;vec2 a=vec2(0.);float ds=g.x/8.;for(int j=0;j<8;j++){float s=(float(j)+.5)*ds;th=i0.w*s+i4.x*s*s*s*(1.+(g.y-.5)*.5);a+=vec2(cos(th),sin(th))*ds;}
   th=i0.w*g.x+i4.x*g.x*g.x*g.x;float fl=sin(g.x*7.+i4.y*6.+res.w*5.)*.012*fract(i4.y)*g.x;
-  if(i4.x>5.){float s0=i4.x-10.+(g.y-.5)*.10;a=rollAt(g.x,s0,i0.w)-rollAt(0.,s0,i0.w);th=i0.w*clamp((g.x-s0)/${ROLLW},0.,1.);fl=0.;}
-  P=i0.xyz+(X*a.x+Z*(a.y+fl))*i1.w+Y*(g.y-.5)*i2.w;N=Z*cos(th)-X*sin(th);q=vec3(g,0.);f3=i3;f4=i4;gl_Position=PV*vec4(P,1.);}`,PAGE_FS);
+  float y=(g.y-.5)*i2.w;
+  if(i4.x>5.){
+   // L: across the crease. k, s: where the spine edge and this point are along it
+   float s0=i4.x-10.+(g.y-.5)*.10,ca=cos(i4.y),sa=sin(i4.y),k=-sa*y/i1.w,s=g.x*ca+k;vec3 L=X*ca-Y*sa;a=rollAt(s,s0,i0.w)-rollAt(k,s0,i0.w);
+   P=i0.xyz+X*g.x*i1.w+Y*y+(L*(a.x-s+k)+Z*a.y)*i1.w;th=i0.w*clamp((s-s0)/${ROLLW},0.,1.);N=Z*cos(th)-L*sin(th);}
+  else{P=i0.xyz+(X*a.x+Z*(a.y+fl))*i1.w+Y*y;N=Z*cos(th)-X*sin(th);}q=vec3(g,0.);f3=i3;f4=i4;gl_Position=PV*vec4(P,1.);}`,PAGE_FS);
  // a whole book in one instance: vertex (s, t, page). i0 centre in home-relative iris space, scale | i1 row angle, phase, turn direction, seed | i2 opening at the top, glow, dissolve, -
  bookP=prog('book',`layout(location=0) in vec3 g;layout(location=1) in vec4 i0;layout(location=2) in vec4 i1;layout(location=3) in vec4 i2;uniform mat4 M;uniform vec4 turn;
  out vec3 P;out vec3 N;out vec3 q;flat out vec4 f3;flat out vec4 f4;const float NPg=40.;
@@ -34,7 +38,7 @@ function pagesInit(){
   float bend=-i1.z*turn.z+.25*sin(g.z*2.4+i1.w*40.)*.4,th=bend*g.x;vec3 er=Nw*cos(A)+Bw*sin(A),et=-Nw*sin(A)+Bw*cos(A);
   float s=g.x*3.2,bb=abs(bend)<1e-3?1e-3:bend;P=C+sc*(er*(1.1+3.2*sin(th)/bb)+et*3.2*(1.-cos(th))/bb+Aw*(g.y-.5)*2.);
   N=et*cos(th)-er*sin(th);q=g;q.z=0.;float h=h1(vec2(g.z,i1.w*91.));float pl=floor(h*11.99),pb=floor(fract(h*37.)*11.99);pl=pl==6.?9.:pl;pb=pb==6.?1.:pb;f3=vec4(pl,pb,i2.y*(.35+.65*fract(h*17.)),.9);f4=vec4(0.,0.,1.,i2.z);gl_Position=PV*vec4(P,1.);}`,PAGE_FS);
- const G=grid(14,1);pageM=mesh({attrs:[{data:G.uv,size:2}],idx:G.idx,inst:{vecs:5,max:2600}});const Q=grid(56,2);rollM=mesh({attrs:[{data:Q.uv,size:2}],idx:Q.idx,inst:{vecs:5,max:2}});
+ const G=grid(14,1);pageM=mesh({attrs:[{data:G.uv,size:2}],idx:G.idx,inst:{vecs:5,max:2600}});const Q=grid(56,24);rollM=mesh({attrs:[{data:Q.uv,size:2}],idx:Q.idx,inst:{vecs:5,max:2}});
  const bk=seg=>{const g=grid(seg,1),nv=g.uv.length/2,v=new Float32Array(nv*NP*3),ix=new Uint32Array(g.idx.length*NP);for(let k=0;k<NP;k++){for(let i=0;i<nv;i++){v[(k*nv+i)*3]=g.uv[i*2];v[(k*nv+i)*3+1]=g.uv[i*2+1];v[(k*nv+i)*3+2]=k}for(let i=0;i<g.idx.length;i++)ix[k*g.idx.length+i]=g.idx[i]+k*nv}return mesh({attrs:[{data:v,size:3}],idx:ix,inst:{vecs:3,max:2600}})};
  book0=bk(10);book1=bk(2)}
 // push one sheet. All positions camera-relative
