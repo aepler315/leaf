@@ -10,7 +10,7 @@ layout(std140) uniform Frame{
  vec4 rim;     // rim colour, strength
  vec4 lamp;    // position of the warm point light (camera-relative), strength
  vec4 lampC;   // its colour, falloff distance
- vec4 mode;    // x: scale multiplier for fog distance; y: pixels per unit at distance 1; z,w free
+ vec4 mode;    // x: scale multiplier for fog distance; y: pixels per unit at distance 1; z: how much of the room is printed on the land; w: folds to a picture, on tall sheets only (0: eight, on all)
  // the whole place as one sheet that is being turned (29_turn). It lies flat while foldP.w and foldE.y are both 0
  vec4 foldP;   // a point on the crease, from the eye; how far the sheet has turned
  vec4 foldL;   // which way it runs out from there; radius of the roll

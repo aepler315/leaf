@@ -60,6 +60,7 @@ void main(){
   uv=vec2(phase-.25*mv.x*i3.w,drop);
   pocket=.32+.68*crest;
   data_=vec4(k-16.,notice,0.,abs(n.z));
+  tile=max(i3.x,i3.y)>40.*pitch?-1.:0.; // a tall sheet carries rooms one above the other
   if(abs(n.x)>.5)X=top; // no internal end faces
  }else if(k>=8.){
   X=(M*vec4(c+i1.xyz*g.x+i2.xyz*g.y+i3.xyz*g.z,1.)).xyz;
@@ -105,6 +106,8 @@ float open(vec3 w,vec3 n){
  float k=0.;for(int i=0;i<4;i++)k+=step(q.z-.0002,textureLod(shade,q.xy+(vec2(float(i&1),float(i>>1))-.5)*.0004,0.).r);
  return k*.25;
 }
+// The order reverses at the two limits, so there is no wrap jump.
+float seat(float k){const int views[7]=int[7](${SHOTS.join(',')});return float(views[int(abs(mod(k+3.,12.)-6.)+.5)]);}
 void main(){
  vec3 n=normalize(cross(dFdx(P),dFdy(P)));if(dot(n,P)>0.)n=-n;
  bool leaf=data_.x>=8.;float K=mod(data_.x,8.);
@@ -124,9 +127,6 @@ void main(){
  float ao=.26+.74*pocket;
  if(leaf&&data_.z>0.){
   // A room can run over a bent leaf or be cropped by a narrow folded one.
-  // The order reverses at the two limits, so there is no wrap jump.
-  int j=int(abs(mod(data_.y+3.,12.)-6.)+.5);
-  const int views[7]=int[7](${SHOTS.join(',')});
   vec2 film=uv;
   if(tile>0.){
    // Four adjacent strips span one room. Each side of a seam has its own eye.
@@ -135,13 +135,22 @@ void main(){
    vec2 strip=vec2((mod(col+2.,4.)+uv.x)*.25,(mod(row,2.)+uv.y)*.5);
    film=mix(strip,uv,2.*fract(tile));
   }
-  vec3 ink_=texture(prints,vec3(film,float(views[j]))).rgb;
+  vec3 ink_=texture(prints,vec3(film,seat(data_.y))).rgb;
   c=mix(c,ink_*1.65,data_.z*(1.-hem));
+ }
+ // The land is the room's own paper, and the room is still printed on it: a picture so many folds wide, beside it the same from the next seat.
+ // It comes and goes strip by strip, the nearest first. A bank that turns toward us loses it.
+ float room=0.,wide=mode.w>0.?mode.w:8.;vec2 f=vec2(uv.x,-uv.y*1.24)/wide+vec2(0.,.86),fx=dFdx(f),fy=dFdy(f);
+ if(!leaf&&mode.z>0.&&(tile<0.||mode.w==0.)){
+  vec2 k=vec2(floor(f.x),tile<0.?floor(f.y):0.);f-=k;
+  float due=.78*clamp(log2(length(P)/45.)/5.2,0.,1.)+.20*h1(vec2(floor(uv.x*3.),7.-k.y));
+  room=.8*smoothstep(due,due+.10,mode.z)*smoothstep(.02,.10,f.y)*(1.-smoothstep(.96,.99,f.y))*(1.-.75*data_.y);
+  c=mix(c,textureGrad(prints,vec3(f.x,clamp(f.y,0.,1.),seat(k.x-k.y)),fx,fy).rgb*1.42,room);
  }
  c=mix(c,CU*.68,hem*(tile>0.?.12:.49));
  if(data_.w<.5)c=mix(CR,CU*.65,.35+.4*hem);
  float rimK=pow(1.-clamp(dot(n,normalize(-P)),0.,1.),3.);
- vec3 L=(lit(c,n,P,ao)-rim.rgb*rim.w*rimK*ao*.80+c*(st.z+.26*data_.z)*ao)*st.y;
+ vec3 L=(lit(c,n,P,ao)-rim.rgb*rim.w*rimK*ao*.80+c*(st.z+.26*data_.z+.24*room)*ao)*st.y;
  if(st.x>0.){
   vec3 al=mix(c*1.15,vec3(dot(c,vec3(.7,.35,.12)))*vec3(1.1,.95,.80),.55);
   float d=max(0.,dot(n,SL)),w=d>0.?open(X,n):0.;

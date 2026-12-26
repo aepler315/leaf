@@ -30,7 +30,7 @@ const tex2D=(w,h,ifmt,fmt,type,data,o={})=>{const t=gl.createTexture();gl.bindTe
 // assets: gzip + base64, decoded once at load. ASSETS[name] is filled by the build; asset(name) gives an ArrayBuffer
 const ASSETS={},ASSET={};
 const loadAssets=()=>Promise.all(Object.entries(ASSETS).map(async([k,b])=>{const r=Uint8Array.from(atob(b),c=>c.charCodeAt(0));ASSET[k]=await new Response(new Blob([r]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}));
-// ---------- the frame block, shared by every shader (see VLIB)
+// ---------- the frame block, shared by every shader (see VLIB). Emptied at the start, so that after a lost context nothing of the last picture gets into the lightning's shadows
 const FRAME=new Float32Array(16+4*13);let frameBuf;
 const frame={PV:FRAME.subarray(0,16),res:FRAME.subarray(16,20),fog:FRAME.subarray(20,24),key:FRAME.subarray(24,28),keyC:FRAME.subarray(28,32),amb:FRAME.subarray(32,36),rim:FRAME.subarray(36,40),lamp:FRAME.subarray(40,44),lampC:FRAME.subarray(44,48),mode:FRAME.subarray(48,52),foldP:FRAME.subarray(52,56),foldL:FRAME.subarray(56,60),foldN:FRAME.subarray(60,64),foldE:FRAME.subarray(64,68),
  init(){FRAME.fill(0);frameBuf=gl.createBuffer();gl.bindBuffer(gl.UNIFORM_BUFFER,frameBuf);gl.bufferData(gl.UNIFORM_BUFFER,FRAME.byteLength,gl.DYNAMIC_DRAW);gl.bindBufferBase(gl.UNIFORM_BUFFER,0,frameBuf)},

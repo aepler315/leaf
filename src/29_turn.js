@@ -1,9 +1,9 @@
 // ---------- the place is a leaf of a book too, and something turns it. We lie on it
 // `sheetTurn` in 02_glsl rolls everything a world draws round one crease without a break: ground, rollers and folds go over together. Here is where each crease
 // runs and how far the leaf has gone at bar b. All of it depends on b alone, so a seek lands in the same turn.
-// RULE: nothing is turned while she can be seen (55.7-57.4, 93.7-95.6, 99.9-101.4, 105.6-107): the skylines she is seen over stand as 26, 27 and 28 made them.
+// RULE: nothing is turned and nothing printed while she can be seen (55.7-57.4, 93.7-95.6, 99.9-101.4, 105.6-107): the skylines she is seen over stand as 26, 27 and 28 made them.
 // What opens and shuts to let us through (the gate, the door) lies flat.
-const WITH={turning:true};                                     // false: the film without it
+const WITH={turning:true,rooms:true};                          // set one to false for the film without it
 // p: a point on the crease; l: which way the leaf runs out from it; n: up out of it; all in the coordinates of the place `enter` put us in. th: how far it has gone,
 // R: the radius of the roll, k: how much the part beyond the roll bows. gap: how far from p the crease is; other: angle of the other side (0: it stays);
 // lag: how much further it has got per unit along the crease; top: the most it turns. Takes effect with the next frame.push()
@@ -27,7 +27,10 @@ const DL=(()=>{const f=CITY.way(60.2).f;return nrm([f[2],0,-f[0]])})(),DC=add(CI
 const VALLEY=curve([[86,.95,60,1.40],[89.6,.95,60,1.40],[90.8,.70,60,1.40],[91.8,.28,60,1.10],[92.5,.09,60,.45],[93.0,0,60,0],[96.0,0,60,0],[96.6,.10,60,.75],[97.3,.40,60,1.30],[98.2,.95,60,1.42]]);
 // 101.5-105.2: the land we saw first goes up and over behind us while the next one is laid down before us
 const FIRST=curve([[101.5,0,150],[102.3,.35,150],[103.2,1.25,140],[104.2,2.0,120],[104.7,2.0,110],[105.2,0,150]]),NEXT=curve([[101.5,0,210],[102.7,1.25,190],[103.3,1.3,185],[104.2,.72,200],[104.9,.08,210],[105.2,0,210]]);
+// how much of the room is still printed on the land. It drains out of it before every sighting
+const PAPER=curve([[45.8,0],[48.4,1.2],[52.6,1.2],[54.5,0],[57.8,0],[59.3,1.2],[62.6,1.2],[64,0],[86,0],[87.4,1.2],[91,1.2],[92.8,0],[95.9,0],[97.4,1.2],[98.2,1.2],[98.21,0],[101.5,0],[102.7,1.2],[103.9,1.2],[105.1,0],[107.05,0],[108,1.2],[109,1.2],[110,0]]);
 return{
+ rooms:b=>WITH.rooms?PAPER(b):0,
  plain:(b,second)=>second?turn(OPEN(b),LC,[-1,0,0],HN):turn(OVER(b),OC,OUTW,HN),
  yard:b=>turn(OPEN(b),inP(PLAINF,mirW(LC)),inD(PLAINF,mirW([-1,0,0])),inD(PLAINF,HN)),   // what stands on the second plain, in its own coordinates
  hills:b=>{const v=CLOSE(b);return turn([v[0],v[1]],DC,DL,Y,{other:v[2],gap:34,lag:-.0004,top:2})},
