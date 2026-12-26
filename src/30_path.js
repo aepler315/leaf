@@ -26,8 +26,9 @@ const roomM=(o,s,cam,mirror)=>{const X=s.e,Y=add(mul(HA,P0U[1]),s.N,-P0F[1]),Z=a
 const HEAD=curve([[-1,0,0,0,0,0],[.9,0,0,0,0,.01],[2.1,-.03,0,0,.17,.02],[3.1,.02,-.03,-.10,.13,-.07],[4.1,.05,0,-.04,-.12,.02],[5,0,0,0,-.03,0],[5.7,.02,-.02,-.02,.0,-.16],[6.3,.02,0,0,0,-.02],[6.95,.52,.05,.02,.17,0],[7.35,.60,.05,.0,.20,0],[8,.30,.02,0,.10,0],[8.7,.05,0,0,0,0],[10,0,0,-.05,0,0]],true);
 const beltW=s=>{const p=BELT(s);return[BX[0]*p[0]+BZ[0]*p[2],p[1],BX[2]*p[0]+BZ[2]*p[2]]};   // press coordinates
 const beltT=s=>{const h=Math.max(.5,s*.004);return toDir(beltW(s),beltW(s+h))};
-// low across the turning rows to the rim, over the stacks of paper, over the roofs and down into the city
-const OUT=(()=>{const I=(x,d,z)=>IRP(R0+x,d,z);return V3([43.6,...HW(RIDE.TOP[0]-5.5,RIDE.TOP[1],RIDE.TOP[2]-.6)],[44,...HW(...RIDE.TOP)],[44.6,...I(93,.008,13.5)],[45.2,...I(106,.040,7.4)],[46,...I(124,.092,6.1)],[46.6,...I(165,.140,7.6)],[47.2,...I(250,.215,7.4)],[48,...I(430,.38,19)],[49,...I(660,.60,56)],[49.7,...I(850,.735,120)],...CITY.OVER.map(([b,...p])=>[b,...outP(CITYF,p)]),...[52.1,52.5,53].map(b=>[b,...outP(CITYF,CITY.way(b).p)]))})();
+// over the second roll (through it we would be looking down a ribbed tunnel), low across the turning rows to the rim, over the stacks of paper, over the roofs and
+// down into the city. H: off the top of our own roll
+const OUT=(()=>{const I=(x,d,z)=>IRP(R0+x,d,z),T=RIDE.TOP,H=(x,y,z)=>HW(T[0]+x,T[1]+y,T[2]+z);return V3([43.6,...H(-5.5,0,-.6)],[44,...H(0,0,0)],[44.35,...H(11,1,1.9)],[44.7,...H(24,11,1.2)],[45.1,...H(35,34,-6.5)],[45.5,...H(42,66,8.6-T[2])],[46,...I(124,.092,6.1)],[46.6,...I(165,.140,7.6)],[47.2,...I(250,.215,7.4)],[48,...I(430,.38,19)],[49,...I(660,.60,56)],[49.7,...I(850,.735,120)],...CITY.OVER.map(([b,...p])=>[b,...outP(CITYF,p)]),...[52.1,52.5,53].map(b=>[b,...outP(CITYF,CITY.way(b).p)]))})();
 const CITYIN=b=>inP(CITYF,OUT(b));                             // the same, in the city's coordinates
 // height of the fall down to the floor, distance of the plunge
 const FALL=lcurve([[59.4,CITY.DOWN[1]-CITY.FLOOR],[60.3,CITY.DOWN[1]-CITY.FLOOR],[61,588],[61.8,480],[62.5,338],[63.05,210],[63.55,112],[64.05,46],[64.45,15],[64.9,4.4],[65.4,1.25],[68.4,1.0]]);
