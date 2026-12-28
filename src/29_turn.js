@@ -3,7 +3,7 @@
 // runs and how far the leaf has gone at bar b. All of it depends on b alone, so a seek lands in the same turn.
 // RULE: nothing is turned and nothing printed while she can be seen (55.7-57.4, 93.7-95.6, 99.9-101.4, 105.6-107): the skylines she is seen over stand as 26, 27 and 28 made them.
 // What opens and shuts to let us through (the gate, the door) lies flat.
-const WITH={turning:true,rooms:true,hold:true,again:true};                // set one to false for the film without it
+const WITH={turning:true,rooms:true,hold:true,again:true,one:true,two:true};                // set one to false for the film without it
 // p: a point on the crease; l: which way the leaf runs out from it; n: up out of it; all in the coordinates of the place `enter` put us in. th: how far it has gone,
 // R: the radius of the roll, k: how much the part beyond the roll bows. gap: how far from p the crease is; other: angle of the other side (0: it stays);
 // lag: how much further it has got per unit along the crease; top: the most it turns. Takes effect with the next frame.push()
@@ -42,14 +42,28 @@ const LEAN=curve([[44.6,0],[45.4,.10],[46.6,-.30],[47.8,-.42],[49.4,-.42],[51.6,
 // 74.6-83.5: it takes us out of the wall, turns us to face it and drags us off, backwards along the belt and then sideways along the strips. Only the seam is met face on.
 // How far the view has turned to the right of the way we go: once round, always the same way
 const HAUL=curve([[74.6,0],[75.1,.35],[75.6,1.35],[76.05,2.55],[76.5,3.15],[77.0,3.44],[77.5,3.62],[77.8,3.90],[78.1,4.28],[78.5,4.58],[79.2,4.72],[82,4.80]],true);
-return{
+// how far the crests have come loose. Before every sighting all of it goes back into one whole sheet, and is whole until she has been seen
+const LIDS=[[53.5,55.45,57.45,59.3],[91.7,93.45,95.65,97.3],[98.5,99.68,101.45,102.9],[103.9,105.38,107.05,108.4]];
+const LOOSE=curve([[20,1],[54.0,1],[55.5,0],[57.4,0],[58.6,1],[91.6,1],[93.5,0],[95.6,0],[97,1],[98.6,1],[99.7,0],[101.4,0],[102.6,1],[104.2,1],[105.4,0],[107,0],[107.8,1],[115,1]]);
+return{OC,OUTW,
+ loose:b=>WITH.one?LOOSE(b):0,
+ // wherever pages are loose, the dark behind the land is only more of it, far off. Black, it was a place of its own, and an eye between the valley and the leaf above it
+ haze:b=>[.066,.011,.018,WITH.one?Math.max(ss(64.8,66.6,b)*(1-ss(84,86.4,b)),LOOSE(b)*ss(20.5,23.5,b)*(1-ss(112.6,114.4,b))):0],
+ // the leaves near us are of the same paper as the land, no thicker
+ slim:b=>.66*LOOSE(b)*ss(17.7,20.2,b)*(1-ss(112.4,114.4,b)),
+ // how far the rooms printed on everything are only ink: no part of the land is known by being the lit one. Not yet as we leave the room, and no longer as we come to the last one
+ ink:b=>WITH.one?(.7*ss(20.5,23.5,b)+.3*ss(108.6,111.4,b))*(1-ss(113.2,114.6,b))*LOOSE(b):0,
+ // The leaf above us (31_land). Before every sighting it is lifted by one corner, is held as long as she can be seen, and is laid down again.
+ // p: a point on the crease, behind us; l: from there toward the corner that is lifted; R: radius of the roll. Its own up is toward us, so it goes the other way
+ open:b=>LIDS.reduce((m,[a,c,d,e],i)=>{if(CALM){const p=LIDS[i-1],n=LIDS[i+1];a=Math.max(a-.8*(c-a),p?(p[3]+a)/2:0);e=Math.min(e+.8*(e-d),n?(n[0]+e)/2:1e9)}return b<=d?b>a?Math.max(m,Math.pow(cl((b-a)/(c-a)),1.7)):m:Math.max(m,Math.pow(cl((e-b)/(e-d)),1.7))},0),
+ lid:(b,p,l,R)=>{const v=LEAF.open(b);return v>0&&lift([2.15*v,R,-.5*Math.sin(Math.PI*Math.min(1,v))/R/9],p,l,[0,-1,0],{calm:1})},
  haul:b=>!WITH.hold||b>90?0:CALM?-.9*ss(75.2,78.2,b):HAUL(b),    // calm: a look to the side
  // how far a column of that wall has come down behind us, x: its place from one end to the other. A row of cards; left standing it would be a building at the end of a road
  fall:(b,x)=>{const u=WITH.hold?cl((b-75.84-.24*x)/.36):0;return 1.46*u*u*(1.5-.5*u*u)},
  // seen from outside, the many rooms of that wall are one room, our own. As rows of lit rooms it would be a building
  whole:b=>{frame.paper.set([WITH.hold&&!CALM?1.4*ss(74.8,75.55,b):0,-6,2.6,32]);frame.from[3]=.12},
- // the piles round the rim of a plain sink into it before it is turned: over our heads they would be blocks of flats
- rim:(b,second)=>!WITH.turning?1:second?.3:1-.7*ss(44.4,47.6,b),
+ // the piles round the rim of a plain sink into it before it is turned: over our heads they would be blocks of flats. Where the land goes on over the rim there are none
+ rim:(b,second)=>(!WITH.turning?1:second?.3:1-.7*ss(44.4,47.6,b))*(WITH.one?1-LOOSE(b):1),
  // our own page, which is held at x, S[0], S[1] before the eye
  self:(b,x,S)=>{const[l,r]=HELD(b);return WITH.hold&&l+r>0&&lift([Math.max(l,2e-4),.42],add(add(add(E,AX.r,x),AX.u,S[0]),AX.b,S[1]),mul(AX.r,-1),AX.u,{gap:.45,other:r,calm:1})},
  // q: which way the camera looks
@@ -60,6 +74,7 @@ return{
  print:(b,k)=>{const s=SEAT[k];frame.paper.set([WITH.rooms?PAPER(b):0,k==1?20:0,s[1],s[3]]);frame.from.set([...s[0],s[2]])},
  plain:(b,second)=>second?turn(OPEN(b),LC,[-1,0,0],HN):turn(OVER(b),OC,OUTW,HN),
  yard:b=>turn(OPEN(b),inP(PLAINF,mirW(LC)),inD(PLAINF,mirW([-1,0,0])),inD(PLAINF,HN)),   // what stands on the second plain, in its own coordinates
+ first:b=>turn(OVER(b),inP(PLAINF,OC),inD(PLAINF,OUTW),inD(PLAINF,HN)),               // the same for what stands on the first one
  hills:b=>{const v=CLOSE(b);return turn([v[0],v[1]],DC,DL,Y,{other:v[2],gap:34})},
  valley:b=>{const v=VALLEY(b);return turn([v[0],v[1]],[0,-68,0],[-1,0,0],Y,{other:.12*v[0],gap:22,lag:-1/55,top:v[2]})},
  arch:(k,b)=>k?turn(NEXT(b),[0,-60,-110],[0,0,-1],Y):turn(FIRST(b),[0,-60,-70],[0,0,-1],Y)}})();

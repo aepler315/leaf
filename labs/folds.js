@@ -1,4 +1,4 @@
-// uses: 10_room.js 11_folds.js 20_world.js 21_pages.js 24_places.js 25_stock.js
+// uses: 10_room.js 11_folds.js 19_song.js 20_world.js 21_pages.js 22_iris.js 23_fabric.js 24_places.js 25_sheet.js 25_stock.js 26_city.js 27_props.js 28_arches.js 28_ride.js 29_turn.js 29_where.js 30_path.js 31_land.js 32_two.js 33_line.js 40_scene.js 45_post.js
 // node tools/lab.mjs labs/folds.js
 async function lab(shoot){
  const W=gl.drawingBufferWidth,H=gl.drawingBufferHeight;

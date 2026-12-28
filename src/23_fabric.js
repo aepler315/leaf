@@ -23,7 +23,7 @@ function fabricInit(low){
  // the belt slit into ribbons: one printed road that parts, spreads into a fan and is gathered between the towers of a gate (see RIB below)
  ribP=prog('ribbon',RIB_VS,RIB_FS);
  {const NR=low?150:320,NT=low?2:4,p=[],n=[],a=[];for(let j=0;j<=NR;j++){const s=RIB.s0*Math.pow(RIB.s1/RIB.s0,j/NR),d=s*.004,c=RIB.at(s),e=RIB.at(s+d),k=1/Math.hypot(e[0]-c[0],e[1]-c[1],e[2]-c[2]);for(let i=0;i<=NT;i++){p.push(...c);n.push((e[0]-c[0])*k,(e[1]-c[1])*k,(e[2]-c[2])*k);a.push(i/NT-.5,s,RIB.row(s),RIB.wav(s))}}
- ribM=mesh({attrs:[{data:new Float32Array(p),size:3},{data:new Float32Array(n),size:3},{data:new Float32Array(a),size:4}],idx:grid(NT,NR).idx,inst:{vecs:3,max:RIB.N,data:RIB.inst()}});ribM.n=RIB.N}
+ ribM=mesh({attrs:[{data:new Float32Array(p),size:3},{data:new Float32Array(n),size:3},{data:new Float32Array(a),size:4}],idx:grid(NT,NR).idx,inst:{vecs:3,max:RIB.N,data:RIB.inst()}});ribM.n=RIB.inst().length/12}
  // printing rollers: rooms engraved round a drum. i0 centre, radius | i1 axis, half length | i2 rotation, print, -, -
  rolP=prog('roller',`layout(location=0) in vec2 g;layout(location=1) in vec4 i0;layout(location=2) in vec4 i1;layout(location=3) in vec4 i2;out vec3 P;out vec3 N;out vec3 q;flat out vec2 f;
  void main(){float a=g.x*TAU;vec3 x=i1.xyz,y=normalize(cross(abs(x.y)>.9?vec3(1.,0.,0.):vec3(0.,1.,0.),x)),z=cross(x,y);float cap=step(.94,abs(g.y*2.-1.));float R=i0.w*mix(1.,.0,cap*step(.97,abs(g.y*2.-1.)));N=mix(y*cos(a)+z*sin(a),x*sign(g.y-.5),cap*.9);P=i0.xyz+(y*cos(a)+z*sin(a))*R+x*(clamp(g.y*2.-1.,-.95,.95)/.95)*i1.w;q=vec3(g.x+i2.x,(clamp(g.y*2.-1.,-.95,.95)/.95)*i1.w,cap);f=vec2(i2.y,TAU*i0.w/2.35);gl_Position=PV*vec4(P,1.);}`,
@@ -32,16 +32,16 @@ function fabricInit(low){
  // the floor: drifts of paper
  gndP=prog('ground',`layout(location=0) in vec2 g;uniform mat4 M;out vec3 P;out vec3 q;float hh(vec2 p){return sin(p.x*.021)*cos(p.y*.017+1.)*2.2+sin(p.x*.07+p.y*.05)*.5;}
  void main(){float r=pow(g.y,2.6)*2600.,a=g.x*TAU;vec2 p=vec2(cos(a),sin(a))*r;float k=smoothstep(14.,90.,r)*mix(1.,smoothstep(22.,60.,abs(p.y)),smoothstep(-20.,30.,p.x));q=vec3(p.x,hh(p)*k+pow(max(0.,abs(p.y)-120.)*.02,2.)*.5,p.y);P=(M*vec4(q,1.)).xyz;gl_Position=PV*vec4(P,1.);}`,
- `in vec3 P;in vec3 q;out vec4 o;uniform vec3 show;${SHEETS}void main(){float al=smoothstep(2500.,700.,length(q.xz));if(al*max(show.x,show.y)<.004)discard;vec3 n=normalize(cross(dFdx(P),dFdy(P)));if(dot(n,P)>0.)n=-n;vec2 p=mat2(.8,.6,-.6,.8)*q.xz;vec3 a=sheets(q.z+sin(q.x*.05)*3.,fwidth(q.z)),b=sheets(p.x*.9,fwidth(p.x));float ln=max(a.x*a.z,b.x*b.z);vec3 c=mix(BK*1.3,OX*.7,a.y*b.y)*show.z;c=mix(c,CU*.42,ln*.5);
+ `in vec3 P;in vec3 q;out vec4 o;uniform vec3 show;${SHEETS}void main(){float al=smoothstep(2500.,700.,length(q.xz));if(al*max(show.x,show.y)<.004)discard;vec3 n=facet(P);vec2 p=mat2(.8,.6,-.6,.8)*q.xz;vec3 a=sheets(q.z+sin(q.x*.05)*3.,fwidth(q.z)),b=sheets(p.x*.9,fwidth(p.x));float ln=max(a.x*a.z,b.x*b.z);vec3 c=mix(BK*1.3,OX*.7,a.y*b.y)*show.z;c=mix(c,CU*.42,ln*.5);
   // first only the threads stand out of the cloth, then the cloth is nothing but threads
   al*=mix(show.y*smoothstep(.12,.6,max(ln,.75-a.y*b.y*1.6)),1.,show.x);o=vec4(fogged(lit(c,n,P,.9),P),al);}`);
  const GG=grid(90,46);gndM=mesh({attrs:[{data:GG.uv,size:2}],idx:GG.idx});
  // the dark itself carries the wallpaper, almost too faint to see
  const SKYV=`uniform vec4 ray0,rayx,rayy;out vec3 d;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.;d=ray0.xyz+rayx.xyz*p.x+rayy.xyz*p.y;gl_Position=vec4(p,1.,1.);}`,
  // sk: stripe strength, stripes per radian, phase, glow
-  DARK=`in vec3 d;out vec4 o;uniform vec4 sk;
+  DARK=`in vec3 d;out vec4 o;uniform vec4 sk,haze;
  vec3 dark(vec3 v){float az=atan(v.x,-v.z),x=az*sk.y+sk.z,w=fwidth(x);w=w>2.?.01:w;float s=strp(x,w)*smoothstep(1.,.75,abs(v.y));
-  float g=pow(max(0.,dot(v,normalize(vec3(-.5,-.35,-.6)))*.5+.5),3.);vec3 c=mix(BK*.55,fog.rgb*1.5,g)+sk.w*mix(vec3(.10,.018,.028),vec3(.05,.007,.013),s)*(.35+.65*g);return c*(1.-.35*s*sk.x);}`;
+  float g=pow(max(0.,dot(v,normalize(vec3(-.5,-.35,-.6)))*.5+.5),3.);vec3 c=mix(BK*.55,fog.rgb*1.5,g)+sk.w*mix(vec3(.10,.018,.028),vec3(.05,.007,.013),s)*(.35+.65*g);return mix(c*(1.-.35*s*sk.x),haze.rgb*(1.-.22*s),haze.w);}`;
  skyP=prog('sky',SKYV,DARK+`void main(){o=vec4(dark(normalize(d))+(h1(gl_FragCoord.xy)-.5)/255.,1.);}`)}
 // the belt, from the floor up to the gate: x along the belt, y up, z across
 const BELT=curve([[0,0,1.2,0],[120,120,1.2,0],[235,235,1.2,0],[520,516,30,3],[1500,1480,250,60],[5000,4800,1500,500],[14000,13000,3600,1300],[28000,25600,7200,1100],[42000,38000,12600,0],[62000,56500,18000,-3500],[90000,84000,24000,-16000]],true);
@@ -63,6 +63,8 @@ const RIB=(()=>{const N=33,HN=16.5,s0=400,s1=84000,PX=3.75,PY=2.35,WE=330;
   run(b){const s=BELTS(Math.min(b,86)),v=row(s);return(v<V0?v:V0+(v-V0)*.90)+.35/PY},
   fog:b=>Math.min(FOGN(b)*mix(1,.6,ss(77.8,79.4,b)),.0011),
   taut:b=>ss(83.1,84.4,b),
+  // with the land everywhere only every third of them is there, in long and short steps: ribbons are one of its forms and no place of their own
+  kept:k=>!WITH.one||Math.floor((k+1)*.381966+.3)>Math.floor(k*.381966+.3),
   inst(){const d=new Float32Array(N*12),D=Math.PI/180;
    // the section of the fan: walk outward from the middle, turning upward. Left it breaks over like a wave, right it is a bank
    const sec=(k,sg)=>{let z=0,y=0,a=0;const m=k*20;for(let j=0;j<m;j++){const q=(j+.5)/320;a=sg<0?172*D*Math.pow(ss(.16,1.15,q),.9):82*D*ss(.25,1.1,q);const st=(sg<0?mix(1.7,2.7,ss(.2,.7,q)):1.95)/320;z+=Math.cos(a)*st;y+=Math.sin(a)*st}return[z*sg,y,a*sg]};
@@ -70,7 +72,7 @@ const RIB=(()=>{const N=33,HN=16.5,s0=400,s1=84000,PX=3.75,PY=2.35,WE=330;
     // the gap it ends in, and its place in the stack there: [first, last, z, y] relative to the belt
     const G=[[-16,-12,-10800,900],[-11,-6,-5600,1000],[-5,5,-600,700],[6,16,5000,-5600]].find(g=>i<=g[1]),t=(i-(G[0]+G[1])/2);
     d.set([i,bar,Math.log(BELTS(bar)),h, z,y,a,h2, G[2]+t*190,G[3]+Math.abs(t)*60,(i<-11?.3+.9*h2:i<-5?.1+.75*h2:i%5==2||i==-3?.55:0),0],k*12)}
-   return d}}})();
+   const r=[];for(let k=0;k<N;k++)if(this.kept(k))r.push(...d.subarray(k*12,k*12+12));return new Float32Array(r)}}})();
 const RIB_VS=`layout(location=0) in vec3 g;layout(location=1) in vec3 n;layout(location=2) in vec4 a;layout(location=3) in vec4 i0;layout(location=4) in vec4 i1;layout(location=5) in vec4 i2;
  uniform mat4 M;uniform vec4 tm;uniform float at;out vec3 P;out vec3 N;out vec4 q;out vec4 e;flat out vec4 k;
  // tm: bar, printed rows gone by, tightness, fog | at: where the camera is along it | a: place across the strip, s, printed rows, long waves | i0: strip, bar of its cut, ln s of the cut, seed | i1: place in the fan z y, bank, seed | i2: place in the gate z y, height of the arch
@@ -88,16 +90,16 @@ const RIB_VS=`layout(location=0) in vec3 g;layout(location=1) in vec3 n;layout(l
   p=mix(p,i2.xy,E);p.y+=ar*(.72+i2.z*D)*6500.;W=mix(W,330.,E)*(1.+.25*ar);bk=mix(D*b,.35*sign(i0.x),E);
   return vec3(0.,p.y+t*W*sin(bk)+D*W*.24*(t*t-.08),p.x+t*W*cos(bk));}
  void main(){float s=a.y,t=a.x,b,W,b2,W2,ds=s*.02,B=Bs(s),sl=mix(B/16.5,330.,Es(s)),m=abs(i0.x)/16.;vec3 o=off(s,a.w,t,b,W),o2=off(s+ds,a.w+ds/max(B,.35*s),t,b2,W2);
-  vec3 p=g+o;p.y+=mix(-.6,.8,smoothstep(715.,740.,s));P=(M*vec4(p,1.)).xyz;
+  vec3 p=g+o;p.y+=mix(-.6,.8,smoothstep(715.,740.,s))-(60.+.2*s)*mode.z*(1.-smoothstep(77.3,77.9,tm.x));P=(M*vec4(p,1.)).xyz;           // they come up out of the land
   float me=cut(s,i0.y,i0.z,m),nx=m>.99?1.:cut(s,i0.y-.25,i0.z,m+.0625);
   N=mat3(M)*cross(vec3(0.,sin(b)+me*.5*t,cos(b)),n*ds+o2-o)/ds;
   q=vec4(t,(i0.x+t*mix(1.,1.06,smoothstep(1000.,1500.,s)))*min(1.,sl/3.75),a.z-tm.y,s);
   e=i0.x>.5?vec4(me,nx,me,W):i0.x<-.5?vec4(nx,me,me,W):vec4(cut(s,80.5,i0.z-.1,.0625),cut(s,80.5,i0.z-.1,.0625),0.,W);
   k=vec4(i0.w,i1.w,i0.x,0.);gl_Position=PV*vec4(P,1.);}`;
-const RIB_FS=`in vec3 P;in vec3 N;in vec4 q;in vec4 e;flat in vec4 k;out vec4 o;uniform sampler2DArray prints;uniform vec4 tm;
+const RIB_FS=`in vec3 P;in vec3 N;in vec4 q;in vec4 e;flat in vec4 k;out vec4 o;uniform sampler2DArray prints;uniform vec4 tm,haze;
  // the night behind everything, exactly as the sky shader paints it: far strips sink into it
  vec3 night(vec3 v){float x=atan(v.x,-v.z)*5.5,w=fwidth(x),s=strp(x,w>2.?.01:w)*smoothstep(1.,.75,abs(v.y)),g=pow(max(0.,dot(v,normalize(vec3(-.5,-.35,-.6)))*.5+.5),3.);
-  return(mix(BK*.55,fog.rgb*1.5,g)+.16*mix(vec3(.10,.018,.028),vec3(.05,.007,.013),s)*(.35+.65*g))*(1.-.35*s);}
+  return mix((mix(BK*.55,fog.rgb*1.5,g)+.16*mix(vec3(.10,.018,.028),vec3(.05,.007,.013),s)*(.35+.65*g))*(1.-.35*s),haze.rgb*(1.-.22*s),haze.w);}
  void main(){if(q.w<712.)discard;vec3 nt=night(normalize(P));
   vec3 n=N/max(length(N),1e-3);float un=step(0.,dot(n,P));if(un>.5)n=-n;
   float far=smoothstep(900.,1500.,q.w),x=q.x+.5,ew=max(fwidth(q.x),1e-5);         // on the road under the press every lane is the same room
@@ -109,19 +111,19 @@ const RIB_FS=`in vec3 P;in vec3 N;in vec4 q;in vec4 e;flat in vec4 k;out vec4 o;
   vec3 im=textureGrad(prints,vec3(f,L),gx,gy).rgb;
   // not every strip gets all the inks: some are printed in one, cream or teal or oxblood
   float md=fract(k.x*7.31+k.y*3.7);vec3 lu=vec3(dot(im,vec3(.42,.48,.10)));im=mix(im,md<.17?lu*vec3(1.30,1.08,.76):md<.30?lu*vec3(.34,.80,.76):md<.46?lu*vec3(1.35,.30,.30):im,.85*far);
-  vec2 in2=smoothstep(-w*.5,w*.5+1e-5,min(f,1.-f));float in_=mix(in2.x*in2.y,.726,smoothstep(.30,.75,max(w.x,w.y)));
+  vec2 in2=smoothstep(-w*.5,w*.5+1e-5,min(f,1.-f));float in_=mix(in2.x*in2.y,.726,smoothstep(.30,.75,max(w.x,w.y)));im=mix(im,inked(im,.40),mode.w);
   vec3 col=mix(pa,im,in_);
   // sprocket marks down both margins
   float sp=q.z*5.,sw=fwidth(sp),sx=abs(x-.5);col=mix(col,k.x>.94?BK:CU*.34,band(sp,.28,.72,sw)*smoothstep(.438-ew*.5,.438+ew*.5,sx)*(1.-smoothstep(.468-ew*.5,.468+ew*.5,sx))*far*(1.-smoothstep(.008,.02,ew)));
   // some strips are wallpaper
-  float ty=step(.62,k.y)*far;
-  if(ty>0.){float x4=x*(k.y>.8?4.:3.),st=strp(x4,fwidth(x4));vec3 A=k.y>.93?CU*.40:k.y>.8?OX*.85:BK*1.8,Bc=k.y>.93?OX*.5:k.y>.8?BK*1.2:OX*.5;col=mix(col,mix(A,Bc,st),ty);im*=1.-ty;}
+  float ty=max(step(.62,k.y),step(.5,mode.z))*far;                 // and all of them where they are cut from the same paper as the land
+  if(ty>0.){float x4=x*(k.y>.8?4.:3.)+mode.z*(.16*sin(q.z*.9+k.x*6.)+.07*sin(q.z*2.3)),st=strp(x4,fwidth(x4));vec3 A=k.y>.93?CU*.40:k.y>.8?OX*.85:BK*1.8,Bc=k.y>.93?OX*.5:k.y>.8?BK*1.2:OX*.5;col=mix(col,mix(A,Bc,st),ty);im*=1.-ty;}
   // cut edges
   float lw=max(.012,ew*1.2),ed=max((1.-smoothstep(lw-ew*.5,lw+ew*.5,x))*e.x,(1.-smoothstep(lw-ew*.5,lw+ew*.5,1.-x))*e.y)*mix(1.,.22,smoothstep(.02,.12,ew))*mix(smoothstep(77.3,77.7,tm.x),1.,smoothstep(700.,1000.,q.w));
   float ao=mix(1.,mix(.45,1.,smoothstep(0.,.35,k.z<0.?1.-x:x)),e.z*.8);
   col=mix(col,BK*1.5+OX*.12,un);
-  float kd=max(0.,(dot(n,key.xyz)+keyC.w)/(1.+keyC.w));vec3 Li=keyC.rgb*key.w*ink(kd)*mix(.35,1.,ao)+(amb.rgb+vec3(.26,.105,.075)*ink(max(0.,.35-.65*n.y)))*ao;float rf=pow(1.-max(0.,dot(n,normalize(-P))),3.);
-  vec3 r=col*1.4*Li+im*in_*.44*(1.-un)+rim.rgb*rim.w*rf*.10*ao;r=max(r,0.);
+  float kd=max(0.,(dot(n,key.xyz)+keyC.w)/(1.+keyC.w));vec3 Li=keyC.rgb*key.w*ink(kd)*mix(.35,1.,ao)+(amb.rgb+vec3(.26,.105,.075)*ink(max(0.,.35-.65*n.y)))*ao;float rf=pow(max(0.,1.-max(0.,dot(n,normalize(-P)))),3.);
+  vec3 r=col*1.4*Li+im*in_*.44*(1.-.5*mode.w)*(1.-un)+rim.rgb*rim.w*rf*.10*ao;r=max(r,0.);
   r=mix(r,CU*(.16+.42*key.w*mix(.35,1.,kd)),ed);
   // where it takes over from the belt it has the belt's colour, and the road ahead comes up out of the night by degrees after bar 77.3
   r*=mix(vec3(.82,.62,.74),vec3(1.),smoothstep(760.,1500.,q.w));float D=length(P),re=320.*exp(4.9*smoothstep(77.3,78.2,tm.x));

@@ -10,8 +10,9 @@ const folds=(()=>{
   const a=Math.sin(twist),c=Math.cos(twist);
   batches[lod].put(add(p,U,h*.5),add(mul(X,w*c),Z,-w*a),mul(U,h*.5),add(mul(Z,w*c),X,w*a),kind,index,bend,print);
  }
- function draw(){
-  STOCK.use(origin,0,{st:light});
+ // glow: how much the prints on them still give light
+ function draw(glow=.18){
+  light[2]=glow;STOCK.use(origin,0,{st:light});
   for(let i=0;i<3;i++){const b=batches[i];drawn[i]=b.n;b.draw()}
  }
  return {init,begin,push,draw,drawn}

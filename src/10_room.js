@@ -1,13 +1,14 @@
 // ---------- THE ROOM: an ordinary sitting room at night. Light is baked (tools/bake_room.mjs) in separate channels and combined here.
 // Units are metres in room space; o.M takes room space to camera-relative space. See AGENTS.md for the world it belongs to.
 // room.init() once, after loadAssets(). room.draw({M,...}) with the Frame block already pushed; everything but M may be left out:
-//  M room -> camera-relative, may mirror | flat 0..1 slides everything along its line of sight from ROOM_EYE into the page at ROOM_D | crop 0/1 trims to the page (follows flat by itself)
+//  M room -> camera-relative, may mirror | flat 0..1 slides everything along its line of sight from ROOM_EYE into the page at ROOM_D | crop 0/1 trims to the page (follows flat by itself), or how many times as far
 //  stripe wallpaper offset in periods | paper, body 0..1 room, sitter turn to wallpaper | clock seconds | sway metres | lamp gain | day 0..1
 //  turn 0..1 one page of the book | bookShut 0..1 | blink 0..1 the picture | chair 0..1 faces the sitter .. faces the wall
 //  variant {body, chairCol:[r,g,b], hide:['chair','table','lamp','plant','picture','clock','rug','window','door','book'], tableRight}
 const ROOM_EYE=[0,1.36,-.35],ROOM_PITCH=.15,ROOM_D=1.4493;
 const ROOM_COM=`
 uniform mat4 M;uniform vec3 uEy;uniform float uF,uCrop,uSt,uPa,uBo,uSw,uLa,uDa,uCh,uTR,uW;uniform vec4 uMX;uniform vec3 uLp;
+uniform vec3 uCut;uniform vec4 uSe;                              // the crease through the room (32_two): how far a pixel is on this side of it; how far paper reaches in from there, its line, how dark this side is, how far it goes on beyond
 const vec3 RE=vec3(0.,1.36,-.35),RF=vec3(0.,-.1494381,-.9887711),RU=vec3(0.,.9887711,-.1494381);
 const float RD=1.4493,RP=.45,PP=.1172; // page distance; stripe period on the wall and on the page
 `;
@@ -22,9 +23,10 @@ const ROOM_F=ROOM_COM+`
 uniform sampler2DArray tx;
 const vec3 LC=vec3(1.62,1.21,.72),LB=vec3(1.72,1.12,.68),MO=vec3(.30,.50,.56),DY=vec3(.695,.775,.835),NS=vec3(.10,.16,.20),AM=vec3(.050,.026,.040),DA=vec3(.124,.166,.188);
 // where this point falls on the page (tangents from the sitter's eye); also trims the room to the page as it flattens
-vec2 page(vec3 P){vec3 v=P-RE;float d=dot(v,RF);vec2 g=vec2(v.x,dot(v,RU))/max(d,.02);if(uCrop<30.&&(d<.02||abs(g.x)>1.104*uCrop||abs(g.y)>.69*uCrop))discard;return g;}
+float side(){return dot(uCut,vec3(gl_FragCoord.xy,1.));}
+vec2 page(vec3 P){if(side()<-uSe.w)discard;vec3 v=P-RE;float d=dot(v,RF);vec2 g=vec2(v.x,dot(v,RU))/max(d,.02);if(uCrop<30.&&(d<.02||abs(g.x)>1.104*uCrop||abs(g.y)>.69*uCrop))discard;return g;}
 // things turn to wallpaper one after another; the stripes run down them at slightly different speeds
-float papered(float ord,float pa,vec2 g,float s){float e=ord*.76+.13*(.5-.5*clamp(g.y/.69,-1.,1.))+.09*h1(vec2(floor(s*2.+.4),7.));return smoothstep(e,e+.008,pa);}
+float papered(float ord,float pa,vec2 g,float s){if(uSe.x>0.)pa=max(pa,.42*(1.-side()/uSe.x));float e=ord*.76+.13*(.5-.5*clamp(g.y/.69,-1.,1.))+.09*h1(vec2(floor(s*2.+.4),7.));return smoothstep(e,e+.008,pa);}
 // ink() with a chosen softness: shallow gradients and skin get wide steps, so no edge shows the grid the light was baked on
 float inkw(float l,float w){float k=l*5.,f=floor(k),q=k-f;w=max(w,max(fwidth(k),.04));return mix(l,mix(l,(f+smoothstep(.5-w,.5+w,q))/5.,.72),amb.w);}
 vec3 light(vec4 q,float ao,float soft){q=q*q*uMX;vec3 L=uLa*(LC*q.x+LB*q.y)+mix(MO*1.15,vec3(1.15,1.12,.98),uDa)*q.z+mix(NS,DY*14.5,uDa)*q.w+mix(AM*(.35+.65*ao),DA*(.25+.75*ao),uDa);
@@ -35,7 +37,7 @@ float glow(vec3 P,vec3 N,float g,vec3 at){vec3 V=normalize(uEy-P),H=normalize(V+
 // by day the low sun comes in between the curtains and lays the window on the back wall, slanting, its bars going soft with distance
 float sun(vec3 P){float t=(P.x+3.)/1.1,y=P.y+.36*t,k=pow(smoothstep(1.12,2.45,y),.8),e=.012+.014*t;vec2 w=vec2(P.z+t+4.1,y-1.56),b=smoothstep(vec2(.020-e*.3),vec2(.020+e),abs(w));
  return .50*uDa*smoothstep(-e,e,w.x-max(-.63,mix(-.845,-.315,k)))*smoothstep(-e,e,min(.63,mix(1.1,.585,k))-w.x)*smoothstep(e,-e,abs(w.y)-.63)*b.x*b.y;}
-vec4 done(vec3 c,vec3 P){vec3 v=P-RE;float d=max(dot(v,RF),.35);return vec4(fogged(tone(c),(M*vec4(RE+v*RD/d,1.)).xyz),1.);}
+vec4 done(vec3 c,vec3 P){vec3 v=P-RE;float d=max(dot(v,RF),.35);c*=uSe.z;c=mix(c,vec3(.42,.31,.22)*(.35+.65*uSe.z),uSe.y*(1.-smoothstep(.0016,.0034,abs(side()))));return vec4(fogged(tone(c),(M*vec4(RE+v*RD/d,1.)).xyz),1.);}
 `;
 const ROOM_SHELL_V=ROOM_V+`
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aT;layout(location=3) in vec4 aI;layout(location=4) in vec4 aC;
@@ -77,7 +79,7 @@ void main(){float ik=1./vP.w;vec3 P=vP.xyz*ik;vec4 u=vL*ik;vec2 g=page(P);
  // lamplight leaking under the door
  if(id==4){vec2 e=vec2(3.02-P.x,max(abs(P.z+4.16)-.44,0.));L+=vec3(1.,.55,.22)*.5*exp(-e.x*7.)*exp(-e.y*9.)*(1.-uHd.z);}// another room's light: it does not care about this lamp
  c*=L;
- if(sh>0.){vec3 V=normalize(uEy-P);float f=.04+.55*pow(1.-max(V.y,0.),4.);float A=q.x*q.x*uMX.x;c+=LC*uLa*(glow(P,N,.38,vec3(uLp.x,uLp.y-.09,uLp.z))*.55*smoothstep(.0,.25,A)+f*q.y*q.y*uMX.y*.8)*sh;
+ if(sh>0.){vec3 V=normalize(uEy-P);float f=.04+.55*pow(max(0.,1.-max(V.y,0.)),4.);float A=q.x*q.x*uMX.x;c+=LC*uLa*(glow(P,N,.38,vec3(uLp.x,uLp.y-.09,uLp.z))*.55*smoothstep(.0,.25,A)+f*q.y*q.y*uMX.y*.8)*sh;
   vec3 R=reflect(-V,N);float tz=(-3.-P.x)/min(R.x,-1e-3);vec3 h=P+R*tz;c+=mix(MO*.35,DY*1.6,uDa)*(1.-uHd.y)*f*sh*smoothstep(.12,.0,abs(h.z+4.1)-.62)*smoothstep(.12,.0,abs(h.y-1.56)-.60)*step(R.x,-1e-3);}
  o=done(c,P);}
 `;
@@ -86,7 +88,7 @@ layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) i
 uniform float uV[32],uHu,uTu,uShu,uBl;uniform vec4 uTip;uniform vec3 uHa,uBO,uCC;uniform mat3 uBB;uniform ivec3 uC0;uniform highp sampler2D cl,ca;
 out vec4 vP,vN,vT,vC,vL;flat out ivec3 vI;
 const vec4 BK_=vec4(.165,.235,.016,.0045); // book half width, length, thickness, board
-float btop(float x){return BK_.z*(1.-exp(-x*85.))+.0095*exp(-pow((x-.040)/.036,2.));}
+float btop(float x){return BK_.z*(1.-exp(-x*85.))+.0095*exp(-(x-.040)*(x-.040)/.001296);}
 float bslope(float x){float e=(x-.040)/.036;return 1.36*exp(-x*85.)-.5278*e*exp(-e*e);}
 float bh(float x){return mix(btop(x),BK_.z,uShu);}// the paper block's profile; it flattens as the book shuts
 vec2 over(vec2 q,float a){q.y-=BK_.z;float c=cos(a),s=sin(a);return vec2(q.x*c-q.y*s,q.x*s+q.y*c+BK_.z);}
@@ -139,7 +141,7 @@ void main(){float ik=1./vP.w;vec3 P=vP.xyz*ik;vec2 g=page(P);int id=vI.x,ly=vI.y
  float sp=g.x*RD/PP+uSt,pa=papered(body?.12:vT.z,body?uBo:uPa,g,sp);
  if(ly==10){// the night beyond the glass, infinitely far away
   vec3 d=normalize(P-uEy);vec2 e=vec2(d.z/max(-d.x,.05)*.55+1.05,d.y*1.5+.42);vec3 t=texture(tx,vec3(e,10.)).rgb;vec3 nt=mix(vec3(.030,.062,.080)+vec3(.05,.095,.105)*t.g+vec3(.74,.70,.56)*t.b,vec3(.010,.013,.017),t.r),dy=mix(vec3(.60,.66,.64)+.18*t.g,vec3(.16,.19,.18),t.r);
-  c=mix(nt,dy,uDa);float f=pow(1.-abs(d.x),3.);c+=LB*uLa*f*.05;o=done(mix(c,wallp(sp,fwidth(sp))*(.24+.5*uDa),pa),P);return;}
+  c=mix(nt,dy,uDa);float f=pow(max(0.,1.-abs(d.x)),3.);c+=LB*uLa*f*.05;o=done(mix(c,wallp(sp,fwidth(sp))*(.24+.5*uDa),pa),P);return;}
  vec3 t=texture(tx,vec3(uv,float(ly))).rgb;c*=t;
  vec3 W=wallp(sp,fwidth(sp));if(pa>.5)gl=0.;c=mix(c,W,pa);
  if(id==23&&ly==0){// skin: light from the pool on the ceiling models the backs of the hands, the lamp itself runs along the near side of every finger
@@ -147,11 +149,11 @@ void main(){float ik=1./vP.w;vec3 P=vP.xyz*ik;vec2 g=page(P);int id=vI.x,ly=vI.y
  else if(body){float w=max(0.,dot(N,normalize(uLp+vec3(0.,.5,0.)-P))*.75+.25);q.y=sqrt(q.y*q.y+.17*w*w*ao/uMX.y);}
  if(uDa>0.&&P.z<-5.9)q.z=sqrt(q.z*q.z+sun(P)*ao*max(N.z,.3));
  vec3 L=light(q,ao,id==23?.30:0.);if(em>3)em=0;
- if(em==1){float v=clamp((P.y-.965)/.24,0.,1.);L+=vec3(1.12,1.04,.94)*uLa*mix(1.,.86,pa)*(.78+.4*exp(-pow((v-.6)/.36,2.)))*(.90+.10*max(dot(N,normalize(uEy-P)),0.));}
+ if(em==1){float v=clamp((P.y-.965)/.24,0.,1.);L+=vec3(1.12,1.04,.94)*uLa*mix(1.,.86,pa)*(.78+.4*exp(-(v-.6)*(v-.6)/.1296))*(.90+.10*max(dot(N,normalize(uEy-P)),0.));}
  else if(em==2)L+=vec3(1.25,1.2,1.1)*uLa;else if(em==3)L+=vec3(1.3,1.1,.8)*uLa;
  if(id==26)L=vec3(1.05-.5*uDa)*(1.-.75*pa);
  c*=L;
- vec3 V=normalize(uEy-P);float fr=pow(1.-max(dot(N,V),0.),3.),A=smoothstep(0.,.10,q.x*q.x*uMX.x);
+ vec3 V=normalize(uEy-P);float fr=pow(max(0.,1.-max(dot(N,V),0.)),3.),A=smoothstep(0.,.10,q.x*q.x*uMX.x);
  if(em==0){vec3 lp=uLp;c+=LC*uLa*A*glow(P,N,gl,lp)*gl*gl*.8;c+=mix(MO*.5,DY*2.,uDa)*uWn*glow(P,N,gl,vec3(-3.,1.6,-4.1))*gl*gl*(.10+q.w)*(id==2?.15:1.);
   float cloth=(ly==7||ly==8||ly==9)?1.:.25;c+=(LC*uLa*(q.x*q.x*uMX.x*.55+q.y*q.y*uMX.y)+MO*q.w*.3)*fr*cloth*(1.-pa)*.20*(.3+c/(max(c.r,max(c.g,c.b))+.02));}
  o=done(c,P);}
@@ -214,7 +216,7 @@ const roomUnpack=buf=>{const n=new DataView(buf).getUint32(0,true),B=new Uint8Ar
   else{const a=new Uint8Array(c),m=c/comp;for(let i=0;i<c;i++)a[i]=(i>=comp?a[i-comp]:0)+B[o+(i/comp|0)+(i%comp)*m];S[name]=a;o+=c}}return{h,S}};
 // where the turning page's free edge is, in the book's own frame (the same sum as leaf() in ROOM_OBJ_V), and how strong its shadow is
 const roomTip=(o,tt,sh)=>{const g0=Math.PI*ss(.16,1,tt),g1=Math.PI*ss(0,.8,tt);let x=0,y=.004;for(let i=0;i<12;i++){const a=mix(g0,g1,(i+.5)/12),t=Math.PI*sh+a*(1-sh);x+=.161/12*Math.cos(t);y+=.161/12*Math.sin(t)}o[0]=x;o[1]=y;o[2]=.42*ss(.04,.2,tt)*(1-ss(.8,.97,tt))*(1-ss(0,.3,sh));o[3]=0};
-const room=(()=>{let P,Q,shell,obj,hull,art,lm,cl_,ca_,hd,rows,sorted=false;let wn=1;const V=new Float32Array(32),TIP=[0,0,0,0],RC=new Float32Array(24),BB=new Float32Array(9),ey=[0,0,0],CC=[.085,.43,.41],hide4=[0,0,0],hb=[0,0,0,0],LP=[0,0,0];
+const room=(()=>{let P,Q,shell,obj,hull,art,lm,cl_,ca_,hd,rows,sorted=false;let wn=1;const V=new Float32Array(32),TIP=[0,0,0,0],RC=new Float32Array(24),BB=new Float32Array(9),ey=[0,0,0],CC=[.085,.43,.41],hide4=[0,0,0],hb=[0,0,0,0],LP=[0,0,0],NOCUT=[0,0,9],NOSEAM=[0,0,1,0];
  const SETS={chair:[20],table:[6,24],lamp:[7,8],plant:[9],picture:[10,11,12],clock:[13,14,15,16],window:[2,3,25],door:[4,26],book:[17,18,19,21],rug:[]};
  const api={count:0,calls:3,
   init(){const{h,S}=roomUnpack(ASSET.room);hd=h;
@@ -242,11 +244,11 @@ const room=(()=>{let P,Q,shell,obj,hull,art,lm,cl_,ca_,hd,rows,sorted=false;let 
    const a=M[0],b=M[4],c=M[8],d=M[1],e=M[5],g=M[9],h=M[2],i=M[6],j=M[10],x=-M[12],y=-M[13],z=-M[14],A=e*j-g*i,B=c*i-b*j,C=b*g-c*e,D=a*A+d*B+h*C,k=ss(0,.3,f);
    const E0=(A*x+B*y+C*z)/D,E1=((g*h-d*j)*x+(a*j-c*h)*y+(c*d-a*g)*z)/D,E2=((d*i-e*h)*x+(b*h-a*i)*y+(a*e-b*d)*z)/D;ey[0]=mix(E0,0,k);ey[1]=mix(E1,1.36,k);ey[2]=mix(E2,-.35,k);
    V.fill(1);if(hid)for(const n of hid)if(SETS[n])for(const p of SETS[n])V[p]=0;if(v.body===false)V[22]=V[23]=0;wn=hid&&hid.includes('window')?0:1;hide4[0]=hid&&hid.includes('rug')?1:0;hide4[1]=hid&&hid.includes('window')?1:0;hide4[2]=hid&&hid.includes('door')?1:0;hb[0]=hid&&hid.includes('chair')?1:0;hb[1]=hid&&hid.includes('table')?1:0;hb[2]=hid&&hid.includes('picture')?1:0;hb[3]=hid&&hid.includes('clock')?1:0;
-   LP[0]=hd.G.lamp[0]*(v.tableRight?-1:1);LP[1]=hd.G.lamp[1];LP[2]=hd.G.lamp[2];const crop=o.crop===undefined?Math.exp(mix(3.7,0,ss(0,.35,f))):o.crop?1:40,sec=o.clock||0,cc=v.chairCol||CC;
+   LP[0]=hd.G.lamp[0]*(v.tableRight?-1:1);LP[1]=hd.G.lamp[1];LP[2]=hd.G.lamp[2];const crop=o.crop===undefined?Math.exp(mix(3.7,0,ss(0,.35,f))):o.crop===true?1:o.crop||40,sec=o.clock||0,cc=v.chairCol||CC;
    // how far the page's middle is from the camera, along its view: the scale of the printed order (see place())
   const F=frame.PV,q0=ROOM_EYE[0],q1=ROOM_EYE[1]-ROOM_D*Math.sin(ROOM_PITCH),q2=ROOM_EYE[2]-ROOM_D*Math.cos(ROOM_PITCH),W=Math.max(.3,F[3]*(M[0]*q0+M[4]*q1+M[8]*q2+M[12])+F[7]*(M[1]*q0+M[5]*q1+M[9]*q2+M[13])+F[11]*(M[2]*q0+M[6]*q1+M[10]*q2+M[14]));
   roomTip(TIP,cl(o.turn||0),cl(o.bookShut||0));
-  for(const p of[P,Q]){p.use().m4('M',M).v3('uEy',ey).f('uF',f).f('uCrop',crop).f('uSt',o.stripe||0).f('uPa',o.paper||0).f('uBo',o.body||0).f('uSw',sw).f('uLa',o.lamp===undefined?1:o.lamp).f('uDa',o.day||0).f('uCh',cl(o.chair||0)).f('uTR',v.tableRight?1:0).v3('uLp',LP).f('uW',W).v4('uMX',hd.MX[0],hd.MX[1],hd.MX[2]*wn,(p===P?hd.MXS:hd.MX[3])*wn).tex('tx',art);
+  for(const p of[P,Q]){p.use().m4('M',M).v3('uEy',ey).f('uF',f).f('uCrop',crop).f('uSt',o.stripe||0).f('uPa',o.paper||0).f('uBo',o.body||0).f('uSw',sw).f('uLa',o.lamp===undefined?1:o.lamp).f('uDa',o.day||0).f('uCh',cl(o.chair||0)).f('uTR',v.tableRight?1:0).v3('uLp',LP).f('uW',W).v3('uCut',o.cut||NOCUT).v4('uSe',...(o.seam||NOSEAM)).v4('uMX',hd.MX[0],hd.MX[1],hd.MX[2]*wn,(p===P?hd.MXS:hd.MX[3])*wn).tex('tx',art);
     if(p===P){p.v4a('uRc',RC).v2('uAt',hd.AW,hd.AH).v4('uHd',hide4[0],hide4[1],hide4[2],0).v4('uHb',hb[0],hb[1],hb[2],hb[3]).tex('lm',lm);shell.draw()}
     else{gl.uniform1fv(p.u.uV,V);gl.uniformMatrix3fv(p.u.uBB,false,BB);gl.uniform3i(p.u.uC0,hd.c0,rows,0);p.v3('uBO',hd.bookF.o).v3('uCC',cc).f('uTu',cl(o.turn||0)).f('uShu',cl(o.bookShut||0)).f('uBl',cl(o.blink||0)).f('uWn',wn).v4a('uTip',TIP).f('uFs',D<0?-1:1).tex('cl',cl_).tex('ca',ca_);
      gl.uniform3f(p.u.uHa,(10+10/60)/12*TAU,10/60*TAU,sec/60*TAU);p.f('uHu',0);obj.draw();p.f('uHu',1.0+.7*Math.max(o.paper||0,o.body||0));hull.draw()}}}};

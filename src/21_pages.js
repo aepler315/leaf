@@ -4,15 +4,17 @@ const ROLLW=.40;                                              // how much of a s
 const PAGE_FS=`in vec3 P;in vec3 N;in vec3 q;flat in vec4 f3;flat in vec4 f4;out vec4 o;uniform sampler2DArray prints;uniform float gut;
 void main(){if(f4.w>0.&&h1(gl_FragCoord.xy*.71)<f4.w)discard;
  vec3 n=normalize(N),v=normalize(-P);float s=dot(n,v);bool fr=s>0.;if(!fr)n=-n;float L=fr?f3.x:f3.y;vec2 uv=fr?q.xy:vec2(1.-q.x,q.y);
- vec3 c;if(L<-.5){float x=uv.x*7.;c=wallp(x,fwidth(x));}else c=texture(prints,vec3(uv,L)).rgb;
+ vec3 c;if(L<-1.5){float x=uv.x*2.7+.22,w_=fwidth(x);c=mix(mix(L<-2.5?CR:OX,BK*1.3,strp(x,w_)*.87),CU*.75,.48*band(x,.477,.51,w_));}
+ else if(L<-.5){float x=uv.x*7.;c=wallp(x,fwidth(x))*(1.-.78*mode.w);}else{c=texture(prints,vec3(uv,L)).rgb;c=mix(c,inked(c,.34),mode.w);}
  vec2 e=min(q.xy,1.-q.xy)*vec2(3.2,2.),w=fwidth(q.xy)*vec2(3.2,2.);w=max(w,vec2(1e-4));
  float ed=1.-min(smoothstep(.006+w.x*.4,.012+w.x*1.2,e.x),smoothstep(.006+w.y*.4,.012+w.y*1.2,e.y));ed*=clamp(.030/max(w.x,w.y),.22,1.);
  float nr=smoothstep(.0045,.0016,max(w.x,w.y));if(nr>0.&&L>-.5){vec2 h=mat2(.8,.6,-.6,.8)*q.xy*vec2(3.2,2.)/.0095;float lm=dot(c,vec3(.4,.4,.2)),r=.18+.52*sqrt(clamp(lm*1.3,0.,1.)),d=length(fract(h)-.5);c=mix(c,mix(c*.62,c*1.28+.012,smoothstep(r+.09,r-.09,d)),nr*.42);c*=1.+nr*(h1(floor(q.xy*vec2(1100.,700.)))-.5)*.10;}
  float ao=f3.w*mix(1.,mix(.22,1.,smoothstep(0.,.32,q.x)),gut);
  if(f4.w<0.){float a_=max(0.,-f4.y),z=q.x*cos(a_)-(q.y-.5)*.625*sin(a_)+(f4.w<-4.?f4.w+8.:f4.w);ao*=1.-.72*smoothstep(-.34,.02,z)*smoothstep(.62,.10,z);} // the shadow a turning page throws on the one it uncovers
- vec3 k=lit(c,n,P,ao)+c*f3.z*mix(.35,1.,ao);k=mix(k,(CU*.46*key.w+rim.rgb*.2+.03)*mix(.35,1.,f3.w)+CU*f3.z*.25,ed*f4.z);
+ vec3 k=lit(c,n,P,ao)+c*f3.z*mix(.35,1.,ao)*(1.-.55*mode.w);k=mix(k,(CU*.46*key.w+rim.rgb*.2+.03)*mix(.35,1.,f3.w)+CU*f3.z*.25,ed*f4.z);
  o=vec4(fogged(k,P),1.);}`;
 function pagesInit(){
+ // print -1: the wallpaper, -2 and -3: the dark cloth of the land
  // one sheet: i0 spine-edge midpoint, bend | i1 X axis, width | i2 Y axis, height | i3 front print, back print, glow, shade | i4 curl at the free edge, flutter seed (or minus the slant of the shadow), edge light, dissolve (or minus the shadow's edge)
  // curl over 5: the sheet rolls back over itself instead. bend is the whole angle, curl-10 where the roll begins, seed the slant of its crease: with one the sheet comes up by a corner
  pageP=prog('page',`layout(location=0) in vec2 g;layout(location=1) in vec4 i0;layout(location=2) in vec4 i1;layout(location=3) in vec4 i2;layout(location=4) in vec4 i3;layout(location=5) in vec4 i4;

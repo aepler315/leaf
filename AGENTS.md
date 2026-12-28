@@ -21,6 +21,7 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 - Beyond the first plain, the sheets rise in banks (`CITY`) and run all the way down to the press. A belt of prints parts into **ribbons**.
   An opening in a folded seam leads into the valley (`HALL`). Behind us the seam closes. Hanging and rising sheets (`ARCH`) frame the way to
   the mirrored plain and the last room.
+- These are stretches of one land, not places one could tell apart: see "One land" below. Whatever is named here also stands, small, in all the others.
 - The lamp in the home room is the one warm light among cold ones. The last room is mirrored because it belongs to the mirrored plain.
 - Nothing is a billboard or a transparent portrait.
 
@@ -68,11 +69,11 @@ stops half way and stays; almost nobody reports flying forward.
   Looking the picture up is what costs, so the shader does it only where it shows.
 - `PAPER` says how much of it is there: it comes strip by strip, the nearest first, and has drained out before every sighting.
 - **None of it may touch a sighting.** Within the four windows the picture must be the same to the byte with and without it: `node tools/lab.mjs labs/turn.js`. The lean is
-  put on after the camera path has been smoothed; smoothed in, it reached into the sightings on a fast song. After the second one the two dark places take until 97.2 to fade; until then
+  put on after the camera path has been smoothed; smoothed in, it reached into the sightings on a fast song. After the second one the two dark places take until 97.2 to fade, with `one` until 96.4; until then
   no fold may stand in front of them.
 - Whatever a turned world draws ends its vertex shader with `turnP(P)` or `sheetTurn(P,N)`; anything that does not stays behind in the air. It bends at its corners only, so a long sheet has
   to be cut in pieces (`STOCK.run`). `enter` lays every world flat, so set a turn after it and before `frame.push()`. What opens and shuts to let us through (gate, door) is drawn `bare()`.
-- `WITH` at the top of the file switches the parts off one by one: `turning`; `rooms`; `hold` (our page, the view, the corner at bar 8 and all of 75-83.5); `again` (see below).
+- `WITH` at the top of the file switches the parts off one by one: `turning`; `rooms`; `hold` (our page, the view, the corner at bar 8 and all of 75-83.5); `again`, `one` and `two` (see below). Set `one` before `buildGPU`: the roll and the land are built once.
 
 What went wrong on the way there, and what it was taken for:
 - Many small rooms in rows, or a printed lamp that shines: a town at night. The print is ink: it never gets lighter than the paper.
@@ -118,6 +119,72 @@ left drops forward over one corner, shows its room and is stood up again. Nothin
 - `WITH.again` switches all of it off. Then the line is as it was: a step at a time from 32.75, its sides opening unevenly before each, the long look up at 33.3-35.5
   while a great dark passes over the plain, the glances aside at 36.6-39.
 
+## One land (`WITH.one`: `31_land`, `33_line`, the order in `25_stock`; added 2026-12-27; the owner asked for it and has not ruled on the result yet)
+Owner's direction, 2026-12-27: the space must have no areas one can tell apart, and it must not be a repeating pattern either, for that would be nothing.
+
+An area is what is the same all over and different next door. Scattered at random, forms clump, and a clump is an area. At equal distances they are a pattern. Stepped by the golden section
+they are neither: every stretch holds all of them in the same shares, neighbours always differ, and it never comes round. So everything between the two rooms is one sheet, and along it the
+forms follow each other in that order (`ORDER`): pleat, row of cards, book standing open, laid out like a road, slit into ribbons. `SPREAD` is the same for walls and rolls, `LAND.step` for
+distances, `LAND.never` for heights and widths. Whatever one can see as a form goes by one of these and not by `H`, which scatters. Only the 170 fallen pages at the press still lie by `H`.
+
+- What people go by when they tell places apart, most telling first: the large shape; a thing that is only there; light and colour. The same material is not enough. So:
+  - The large shape is the same everywhere. We are down in the fold of an open book: tiers go up on both sides of our way (`vale`), another leaf lies over us (`above`, `lid`, `over`,
+    `over2`). Only its lean differs.
+  - Nothing belongs to one stretch. Of three books on the plains two are sheet (`taken`), the road is a lane, the wall is not there until just before we are pulled out of it, the roll has
+    open ends. What used to be the landmark of a place is a small thing that is everywhere.
+  - Prints are ink (`LEAF.ink`), the valley is lit like the rest, the ground of a plain has no rays (`cloth` in `22_iris`), and the dark behind it all has one colour (`haze`, 20.5-114.4;
+    beside the last room it is black).
+  - What varies has to vary within one picture. From one picture to the next the mixture stays.
+- Nothing arrives. The next stretch is there in pieces before we get to it, and the last one is still there after.
+- The line we stood in goes on along nearly our whole way, down in the fold (`LINE`: 43-68, 83-98, 102.8-114.8). Along the belt the road of prints takes its place. It is the one thing that
+  runs through everything.
+- Before every sighting all that is loose folds back into the sheet (`LOOSE`), the leaf above is lifted by a corner (`LIDS`), and the land stands as it was made for her. What is left of the
+  light afterwards goes as the leaf comes down again (`sky` in `40_scene`): it is gone before the leaf gets to the two dark places (58, 96.4, 102). While she can be seen the fixed lists are
+  drawn, so the picture is the same to the byte with and without `WITH.one`.
+- Coming loose is a movement and never a switch. Each piece leaves at a moment of its own (`due`) and starts as exactly the surface it was part of, made of the same pieces. Loose cards and
+  ribbons stir only as far as their sheet is carried along (`run`), never with the beat by themselves. What is only there while pages are loose sinks, rises or comes out of the haze.
+- While something goes through the line the land near us stands still (`RIDE.rest`), or the rounds are no longer alike. The hills and the skyline are never carried along.
+- It is one land, whatever is playing: it is grown once, over the original grid and without calm mode (`LAND.asMade`). Which prints lie on the road, and how each is bent, goes by lane and
+  number alone. Asked of the ground that runs through under them, they blinked and flapped.
+- Meant to be told apart: the ordinary room, and the way through the books (8-21.5, back again 112.7-115).
+- Tried three times on viewers who had none of this (AI agents, 36 stills in mixed order, to be sorted into places), each time with other moments, the last ones drawn by lot: the film before
+  5, 5, then 7, 6, then 6, 6 places, this one 2, 2, 3, then 3, 1, 1, then 1, 1, 3. Shown the stills in order, they still find four or five stretches with soft borders (before five to seven);
+  only the way back through the books is a clear one, and that is meant. What still stands apart: the rows of standing books and cards at both ends (22-44, 112-114), the floor of prints with
+  the large picture (68-76), the narrow gap (60-64), the ribbons right across the picture (77-83). How much it looks like a repeating pattern has stayed the same: 50 to 62 of 100 before, 50
+  to 55 now. One who was asked for flaws finds the middle distance busy and sees striped cloth as often as paper. The best pictures have one large form.
+- What went wrong on the way: the forms in equal shares but every stretch with a large shape of its own (still 5 places); noise instead of the order (clumps); lit rooms on the far rows of
+  books, a town from above; the black gap over the road, an eye; two sheets hanging mirrored at 98.75, horns (`firm` differs from side to side); everything the same size and equally strong
+  in stripe, a grain (so there are a few very large sheets along the road and in the leaf over it, `great`, and far stripes step back); large sheets anywhere else, holes in the leaf above
+  us; a run of books with an open end, a black pipe (one page closes it); a far ground that was not the average colour of the inks it stands for, a seam running towards us.
+- It is a lot of paper. `field` keeps each list on the CPU and `pick` hands over what is in the picture, the nearest first. A whole run of folds has one level of detail, the one its nearest
+  fold needs, in the picture or just beside it, or it would tear open between two of them; loose cards have their own. The levels slide into each other: before a run is made of fewer pieces,
+  the points of the finer grid move along the sheet to where the coarser one has its own (`fine`, `less`), so nothing changes in the moment it takes over.
+- What hides is drawn before what it hides: the layers (`layers`, `joint` in `40_scene`), the pieces in `pick`, and of every sheet the side that faces us (`gz` in `25_stock`). From far to
+  near, as it was at first, each point of the picture was worked out up to ten times. Now it is 2.3 to 3.5 times (in the last room 5.3), in the film before 1.8 to 5.6. A layer that has a
+  depth of its own is kept apart by the stencil: `filled` marks what it has covered, in one step afterwards. (Written along with every sheet, the stencil made the shaders that cut points out
+  three times slower.) So whatever calls `scene` needs a framebuffer with a stencil, like the one `renderAt` makes. While she can be seen the old order holds.
+- At most 4.7 million triangles a picture, 4.2 before. In software rendering a picture takes a third longer on average, the heaviest one (45.5) a fifth longer than the heaviest before (24),
+  and the first start a good second longer, because the land is grown then. None of it has been measured on a graphics card.
+
+## Two places at once (`WITH.two`: `32_two`; added 2026-12-27; the owner asked for it and has not ruled on it yet)
+We come back into the room, and only half of it is there. In the reports one half of the body stays and the other is somewhere else, equally real, with an upright of its own, and the join
+runs through oneself.
+
+| bars | |
+|---|---|
+| 116.0-117.2 | the page of the last room gets a crease. It comes in at our feet, climbs, and stops between our knees. To the right of it the room gets its depth back and is an ordinary room. The left half stays drawn (chair, clock, door, our left knee and hand), gives way from its lower corner and falls back 53 degrees |
+| 117.2-127.1 | it lies there as the first of a row of 26 pages on the land. That lies on its side, with an upright of its own |
+| 119.15, 121.15, 123.15, 125.15 | what lifts the page of the small book lifts our half too, and then the others down the row; held, laid down again |
+| 127.15-127.95 | it goes over, and so does our half. The land is covered, and what was printed on it stands up again as in a children's book. A faint crease stays |
+
+- One sheet with a fold in it, never one picture shining through the other, and no glow at the seam. Either side is whole in itself: here lamp, desk and window in an ordinary room, there
+  chair, clock and door drawn on striped paper.
+- The right side goes in the reports. The last room is mirrored, so that is the left here.
+- Everything hangs on the page of the seat. `TWO.line` gives the crease in points of the picture; the room is drawn twice, each time only on its side (`uCut`), and `TWO.only` keeps the land
+  to the left of it.
+- On a narrow screen it falls back 72 degrees, or our page would hide the land. Calm mode takes twice as long and lifts less than half as far.
+- `node tools/lab.mjs labs/two.js` checks that nothing of it shows before 116, that the right side is untouched, that our half and the row are put down as they were, and seeking.
+
 ## What people report, and where the film has it (2026-12-26; evidence, not a ruling)
 Most telling first: how common it is, times how far it sets salvia apart. Lab studies are small. The forum count is 212 people in four Drugs-Forum threads, counted once.
 
@@ -126,7 +193,7 @@ Most telling first: how common it is, times how far it sets salvia apart. Lab st
 | hauled along one line, as if down were somewhere else | forum 117 of 212: down 29, sideways 28, back 14, up 7, forward 1; lab 6 of 30 | 57.8-65, 75.6-83.5, 96-98 |
 | being a piece of the thing one looks at, held in its place | forum 47 of 212, for 16 the room's own wall, bed or carpet; lab 3 of 8 | 31-44, 68-76 |
 | a part-turn that stops and stays | forum 53 of 212; lab 6 of 30 | 46-51, 59-60, 79-84, 97.4-98.2, 103 |
-| two places at once, oneself on the join | lab 5 of 8; forum only 17 of 212 | partly 101.5-105.2 |
+| two places at once, oneself on the join | lab 5 of 8; forum only 17 of 212 | 116.0-127.9; partly 101.5-105.2 |
 | one whole place exchanged for another | web 73%, LSD 31% | throughout |
 | one fold that goes through the room and through oneself | lab 4 of 30 | 8, 44-51 |
 | one equal unit in a long row that moves as a whole | forum 30 of 212 | 24-44 |
@@ -172,6 +239,8 @@ Most telling first: how common it is, times how far it sets salvia apart. Lab st
 - The original song: 127.00 BPM, bar = 240/127 s, bar 0 at 0.05 s. Measured on the owner's own file (222.077 s) and its stems: kicks sit
   within 4 ms of that grid from start to end. The song itself is never stored in this repo.
 - Shared GLSL is in `src/02_glsl.js` (`VLIB`, `FLIB`). Use its palette, stripes, lighting and fog so everything looks like one print.
+- A sliver of a sheet gives numbers that are none. Take the way a surface faces from `facet`, keep what is read between the corners within its limits (`clamp`), and give `pow` nothing below zero. Each such pixel is a black
+  or a glaring dot, and on some graphics chips a block of them.
 - One forgotten constant name in a shader makes that object vanish, not the whole picture. `tools/shoot.mjs` prints `fail` counts; read them.
 
 ## The drift: what the trip is about, and when it moves on
@@ -225,20 +294,20 @@ Which scene belongs to which stage is a reading of the film as it stands.
 | 40-56 | full drop | carried around with the roll, free at the top (44), over the second roll, low over the rim (49) while the plain goes over our heads, slowing between banks of folds (52) |
 | 56-60 | near silence, starts exactly on 56.0 | one stroke of lightning on 56.0 shows the first sighting; held to 57.4, then parallax takes it apart and the hills begin to shut |
 | 60-68 | pads and voice, phrases at 60.36, 62.36, 66.37 | the hills shut on us as we fall between two endless sheets to the press. The surface gathers around us and folds us into our own room (66.7-68) |
-| 68-84 | bass, no drums | the wall tightens ahead of each arriving print. Pulled out at 75.6 we face it: it is our own room. We are dragged backwards along the belt while it comes down, then sideways along the ribbons to the seam |
+| 68-84 | bass, no drums | the wall tightens ahead of each arriving print; the strips more than three away from us only land at 74.3-75.3. Pulled out at 75.6 we face it: it is our own room. We are dragged backwards along the belt while it comes down, then sideways along the ribbons to the seam |
 | 84-92 | light drums return on 83.75 | the seam opens to release us over the tiers. One side of the valley gets up and stands over us, and is laid open |
 | 92-95.75 | voice, drums and bass all stop | second sighting: the valley dims, one stroke of lightning on 94.0 shows it, held to 95.6 |
 | 96-100 | rise | backwards through an opening (97.5). Its two edges meet behind us (98.12) |
 | 100-116 | full drop; voice 100.21-101.37, 103.25-103.92, unbroken from 104.12 | third sighting, struck by lightning on the drop (100.0, held to 101.4), apart, round to the right, again under hanging folds (106.0, held to 107), between two giant sheets (108.5), low across the mirrored plain as its raised half is laid down, and back into the slot |
-| 116-130 | silence | the room, mirrored; clock backward, chair turned round, stripes left on our hands, the picture blinks at 124.6, the book turns a page back by itself at 127.5 |
+| 116-130 | silence | the room, mirrored; its left half falls back onto the land and comes over again at 127.15; clock backward, chair turned round, stripes left on our hands, the picture blinks at 124.6, the book turns a page back by itself at 127.5 |
 
 Worlds are exchanged only where something hides it (constants above `scene`): the plain is behind us at 51.2, its skyline has sunk behind the hills by 52.4, two printed flaps at 68.05, past the gate 87.3,
-the shut door 98.2, over the last folds 108.9. The hall stands in two places: at `SHIFT` (94.6) the camera's coordinates pass from one to the other,
+the shut door 98.02, over the last folds 108.9. The hall stands in two places: at `SHIFT` (94.6) the camera's coordinates pass from one to the other,
 inside a room from which nothing else is visible. `camAt` and `buildPath` handle it; anything that differences camera positions must use `shiftP`, `shiftQ`.
 
 ## Code map
 `src/19_song` any song to film bars: `analyzeSong` (tempo, beats), `hear` and `turns` (where it turns), `makeMap`. `src/20_world` constants, clocks, page timing. `21_pages` books, prints. `22_iris` far view of the books. `23_fabric` belt, ribbons, press, hangings, night. `24_places` places and solids shared by the worlds. `25_sheet` the viewer's own page at the bottom of the frame.
-`25_stock` curved paper, connected sheets, room fragments, levels of detail and lightning shadows. `26_city` first sighting and the skyline of the plain. `27_props` second sighting, gate, door. `28_ride` the line, the roll, the wall. `28_arches` third sighting. `29_turn` how the places are turned and how it takes hold of us first. `29_where` where they all stand.
+`25_stock` curved paper, connected sheets, room fragments, the order in which a sheet comes loose, what of it is drawn in a picture and how finely, lightning shadows. `26_city` first sighting and the skyline of the plain. `27_props` second sighting, gate, door. `28_ride` the line, the roll, the wall. `28_arches` third sighting. `29_turn` how the places are turned and how it takes hold of us first. `29_where` where they all stand. `31_land` the land that goes on everywhere, `33_line` the line of pages along our way, `32_two` the last room in two halves.
 `30_path` the camera. `40_scene` what is drawn when,
 light, fog (all the timed curves are at the top). `45_post` print finish. `50_player` song loading, controls, quality steps.
 `10_room` draws the room baked by `tools/bake_room.mjs` into `assets/`. `11_folds` batches the moving leaves close to the camera.
@@ -251,6 +320,9 @@ Things that look odd in the code and are deliberate:
 - A plain that is being turned is drawn with `rowF`, the same straight pieces cut smaller. Nothing shifts when it takes over from `rowM`.
 - From 43.2 the city has its depth to itself (`scene`), so that no ridge changes places with the skyline when the plain is dropped at 51.2.
 - The valley has a second copy (`G.t` in `27_props`) for while it is turned: its long sheets are in pieces, and its far end stops where it is out of sight.
+- The lists of the city, the valley and the hangings exist twice: as fixed meshes for the sightings and for `WITH.one` off (`m`), and as numbers `pick` chooses from in every other picture (`k`). Both are the same sheets, and the change happens while nothing is loose.
+- The two walls we fall between never come loose (`firm:99` in `26_city`). Their cards would fly across the gap.
+- While pages are loose the backdrop is not black (`haze`). The ribbons and the gate fade into the same colour.
 - The floor of the press is level under the belt. We look back along it, and a rise would stand in front of the wall.
 - `pageA` is never wrapped to +-180 degrees. Wrapping it sent the camera through the spine.
 - The ribbons are the `RIB` block at the end of `23_fabric`. `night()` there copies the backdrop's colour: change both together.
@@ -262,8 +334,11 @@ Things that look odd in the code and are deliberate:
   The original figure studies use `labs/legacy_figures.js`, which stays outside the player.
 - `node tools/lab.mjs labs/turn.js` checks that the sightings are untouched by the turning and that a seek lands in the same turn, in calm mode and over a short song too.
 - `node tools/lab.mjs labs/again.js` checks that the rounds that go past us in the line are alike, that the last one is not, and seeking, in calm mode and over a short song too.
+- `node tools/lab.mjs labs/one.js` checks that the order of the forms neither clumps nor comes round, that nothing of the one land is there while she can be seen, and seeking, in calm mode and over a short song too.
+- `node tools/lab.mjs labs/two.js` checks the same for the split room: nothing before 116, the right side untouched, put down as it was.
+- `node tools/lab.mjs labs/steps.js` looks at every bar where something is switched on or off and finds steps far too small for `continuity`. Add a new switch to its list.
 - `node tools/continuity.mjs [from to]`: compares every 1/60 s frame with its neighbours and lists jumps. Known and wanted: the last page
-  turn at 114.9 and a faint print-to-room swap at 115.9. Anything else is new.
+  turn at 114.9 and a faint print-to-room swap at 115.9 (the same the other way round at 7.25 is so faint that only `labs/steps.js` sees it). Anything else is new.
 - `node tools/perf.mjs`: frame cost. `node tools/pathcheck.mjs from to step`: camera path. `node tools/where.mjs bar x y z [place]`: is it on screen.
 - `MAP=<json>` or `SONGFILE=<path>` in front of shoot, continuity, perf or pathcheck lays the film over that song (needs ffmpeg).
 - `node tools/songtest.mjs <files or folders>`: tempo, the song's turns, landmarks, speeds and flags. `!` marks a strong turn that moves nothing. `PLOT=1` draws loudness with turns and landmarks, `OUT=<folder>` writes maps.

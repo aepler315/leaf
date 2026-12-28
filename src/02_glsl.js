@@ -10,7 +10,7 @@ layout(std140) uniform Frame{
  vec4 rim;     // rim colour, strength
  vec4 lamp;    // position of the warm point light (camera-relative), strength
  vec4 lampC;   // its colour, falloff distance
- vec4 mode;    // x: scale multiplier for fog distance; y: pixels per unit at distance 1; z,w free
+ vec4 mode;    // x: scale multiplier for fog distance; y: pixels per unit at distance 1; z: 1 while the land goes on everywhere (31_land); w: how far the rooms on it are only ink
  // the whole place as one sheet that is being turned (29_turn). It lies flat while foldP.w and foldE.y are both 0
  vec4 foldP;   // a point on the crease, from the eye; how far the sheet has turned
  vec4 foldL;   // which way it runs out from there; radius of the roll
@@ -57,11 +57,15 @@ float strp(float x,float w){return band(x,.03,.42,w)+.9*band(x,.62,.70,w);}
 vec3 wallp(float x,float w){return mix(CU,OX,strp(x,w));}
 // ink: turns smooth light into flat printed bands as amb.w goes 0 -> 1
 float ink(float l){float k=l*5.,f=floor(k),q=k-f,w=max(fwidth(k),.04);float s=(f+smoothstep(.5-w,.5+w,q))/5.;return mix(l,mix(l,s,.72),amb.w);}
+// Ink on paper: a picture of a lit lamp gives no light. A few lit ones on dark hills are a village at night, a wall of them is a building. most: how light it may get
+vec3 inked(vec3 pic,float most){float l=dot(pic,vec3(.3,.6,.1));return mix(vec3(l),pic,.78)*vec3(1.,1.05,1.07)/max(1.,l/most);}
+// which way a surface faces, told from how p changes to the next pixels. On a sliver both changes lie on one line and there is no telling: it faces us, or the pixel would be no number and stay black
+vec3 facet(vec3 p){vec3 n=cross(dFdx(p),dFdy(p));n=dot(n,n)>0.?normalize(n):normalize(-p);return dot(n,p)>0.?-n:n;}
 // light: n and p camera-relative; ao 0..1; returns lit colour before fog
 vec3 lit(vec3 c,vec3 n,vec3 p,float ao){vec3 v=normalize(-p);float k=dot(n,key.xyz);k=max(0.,(k+keyC.w)/(1.+keyC.w));
  vec3 L=keyC.rgb*key.w*ink(k)*mix(.35,1.,ao)+amb.rgb*ao;
  vec3 d=lamp.xyz-p;float r=length(d);L+=lampC.rgb*lamp.w*ink(max(0.,dot(n,d/max(r,1e-4))*.8+.2)/(1.+r*r/(lampC.w*lampC.w)))*ao;
- float f=pow(1.-max(0.,dot(n,v)),3.);return c*L+rim.rgb*rim.w*f*ao;}
+ float f=pow(max(0.,1.-max(0.,dot(n,v))),3.);return c*L+rim.rgb*rim.w*f*ao;}
 // the dark: things sink into fog.rgb with distance
 float fogK(vec3 p){return 1.-exp(-length(p)*fog.w*mode.x);}
 vec3 fogged(vec3 c,vec3 p){return mix(c,fog.rgb,fogK(p));}

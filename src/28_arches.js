@@ -31,10 +31,14 @@ const HANG=u=>.455-.05*ss(.4,1.2,u-.11)+.10*ss(.2,1.1,.11-u),lower=u=>.30*ss(.42
 function letDown(L){[[0,1000,.032],[.030,770,.035],[.062,580,.038],[.11,420,.042],[.18,290,.046],[.28,190,.050],[.42,120,.055]].forEach(([s,d,w],k)=>{const p=w*d,h=p*RT_;STOCK.rank(L,Math.floor(-1.5*d/p),Math.ceil(2.1*d/p),p,q=>q.m,i=>{const x=i*p,u=x/d;if(k>1&&Math.sin(u*9+k*2.1)<-.35)return null;const b=(HANG(u)+s-lower(u)*(.5+.5*Math.sin(k*1.9+u*3))+.012*Math.sin(u*11+k))*d,m=Math.min(7,Math.max(2,Math.ceil((1.25*d-b)/h)));if(!clear([x,b+h/2,-d],60)||!clear([x,b+h*1.5,-d],60))return null;return{o:[x,0,-d],top:b+m*h,m,Z:[0,0,1],d}},[[2,0],[0,1],[0,2],[2,1]][k%4])})}
 // ---- last gap on the way out
 function large(L){const p=640,h=p*RT_;for(let i=-4;i<1;i++)STOCK.put(L,[PASS[0]+(i+.5)*p*1.38,PASS[1]+.09*h-h/2,PASS[2]],[p,0,0],[0,h/2,0],[0,0,p],i&1?0:2,H(i+9),0,0,0)}
+// tier under tier on the side from which we come to them (31_land): so large and so smooth they would be a place of their own
+function tiers(L){for(let j=0;j<12;j++){const p=[96,64,122][(j*5)%3],y=PASS[1]+150-104*LAND.step(j,.3),z=PASS[2]+150+24*((j*3)%4);for(const s of[-1,1]){const n=Math.floor((s<0?2300:760)/p);
+ STOCK.rank(L,0,n,p,2,i=>{const u=i*p;return{o:[PASS[0]+s*(150+p*.5+u),0,z+26*Math.sin(u*.006+j)],top:y+p*(.7*Math.sin(i*.33+j*2)+.5*Math.sin(i*.12+j)),Z:[0,0,1],d:340}},[[2,0],[0,1],[0,2],[2,1],[0,1]][(j*3+(s<0?1:0))%5],{slide:j&1?1:-1})}}}
 let D=null,G=null;
 const build=(seed,F,fns)=>{sd=seed;const L=STOCK.list();Q=wayPts.filter((p,i)=>i%2==0).map(p=>F?inP(F,p):p);for(const f of fns)f(L);return STOCK.pack(L)};
-const init=()=>{D=D||[build(222,null,[L=>stand(L,T1,-1.9,1.6,0),chains]),build(977,HB2,[L=>stand(L,T2,-2.4,2.2,1),letDown]),build(5,null,[large])];G=D.map(d=>STOCK.gpu(d));for(let k=0;k<2;k++)STOCK.reach(G[k],[-620,620,709],[0,0,-370],.66,400,2900)};
+const init=()=>{D=D||[build(222,null,[L=>stand(L,T1,-1.9,1.6,0),chains]),build(977,HB2,[L=>stand(L,T2,-2.4,2.2,1),letDown]),build(5,null,[large]),build(6,null,[tiers])];G=D.map(d=>STOCK.gpu(d));for(let k=0;k<2;k++)STOCK.reach(G[k],[-620,620,709],[0,0,-370],.66,400,2900)};
 // ---- one frame. e: the eye in this half's coordinates; z: the lightning; dim: how light the place is without it; turn: how far the ridges have turned toward us; far: the large ones too
 const ST=[0,1,.10,0];
-const draw=(k,e,q,z,dim,far,turn=0)=>{ST[0]=z;ST[1]=dim;STOCK.draw(G[k],e,q,{st:ST,l:G[k],turn});if(far&&!k)STOCK.draw(G[2],e,q,{st:ST,l:G[0]})};
+const draw=(k,e,q,z,dim,far,turn=0)=>{ST[0]=z;ST[1]=dim;STOCK.draw(G[k],e,q,{st:ST,l:G[k],turn,cut:LEAF.loose(B_),deep:.10*LEAF.loose(B_),off:WITH.one?k?add([0,-130*(1-sss(101.4,102.3,B_))-1500*sss(108.4,108.88,B_),0],AX.r,700*(1-sss(101.4,102.3,B_))):[0,-100*(1-sss(98.2,99,B_)),0]:undefined}); // the first one rises round us as we back away from the door, the second from behind the first, and from the right: on a short song one of its sheets was there all at once. It has sunk again by 108.9: on a very wide screen it was gone in one frame
+ if(far&&!k){STOCK.draw(G[2],e,q,{st:ST,l:G[0]});if(LEAF.loose(B_)>0)STOCK.draw(G[3],e,q,{st:ST,cut:LEAF.loose(B_),deep:.10,off:[0,-1500*(1-sss(107,107.7,B_)),0]})}}; // the tiers get up beside them once she has gone
 return{init,draw,SKY,PASS,AWAY,TURN,HB2,DOORB,TN:.55,info:()=>D&&D.map(STOCK.count)}})();

@@ -56,14 +56,22 @@ const rollBuild=own=>{
   if(own&&(j===-1&&i%2===0&&i/2<=AHEAD&&i>0||j===0&&i===0))continue;
   const a=i*DA,e=[0,Math.cos(a),Math.sin(a)],t=[0,-Math.sin(a),Math.cos(a)];
   const q=Math.abs(j),d=Math.min(i,N-i);
+  if(WITH.one&&q>2+4*SPREAD(i,j+40))continue;                    // a wheel as long as a street would be a wall of scales. Its ends are open, and the land shows on both sides
   // The crease on either side stays with us. The next few dip below
   // our line of sight, leaving a window onto the turning surroundings.
   const gap=own?(1-ss(1,5,d))*(1-ss(0,2,q)):0;
-  const h=HT-4.2*gap;
-  STOCK.put(L,add([COLX(2*j),0,0],e,FEET+h/2),[-2*PW_,0,0],mul(e,h/2),mul(t,PW_*2),
-   i%3===1?2:0,i+j,0,own?.78:.44,q<3&&(!own||d<4)?0:q<5||!own&&j>0?1:q<14?2:3)
+  let h=HT-4.2*gap,X=[-2*PW_,0,0],Z=mul(t,PW_*2),kind=i%3===1?2:0,film=own?.78:.44;
+  // Away from our place no scale is like the next: some are cut low, some turned aside, some are only paper (25_stock)
+  if(WITH.one&&(!own||d>4||q>2)){
+   const v=SPREAD(i,j),r=v<.20?.95:v>.86?-.95:0;
+   h*=v<.20?.80:v<.36?.46:v<.52?.70:v<.70?.92:1;
+   if(r){const c=Math.cos(r),s=Math.sin(r);X=add(mul(X,c),t,2*PW_*s);Z=add(mul(t,PW_*2*c),[2*PW_*s,0,0])}
+   if(v>.20&&v<.86){film=0;kind=v<.30?1:v<.36?3:v<.62?0:2}
+  }else if(WITH.one&&(d>1||q>1)){const v=SPREAD(i+3,j+9);if(v<.5){film=0;kind=v<.3?0:2;h*=.86}}  // and near it too, except for those next to us
+  STOCK.put(L,add([COLX(2*j),0,0],e,FEET+h/2),X,mul(e,h/2),Z,
+   kind,i+j,0,film,q<3&&(!own||d<4)?0:q<5||!own&&j>0?1:q<14?2:3)
  }
- for(let i=0;i<16;i++){const a=i/16*TAU,e=[0,Math.cos(a),Math.sin(a)];STOCK.sheet(L,add([SIDE,0,0],e,3.6),[66,0,0],mul([0,-e[2],e[1]],.8),mul(e,.15),2,PW_)}
+ for(let i=0;i<16;i++){const a=i/16*TAU,e=[0,Math.cos(a),Math.sin(a)];STOCK.sheet(L,add([SIDE,0,0],e,3.6),[WITH.one?17:66,0,0],mul([0,-e[2],e[1]],.8),mul(e,.15),2,PW_)}
  return STOCK.pack(L)
 };
 const init=()=>{DT_=DT_||[rollBuild(true),rollBuild(false)];G=DT_.map(d=>[0,1,2].map(k=>STOCK.gpu(d,k)));W=STOCK.live(700,0);S_=STOCK.live(24,0)};
@@ -81,6 +89,8 @@ function pressure(b,events,k,most=9){
 }
 // which way a sheet stands that has gone over: a print over one corner (SLANT), a side sheet along the lane
 const forward=HD(1,0,0),SLANT=.24,leant=a=>add(mul(HN,Math.cos(a)),forward,Math.sin(a)),tipped=a=>add(add(mul(HN,Math.cos(a)),forward,Math.sin(a)*Math.cos(SLANT)),HB,Math.sin(a)*Math.sin(SLANT));
+// not every one in the line is a print: many are the plain side of the same paper, like the land (31_land). Those next to us are prints
+const cloth=i=>WITH.one&&i!==AHEAD-1&&i!==AHEAD+1&&SPREAD(i,2)<.5,ROLL=[0,2,1,2,0],dyed=i=>ROLL[((i*3)%5+5)%5];
 function line(b){
  const mv=moved(b),{moves}=DUE(),a_=WITH.again,lift=a_?0:ss(33.1,33.9,b)*(1-ss(35.4,36.1,b));
  for(let i=0;i<AHEAD+18;i++){
@@ -90,14 +100,14 @@ function line(b){
   const pull=pressure(b,moves,k,a_?.8:9),bend=.07+.14*pull-.12*lift,twist=.16*Math.sin(k*.9)*(1-Math.min(1,1.2*Math.abs(gone)))+.22*pull;
   // A central run of prints with two long returns, like a concertina opened
   // below eye level. The folds just ahead begin to part before the step.
-  if(!taken)folds.push(rel(HW(x,CY-.55-.5*z*Math.sin(gone)*Math.sin(SLANT),-1.2)),gone?tipped(gone):HN,forward,z,5.5,0,i-AHEAD,bend,twist,.94);
+  if(!taken)folds.push(rel(HW(x,CY-.55-.5*z*Math.sin(gone)*Math.sin(SLANT),-1.2)),gone?tipped(gone):HN,forward,z,5.5,cloth(i)?dyed(i):0,i-AHEAD,bend,twist,cloth(i)?0:.94);
   // with the act many go at once, so the last of the sides are still beside us as they leave: they are drawn down over one place
   const down=a_?ss(0,1,-k):0;
   if(k>=0||a_&&k>-1&&i<AHEAD)for(const side of [-1,1]){
    const late=side<0?b-.09:b,wait=side===1?pull:pressure(b-.17,moves,k,a_?.8:9);
    const op=passing(i,late),check=side<0?(a_?0:ss(36.84,37.32,b)*(1-ss(37.45,37.91,b)))*(1-ss(1,5,k)):0;
    const q=rel(HW(k<0?FRONT-GAPL*k:x,CY-.55+side*(3.65+.65*lift-.28*op),-1.2));
-   folds.push(q,a_?leant(.38*over(i,late)):HN,mul(HB,-side),(6.85+.45*Math.sin(.61*k+side))*(1-down),3.06,side===1?0:2,i-AHEAD+side,.12+.47*wait+.52*check-.30*op,.08*side+.43*check,.59);
+   folds.push(q,a_?leant(.38*over(i,late)):HN,mul(HB,-side),(6.85+.45*Math.sin(.61*k+side))*(1-down),3.06,WITH.one?dyed(i+side):side===1?0:2,i-AHEAD+side,.12+.47*wait+.52*check-.30*op,.08*side+.43*check,WITH.one&&SPREAD(i,side+4)<.7?0:.59);
   }
   if(taken&&i<AHEAD){
    const a=moves[i],u=ss(a,a+.36,b);
@@ -110,7 +120,7 @@ function line(b){
    // it keeps clear of us, more and more as it leaves: at once, the one before us hopped aside
    const r=rel(p),c=add(r,U,-cl(dot(r,U),-6,0)),s=dot(c,HB),h2=dot(c,c)-s*s,w=a_?3.05*ss(0,.3,u):3.05;
    if(h2<w*w)p=add(p,HB,Math.min(0,-Math.sqrt(w*w-h2)-s));
-   folds.push(rel(p),U,V,mix(z,HT,u),mix(5.5,2*PW_,u),0,i-AHEAD,(a_?bend:.21)*(1-u),(a_?twist:.22)*(1-u),.88);
+   folds.push(rel(p),U,V,mix(z,HT,u),mix(5.5,2*PW_,u),cloth(i)?dyed(i):0,i-AHEAD,(a_?bend:.21)*(1-u),(a_?twist:.22)*(1-u),cloth(i)?0:mix(.94,.9,u));
   }
  }
 }
@@ -119,7 +129,7 @@ const shiftT=b=>mix(-.38,.38,back_(b)),turnedTo=b=>{const A=angle(b),w=ss(39.9,4
 // all of it, in the plain's space. It is there from 19.6 on, while none of it is in the picture: from 22 on, as before, it sprang up over a third of the view in one frame
 function plain(b){if(b<19.6||b>52)return;const A=turnedTo(b);
  // the places of those still in the line are empty. With the act a print keeps its picture the way round it had in the line; it used to flip as it landed
- S_.n=0;for(let k=1;k<=AHEAD;k++){if(b<DUE().moves[AHEAD-k]+.36)continue;const q=A+2*k*DA;S_.put(rel(onW(q,RC,COLX(-2))),mul(HB,(WITH.again?2:-2)*PW_),mul(eA(q),HT/2),mul(tA(q),2*PW_),0,-k,0,.9)}
+ S_.n=0;for(let k=1;k<=AHEAD;k++){if(b<DUE().moves[AHEAD-k]+.36)continue;const q=A+2*k*DA;S_.put(rel(onW(q,RC,COLX(-2))),mul(HB,(WITH.again?2:-2)*PW_),mul(eA(q),HT/2),mul(tA(q),2*PW_),cloth(AHEAD-k)?dyed(AHEAD-k):0,-k,0,cloth(AHEAD-k)?0:.9)}
  roll(G[0],CX,A);roll(G[1],CX+2*RP_,-A+DA/2);STOCK.use([0,0,0],0,{st:STR});S_.draw();line(b)}
 // ----- our own pose. In the line, then on the rim: there what is next to us stays put and everything else turns
 const pose=b=>{const A=angle(b),e=eA(A),T=tA(A),back=back_(b),out=sss(42.72,43.0,b)*(1-sss(43.2,43.6,b)),p=add(onW(A,EYE_,SIDE),T,shiftT(b));
@@ -137,33 +147,35 @@ const OPEN=[[1,3],[-1,1],[2,1],[-2,3],[0,4],[1,0],[-1,4]],PUTB=[70.5,71,71.5,72.
 const lands=(r,c)=>r<=MYC?0:69.5+(r-MYC-1)*.25+(r==MYC+1&&c?-.25:0);                                   // each course comes down on a beat, the first one on our head
 const wp=(x,y,z)=>add(add(add(beltW(0),[0,1,0],y-beltW(0)[1]),BX,x),BZ,z);
 const brickAt=(c,r,k=0)=>{const a=(c+(r%2?.5:0))*dA_,n=add(mul(BX,Math.cos(a)),BZ,Math.sin(a)),t=add(mul(BZ,Math.cos(a)),BX,-Math.sin(a)),R=RW+BD+k;return{o:wp(WS+RW-R*Math.cos(a),Y0+(r+.5)*BH,-R*Math.sin(a)),n,t}};
-// A whole course tightens around its missing section before the print arrives.
+// A whole course tightens around its missing section before the print arrives. How far it does at one place; st: when the prints arrive
+const tight=(c,r,b,st)=>{let v=0;for(let i=0;i<OPEN.length;i++){const d=Math.abs(c-OPEN[i][0])+Math.abs(r-OPEN[i][1]),t=b-st[i]+.05*d;if(d<7&&t>-.45&&t<.5)v+=ss(-.45,.02,t)*(1-ss(.07,.5,t))*(1-d/7)}return v*(CALM?.25:.64)};
 // Adjacent leaves see the room from adjacent instants. The central vacancy is ours.
 function wall(b){
  W.n=0;
  const st=PUTB.map(snap);let mv=0;for(const a of st)mv+=sss(a,a+.32,b);
+ // they draw themselves straight as we are pulled out, and what was a slope of loose strips is one picture
+ const loose_=1-sss(75.0,75.62,b);
  for(let r=0;r<ROWSW;r++){
-  const la=lands(r,1),tq=la?snap(la):0,u=la?ss(tq-.34,tq,b):1;
-  if(u<=0)continue;
+  const la=lands(r,1),tq=la?snap(la):0,u_=la?ss(tq-.34,tq,b):1;
+  if(u_<=0)continue;
   for(let c=-COLS/2;c<=COLS/2;c++){
    if(Math.abs((c+(r%2?.5:0))*dA_)>2.02||r===MYC&&c===0)continue;
-   let curl=0,missing=false;
-   for(let i=0;i<OPEN.length;i++){
-    const d=Math.abs(c-OPEN[i][0])+Math.abs(r-OPEN[i][1]);
-    if(!d&&b<st[i]+.35){missing=true;break}
-    const t=b-st[i]+.05*d;
-    if(d<7&&t>-.45&&t<.5)curl+=ss(-.45,.02,t)*(1-ss(.07,.5,t))*(1-d/7);
-   }
-   if(missing)continue;
+   // beside us there is only the land until just before we are pulled out. Then the rest of the wall comes down round us, from our place to its ends, out of a height where nothing of it is in the picture yet
+   const u=WITH.one&&Math.abs(c)>3?Math.min(u_,ss(-.34,0,b-74.62-.034*(Math.abs(c)-4)-.03*SPREAD(c,r+3))):u_;if(u<=0)continue;
+   const came=OPEN.findIndex(p=>p[0]===c&&p[1]===r);if(came>=0&&b<st[came]+.35)continue;
    const B=brickAt(c,r),{t}=B,x=c+(r%2?.5:0);let{o,n}=B,up=UP,wide=1;
    // coming down it stays one sheet: it lies further out than it stood, so every strip gets as much wider
    const fl=LEAF.fall(b,.5+x/COLS);if(fl>0){const y=(r+.5)*BH,s=Math.sin(fl),k=Math.cos(fl);wide+=y*s/(RW+BD);o=add(add(o,UP,y*(k-1)+.4*s),n,-y*s);up=add(mul(UP,k),n,-s);n=add(mul(n,k),UP,s)}
-   const pull=curl*(CALM?.25:.64);
-   W.put(rel(add(o,UP,(1-u*u)*7)),mul(t,-BW*1.07*wide),mul(up,BH*.52),mul(n,BW),r%3===2?7:6,121+c+48*r,pull,.90);
+   const pull=tight(c,r,b,st);
+   // no course is like the next either: some prints are bent open, some are only paper (they still carry their part of the large picture), some are cut low and let the land behind through
+   const v=WITH.one&&came<0&&Math.abs(c)+Math.abs(r-MYC)>1?SPREAD(c,r):.99,far_=WITH.one&&Math.abs(c)>3,low_=v<.17?mix(1,.62,loose_):1,bare_=v>.30&&v<.52||far_&&v<.80;
+   // further from us not even the courses run on: each strip hangs a little higher or lower than the next, and is longer or shorter
+   if(far_&&loose_>0){const v2=SPREAD(c,r+7),v3=SPREAD(c+5,r);o=add(add(o,UP,loose_*(v2-.5)*BH*1.1),n,-.5*loose_*(v3-.5));up=mul(up,1+.65*loose_*v3)}
+   W.put(rel(add(o,UP,(1-u*u)*7+(far_?30*Math.pow(1-cl(u*4),3):0)-BH*.52*(1-low_))),mul(t,-BW*1.07*wide),mul(up,BH*.52*low_),mul(n,BW),bare_?(v<.35&&(v<.10||!far_)?7:6):r%3===2?7:6,121+c+48*r,pull+(v<.10?-.16:v>.52&&v<.66?.30:0),bare_||v>.28&&v<.52?.002:.90);
   }
  }
  // The same sheet leaves the line, turns and folds down to its final width.
- // At u=1 its axes, UVs, print and thickness match the seated strip above.
+ // At u=1 its axes, UVs, print, thickness and bend match the seated strip above.
  for(let i=0;i<26;i++){
   const k=Math.max(0,i-mv),u=i<st.length?ss(st[i],st[i]+.35,b):0;
   if(u>=1)continue;
@@ -175,7 +187,7 @@ function wall(b){
   const sn=Math.sin(a),cs=Math.cos(a);
   const X=add(mul(BX,sn),BZ,-cs),Z=add(mul(BX,cs),BZ,sn);
   W.put(rel(p),mul(X,w),[0,h/2,0],mul(Z,mix(w,BW,u)),r%3===2?7:6,
-        121+c+48*r+.5*(1-u),(.11+.22*q)*(1-u),.90);
+        121+c+48*r+.5*(1-u),mix(.11+.22*q,tight(c,r,b,st),u),.90);
  }
  STOCK.use([0,0,0],0);W.draw()
 }
@@ -184,4 +196,6 @@ const jolt=b=>{let v=0;for(let r=MYC+1;r<ROWSW;r++){const x=tOf(b)-tOf(snap(land
 const glance=curve([[69.6,0,0],[70.2,0,.04],[70.75,-.98,.02],[71.45,-.98,.05],[72.0,0,-.03],[72.7,0,-.05],[73.3,1.0,.03],[73.85,1.0,.10],[74.4,.15,.42],[75.0,0,-.02],[75.5,0,0],[76.5,0,0]]);
 // the books of the next rows stand back a little beside our place, or the tips of their pages come through the sheets next to us
 const aside=(b,x,y)=>{if(!WITH.again||b<30||b>39.2)return 0;const u=x*HA[0]+y*HA[1]-mine(b),v=x*HB[0]+y*HB[1]-CY;return Math.abs(v)>8?0:1.55*Math.sign(v)*ss(30.1,30.9,b)*(1-ss(38.3,39.1,b))*ss(-9,-6,u)*(1-ss(27,31,u))};
-return{init,plain,aside,wall,pose,queue,alike,due:DUE,angle,EYEY,jolt,glance,mine,TOP:[CX,CY+SIDE,CZ+EYE_]}})();
+// The land stands still meanwhile: the beats of that time do not count for it. Whole beats, so that afterwards it goes on clicking with the song. q: its beats at a bar
+const rest=(b,q)=>{if(!WITH.again||b<30)return q(b);const x=q(b);return Math.min(x,Math.max(q(30),Math.floor(q(30.9))))+Math.max(0,x-Math.ceil(q(Math.max(37.5,DUE().halt))))};
+return{init,plain,aside,wall,pose,queue,alike,rest,due:DUE,angle,EYEY,jolt,glance,mine,TOP:[CX,CY+SIDE,CZ+EYE_]}})();
