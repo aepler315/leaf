@@ -13,7 +13,8 @@ async function lab(shoot){
  const same=(a,b)=>a.every((c,i)=>c===b[i]);
  // the lean is part of the stored camera path
  const all=on=>{for(const k in WITH)WITH[k]=on;buildPath()},TURNS=['turning','rooms','hold','again'];
- const SEEN=[55.7,56.1,57.4, 93.7,94.1,95.6, 99.9,100.1,101.4, 105.6,106.1,107],TURNED=[48.6,60.2,76.2,80,88.4,97.4,103.2,109.4];
+ const SEEN=[55.7,56.1,57.4, 93.7,94.1,95.6, 99.9,100.1,101.4, 105.6,106.1,107],TURNED=[48.6,60.2,76.2,80,88.4,97.4,103.2,109.4],
+  GOES=[48.6,60.2,88.4,97.4,103.2,109.4]; // here it is the place itself that goes, and not only our page or the view
  for(const [how,calm,song] of [['full',false,null],['calm',true,null],['short song',false,makeMap(blankSong(130))]]){
   setSong(song);calmRates(calm);all(true);
   const seen=SEEN.map(at),turned=[];
@@ -25,5 +26,7 @@ async function lab(shoot){
   // the same land, but nothing takes hold of it
   for(const k in WITH)WITH[k]=!TURNS.includes(k);buildPath();
   console.log(how+': changed',TURNED.map((b,i)=>{const m=moved(at(b),turned[i]);if(m<.1)throw Error('Nothing is turned at bar '+b+', '+how);return b+' '+(100*m).toFixed(0)+'%'}).join('  '));
+  all(true);WITH.turning=false;
+  console.log(how+': of that by the places themselves',GOES.map(b=>{const m=moved(at(b),turned[TURNED.indexOf(b)]);if(m<.05)throw Error('The place is not turned at bar '+b+', '+how);return b+' '+(100*m).toFixed(0)+'%'}).join('  '));
  }
 }

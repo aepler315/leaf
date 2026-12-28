@@ -197,5 +197,5 @@ const glance=curve([[69.6,0,0],[70.2,0,.04],[70.75,-.98,.02],[71.45,-.98,.05],[7
 // the books of the next rows stand back a little beside our place, or the tips of their pages come through the sheets next to us
 const aside=(b,x,y)=>{if(!WITH.again||b<30||b>39.2)return 0;const u=x*HA[0]+y*HA[1]-mine(b),v=x*HB[0]+y*HB[1]-CY;return Math.abs(v)>8?0:1.55*Math.sign(v)*ss(30.1,30.9,b)*(1-ss(38.3,39.1,b))*ss(-9,-6,u)*(1-ss(27,31,u))};
 // The land stands still meanwhile: the beats of that time do not count for it. Whole beats, so that afterwards it goes on clicking with the song. q: its beats at a bar
-const rest=(b,q)=>{if(!WITH.again||b<30)return q(b);const x=q(b);return Math.min(x,Math.max(q(30),Math.floor(q(30.9))))+Math.max(0,x-Math.ceil(q(Math.max(37.5,DUE().halt))))};
+const rest=(b,q)=>{if(!WITH.again||b<30)return q(b);const x=q(b),h=Math.max(q(30),Math.floor(q(30.9)));return Math.min(x,h)+Math.max(0,x-h-Math.ceil(q(Math.max(37.5,DUE().halt))-h))};
 return{init,plain,aside,wall,pose,queue,alike,rest,due:DUE,angle,EYEY,jolt,glance,mine,TOP:[CX,CY+SIDE,CZ+EYE_]}})();

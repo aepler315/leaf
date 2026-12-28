@@ -9,7 +9,9 @@ const LOW=-.62,HIGH=.24,SC=.1;                                 // the two height
 const FAR_=()=>mix(1.25,.93,ss(.9,1.6,ASP));                   // how far from our page's plane the land lies: further on a narrow screen, or our page would hide it
 const ACTS=[119.15,121.15,123.15,125.15],OVER=[127.15,127.95];
 // how far to the left the crease crosses those heights: it comes in over the corner at our feet, climbs, and stops. Then how far the left half has fallen back. In calm mode it takes twice as long
-const LO=curve([[0,1.34],[.32,.95],[.74,.20],[1.07,.045]],true),HI=curve([[0,2.6],[.32,1.90],[.82,.50],[1.17,.12]],true),GIVE=curve([[0,0],[.27,.17],[.72,.65],[1.22,1]]);
+const LO_=curve([[0,1.34],[.32,.95],[.74,.20],[1.07,.045]],true),HI_=curve([[0,2.6],[.32,1.90],[.82,.50],[1.17,.12]],true),GIVE=curve([[0,0],[.27,.17],[.72,.65],[1.22,1]]);
+// on a very wide screen it starts further out: it always comes in from outside the picture
+const out_=x=>x<.32?Math.max(0,TN*ASP-1.24)*(1-ss(0,.32,x)):0,LO=x=>LO_(x)+out_(x),HI=x=>HI_(x)+out_(x);
 const since=b=>(b-115.98)*(CALM?.5:1);
 // 0: the page lies, 1: it has gone over. In between, every two bars, it is lifted, held and laid down again. late: how much later than the small book's
 const lift_=b=>again(b,ACTS)*(CALM?.4:1),act=(b,late=0)=>Math.max(sss(OVER[0]+late*.5,OVER[1],b),lift_(b-late));

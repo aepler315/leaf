@@ -137,7 +137,7 @@ const ROOM_OBJ_F=ROOM_F+`
 in vec4 vP,vN,vT,vC,vL;flat in ivec3 vI;uniform float uHu,uFs,uWn;out vec4 o;
 void main(){float ik=1./vP.w;vec3 P=vP.xyz*ik;vec2 g=page(P);int id=vI.x,ly=vI.y,em=vI.z;
  if(uHu>.5){if((gl_FrontFacing?1.:-1.)*uFs*vT.w>0.)discard;o=done(vec3(.016,.007,.011),P);return;}
- vec3 N=normalize(vN.xyz);float ao=vN.w*ik;vec2 uv=vT.xy*ik;if(id==19){bool a=(gl_FrontFacing?1.:-1.)*uFs*vT.w>0.;uv=vec2(a?.5+.5*uv.x:.5-.5*uv.x,.5-.5*uv.y);}vec4 q=vL*ik,cg=vC*ik;vec3 c=cg.rgb;float gl=cg.a;bool body=id==22||id==23;
+ vec3 N=normalize(vN.xyz);float ao=clamp(vN.w*ik,0.,1.);vec2 uv=vT.xy*ik;if(id==19){bool a=(gl_FrontFacing?1.:-1.)*uFs*vT.w>0.;uv=vec2(a?.5+.5*uv.x:.5-.5*uv.x,.5-.5*uv.y);}vec4 q=clamp(vL*ik,0.,id==19?2.:1.2),cg=clamp(vC*ik,0.,4.);vec3 c=cg.rgb;float gl=cg.a;bool body=id==22||id==23;
  float sp=g.x*RD/PP+uSt,pa=papered(body?.12:vT.z,body?uBo:uPa,g,sp);
  if(ly==10){// the night beyond the glass, infinitely far away
   vec3 d=normalize(P-uEy);vec2 e=vec2(d.z/max(-d.x,.05)*.55+1.05,d.y*1.5+.42);vec3 t=texture(tx,vec3(e,10.)).rgb;vec3 nt=mix(vec3(.030,.062,.080)+vec3(.05,.095,.105)*t.g+vec3(.74,.70,.56)*t.b,vec3(.010,.013,.017),t.r),dy=mix(vec3(.60,.66,.64)+.18*t.g,vec3(.16,.19,.18),t.r);

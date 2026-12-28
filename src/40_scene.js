@@ -34,7 +34,7 @@ const finalTurn=b=>b<112?18:Math.max(0,click(MAP?Math.min(18,(Math.round(Q4(115.
 // the small book in the room does the same, every two bars: its page is lifted by the corner, held, and laid down again. Once at each end it goes over
 const again=(b,L)=>WITH.again?L.reduce((v,a)=>v+.40*sss(a,a+.28,b)*(1-sss(a+.44,a+.78,b)),0):0;
 function homeBook(b,from){const ex=MIR?mix(.30,.25,ss(113,114.6,b)):homeExp(b),T=MIR?finalTurn:homeTurn,t=T(b),t0=T(b-.03),C=homeC(),Y=dirw(HA);let shd=0,sl=0;rollM.n=0;
- for(let k=from;k<HN_;k++){const ru=MIR?(b>113&&t>k&&t<k+1?t-k:-1):rollU(k,b);if(ru>=0){const Ar=homeA(-.5,ex),e=HD(0,Math.sin(Ar),Math.cos(Ar)),s0=mix(1,-ROLLW-.02,ru),F=mix(Math.PI*1.04,-2*Ar,ss(.45,1,ru));shd=-Math.max(.001,s0+ROLLW*.5);if(MAP&&s0+ROLLW*.5<0)shd=-8-(s0+ROLLW*.5)*3; // on a slow song the shadow is seen leaving
+ for(let k=from;k<HN_;k++){const ru=MIR?(b>113&&t>k&&t<k+1&&T(113)>=k+1?t-k:-1):rollU(k,b);if(ru>=0){const Ar=homeA(-.5,ex),e=HD(0,Math.sin(Ar),Math.cos(Ar)),s0=mix(1,-ROLLW-.02,ru),F=mix(Math.PI*1.04,-2*Ar,ss(.45,1,ru));shd=-Math.max(.001,s0+ROLLW*.5);if(MAP&&s0+ROLLW*.5<0)shd=-8-(s0+ROLLW*.5)*3; // on a slow song the shadow is seen leaving
    sl=MIR||k?0:LEAF.corner(ru);
    PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,F,MIR&&!k?12:LAY[k],LAY[(k*7+3)%48],MIR?mix(.75,.88,ss(114.6,115.7,b)):mix(.88,.42,ss(7.2,13,b)),1,10+s0,sl,1,0,rollM);continue}
   const A=homeA(t-k-.5,ex),A1=homeA(t0-k-.5,ex);let v=A-A1;if(Math.abs(v)>2)v=0;v/=tOf(b)-tOf(b-.03);const bend=cl(-v*.17,-1.25,1.25)+(k?Math.sin(k*2.4)*.07*ss(8,12,b)*(MAP?ss(0,1,Math.abs(k-t)):1):0),e=HD(0,Math.sin(A),Math.cos(A));
@@ -43,25 +43,27 @@ function homeBook(b,from){const ex=MIR?mix(.30,.25,ss(113,114.6,b)):homeExp(b),T
 function nearBooks(b,R){const c=sub(EL,irisC(-1)),alt=c[2],r=Math.hypot(c[0],c[1]),ph=Math.atan2(c[1],c[0]);book0.n=book1.n=0;if(alt>R||alt<-20||r>RL+R||r<RP-R)return;const hx=HA[0]*R0,hy=HA[1]*R0,j0=Math.round(Math.log(r/R0)/Math.log(QJ)),nj=Math.ceil(R/3)+1;let gc=(ph-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);
  for(let g=-2;g<=2;g++)for(let i=0;i<ROWS;i++){const g0=Math.round(gc)+g,gm=((g0%GROUPS)+GROUPS)%GROUPS,p=rowPhi(g0,i);let dp=p-ph;dp-=TAU*Math.floor(dp/TAU+.5);if(Math.abs(dp*r)>R)continue;
   for(let j=j0-nj;j<=j0+nj;j++){if(!gm&&!i&&!j)continue;const rr=R0*Math.pow(QJ,j);if(rr>RL-6||rr<RP+6||LAND.taken(gm>GROUPS/2?(gm-GROUPS)*ROWS+i:gm*ROWS+i,rr-R0))continue;const x=rr*Math.cos(p),y=rr*Math.sin(p),d=Math.hypot(x-c[0],y-c[1],alt);if(d>R)continue;const m=d<15?book0:book1;if(m.n>=m.max)continue;const o=m.n++*12,D=m.data,q=H(j*7+i*3+gm*31);
-   const sd=RIDE.aside(b,x-hx,y-hy);D[o]=x-hx+HB[0]*sd;D[o+1]=y-hy+HB[1]*sd;D[o+2]=0;D[o+3]=rr/R0;D[o+4]=p;D[o+5]=Math.floor(q*40);D[o+6]=i%2?-1:1;D[o+7]=H(j*3.3+i+gm*17);D[o+8]=.50+.12*q;D[o+9]=.55;D[o+10]=ss(R*(alt>40?.55:.86),R,d);D[o+11]=0}}}
+   const sd=RIDE.aside(b,x-hx,y-hy);D[o]=x-hx+HB[0]*sd;D[o+1]=y-hy+HB[1]*sd;D[o+2]=MIR?0:-LEAF.sink(b,(x-c[0])*LEAF.OUTW[0]+(y-c[1])*LEAF.OUTW[1]);D[o+3]=rr/R0;D[o+4]=p;D[o+5]=Math.floor(q*40);D[o+6]=i%2?-1:1;D[o+7]=H(j*3.3+i+gm*17);D[o+8]=.50+.12*q;D[o+9]=.55;D[o+10]=ss(R*NEARA(alt),R,d);D[o+11]=0}}}
 // ----- places
 const plainM=(o,side)=>mBasis(o,[side<0?1:-1,0,0],[0,1,0],[0,0,1],sub(irisC(side),E));      // the coordinates of either plain; the second is the mirror image
 // the drawing of the rollers under them, at height z; k: how light
-const ground=(M,z,k)=>{discP.use().m4('M',M).v2('rr',615,2010).f('z',z).f('show',k).f('wide',M[0]<0?1:0);discM.draw()};
+const ground=(M,z,k,over=0)=>{discP.use().m4('M',M).v2('rr',over>0?20:615,over>0?2560:2010).f('z',z).f('show',k).f('wide',M[0]<0?1:0).f('over',over).tex('prints',prints);(over>0?discF:discM).draw()};
 // what goes over with the plain when it is turned, near: how close to us whole books stand instead; low: how high the piles round the rim still are
 const leafOf=(M,T,up,low,near=[0,.001])=>{const R=up?rowF:rowM;rowP.use().m4('M',M).v4('turn',T,0,0,0).v2('near',...near);R.draw(R.count);aisP.use().m4('M',M);aisM.draw(aisM.count);if(low>.01){M5.set(M);for(let c=8;c<11;c++)M5[c]*=low;boxP.use().m4('M',M5);boxM.draw(boxM.max)}shaftP.use().m4('M',M);shaftM.draw()};
+const ROOM_=500;
 function plainFar(side,b){const M=plainM(M1,side),up=LEAF.plain(b,side>0);if(up)frame.push();leafOf(M,steps(b),up,LEAF.rim(b,side>0));ground(M,-3,1);
  if(up){flatAgain();frame.push();ground(M,-40,.3)}} // the next leaf lies under it
 let NEARR=100;                                              // how far whole books are drawn before they become rollers
+const NEARA=alt=>MIR?mix(.86,.55,ss(38,60,alt)):.86;                 // from which part of that on they dissolve, by how high we are
 function inner(b,mid){ // standing in it. mid: what stands before the rows and the ground, and hides most of them. Afterwards everything has to be as it was
  const s=MIR?1:-1,M=plainM(M1,s),hc=homeC();mBasis(M2,[MIR?-1:1,0,0],[0,1,0],[0,0,1],rel(hc));const c=sub(EL,irisC(-1)),alt=c[2],R=NEARR,T=steps(b);
  pageM.n=0;folds.begin();homeBook(b,b<7.25||b>115.9?1:0);nearBooks(b,R);if(MIR)guides(b);else RIDE.plain(b);
  bookP.use().m4('M',M2).v4('turn',T,b>40&&b<44?.55:.35,.16,0).tex('prints',prints).f('gut',1);if(book0.n)book0.draw();if(book1.n)book1.draw();
  pageP.use().tex('prints',prints).f('mir',MIR?-1:1).f('gut',ss(7.25,8.4,b)*(1-ss(114.6,115.8,b)));pageM.draw();rollM.draw();
- axM.n=0;const ar=Math.hypot(c[0],c[1]);if(alt<60&&alt>-20&&ar<RL-70&&ar>RP+70){const r=ar;let gc=(Math.atan2(c[1],c[0])-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);gc=Math.round(gc);for(let g=-1;g<=1;g++)for(let i=0;i<ROWS;i++){const D=axM.data,o=axM.n++*4;D[o]=rowPhi(gc+g,i);D[o+1]=r;D[o+2]=70;D[o+3]=i+8*((gc+g)*ROWS+i+1000)}axP.use().m4('M',M);axM.draw()}
- if(mid){folds.draw();mid()}const up=LEAF.plain(b,MIR),z=mix(-24,-3,ss(120,400,alt)),k_=mix(.05,1,ss(60,900,alt));if(up)frame.push();leafOf(M,T,up,LEAF.rim(b,MIR),alt<R?[R*(alt>40?.55:.86),R]:[0,.001]);
- // the second plain takes its ground along and leaves a darker one; from under the first only the rollers go
- if(up){if(MIR)ground(M,z,k_);flatAgain();frame.push()}up&&MIR?ground(M,z-37,k_*.3):ground(M,z,k_);
+ axM.n=0;const ar=Math.hypot(c[0],c[1]);if(alt<R&&alt>-20&&ar<RL-70&&ar>RP+70){const r=ar;let gc=(Math.atan2(c[1],c[0])-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);gc=Math.round(gc);for(let g=-1;g<=1;g++)for(let i=0;i<ROWS;i++){const D=axM.data,o=axM.n++*4;const p=D[o]=rowPhi(gc+g,i);D[o+1]=r;D[o+2]=MIR?0:-LEAF.sink(b,(Math.cos(p)*r-c[0])*LEAF.OUTW[0]+(Math.sin(p)*r-c[1])*LEAF.OUTW[1]);D[o+3]=i+8*((gc+g)*ROWS+i+1000)}axP.use().m4('M',M);axM.draw()}
+ if(mid){folds.draw();mid()}const up=LEAF.plain(b,MIR),z=mix(-24,-3,ss(120,400,alt)),k_=mix(.05,1,ss(60,900,alt)),whole=up&&!MIR&&WITH.one&&LEAF.loose(b)>0;if(up)frame.push();leafOf(M,T,up,LEAF.rim(b,MIR),alt<R?[R*NEARA(alt),R]:[0,.001]);
+ // what is turned takes its ground along and leaves a darker one. Without the one land only the rollers go from under the first plain
+ if(up){if(whole){frame.foldT[0]=0;frame.push()}if(MIR||whole)ground(M,z,k_,whole?Math.max(1e-3,ss(44.2,46.4,b)):0);flatAgain();frame.push()}up&&(MIR||whole)?ground(M,z-37,k_*.3):ground(M,z,k_);
  // under every spindle another, turning against it, and another under that
  if(alt<220&&!(WITH.one&&LEAF.loose(b)>.5)){rowP.use();for(let k=1;k<3;k++){M6.set(M);for(let c=0;c<3;c++)M6[12+c]-=M[8+c]*10.8*k;rowP.m4('M',M6).v4('turn',k%2?-T:T,k>1?.86:.62,0,0).v2('near',0,.001);rowM.draw(rowM.count)}}
  if(!mid)folds.draw()}
@@ -86,11 +88,11 @@ function press(b){const s0=BELTS(b),look=Math.abs(LEAF.haul(b)),far=look>2.4?20:
  // laid like the rest of the land (25_stock): in long and short steps, each lane at another place in the order, so that no seam runs across the road and no stretch of it comes again.
  // A short step is a print upright, a long one two lying ones or one blank sheet. Some have an edge up. l: lane, m: which, counted from us.
  // The three in the middle go with us and follow the bends of the road (LAND.lane); where it is narrow they lie over each other. The outer ones lie at the foot of the wall and stay there when we are dragged off.
- // Which prints there are, and how each is bent, goes by l and m alone. Asked of the ground that runs through under them, they went on and off and flapped
- const wide=s=>ss(8,20,s),stop=mix(12,3.1,ss(70,72,b)),wall=b>70?Math.min(s0,stop)-.3*Math.log(1+Math.exp(-Math.abs(s0-stop)/.3)):s0;
+ // Which prints there are, how each is bent and how far from the middle it lies goes by l and m alone. Asked of the ground that runs through under them, they went on and off, flapped and swung
+ const stop=mix(12,3.1,ss(70,72,b)),wall=b>70?Math.min(s0,stop)-.3*Math.log(1+Math.exp(-Math.abs(s0-stop)/.3)):s0;
  const laid=(l,m)=>{const q=(l*.381966+4.17)%1,at=m=>Math.floor(m*GOLD+q),beside=Math.abs(l)>1,o_=.35+(m?2.35*m+.72*(at(m)-at(0))+(m<0?-.36:.36):0)+(l?SPREAD(l,3)*1.6-.8:0),s=(beside?wall:s0)+o_,long=at(m+1)>at(m);
   if(!l&&!m||s<-30||s>1400||beside&&o_>11||l&&SPREAD(m+9,l+20)<(beside?.34:.2))return;           // a few are missing, more of them on the outside
-  const[lm,lw]=LAND.lane(s),z=beside?l*3.75:lm+l*mix(3.75,Math.min(3.75,lw+.9),wide(s)),bend=beside?0:Math.atan((LAND.lane(s+1.2)[0]-LAND.lane(s-1.2)[0])/2.4);
+  const[lm]=LAND.lane(s),z=beside?l*3.75:lm+l*mix(3.75,2.95,ss(70,130,s)),bend=beside?0:Math.atan((LAND.lane(s+1.2)[0]-LAND.lane(s-1.2)[0])/2.4);
   const v=SPREAD(m,l*3+1),y=bend+(l?(SPREAD(m+3,l*2+1)-.5)*1.1:(v-.5)*.34),c=Math.cos(y),n=Math.sin(y),T0=beltT(s),T=add(mul(T0,c),BZ,n),Z=add(mul(BZ,c),T0,-n),o=add(add(beltW(s),BZ,z),UP,.03+.20*SPREAD(l*5+2,m)),
    f=LAID[Math.floor(((m*(1+GOLD)+l*2.3606)%5+5)%5)],up=(l?.16:.05)*Math.sin(o_*3.1+l)+(Math.abs(l)>1&&v>.72?.35+1.6*(v-.72):0),w=v>.5?1:-1;
   PG(sub(add(o,Z,-1.6*w),E),mul(Z,w),3.2,mul(T,w),long?2.72:2,up,v<.17?-1:v<.44?-2:v<.70?-3:f,-1,v<.70?.06:.12,mix(1,.3,ss(30,320,Math.abs(s-s0))),0,0)}; // far off it is no lighter than the land beside it
@@ -170,7 +172,7 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);EW=[CAM[0],CAM[1],CAM[2]
  const joint=(n,f,...L)=>{lens(n,f);for(const g of one?L.reverse():L)g()};
  const still=()=>RIDE.rest(b,x=>Q4(x)*gear(48,60,1));
  const plainLand=()=>{if(one){land('plain',PLAINF,Math.min(.0011,FOGN(b)),{q:still(),set:()=>LEAF.first(b)});if(b>43)LINE.draw('plain',b)}};
- const leafAbove=()=>{if(one)land('above',LAND.FACE,.0008,{lv:.55,q:still(),set:()=>LEAF.lid(b,LID_[0],LID_[1],230)})};
+ const leafAbove=()=>{if(one)land('above',LAND.FACE,.0008,{how:{off:[0,-ROOM_*LEAF.room(b),0]},lv:.55,q:still(),set:()=>LEAF.lid(b,LID_[0],LID_[1],230)})};
  // It is let down over us as the seam comes in sight, at first out of a height where nothing of it is in the picture
  const leafValley=late=>{if(one)land('lid',late?LAND.FACE3:LAND.FACE1,.0014,{lv:.7,q:hw,how:{off:[0,-2400*(1-sss(83,84.6,b))-3e4*Math.pow(1-cl((b-83)/.4),3),0]},set:()=>LEAF.lid(b,[-90,0,140],nrm([.42,0,-.9]),130)})};
  // the last one also goes up, or its other half would stand beside the sighting
@@ -202,13 +204,13 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);EW=[CAM[0],CAM[1],CAM[2]
   at(PRESSF,NEARN(b),2e5,FOGN(b));if(b<79.2)press(b);ribbons(b);beltLand();enter(BELTF);HALL.light(LV,even,RIB.fog(b)*1.3);{const h=LEAF.haze(b);frame.fog.set([.013,.006,.008].map((c,k)=>mix(c,h[k],h[3])))}bare();HALL.gate(E,b)});
  else if(b<SHUT){const F=LATE?HALL2:HALL1;lens(.5*F.s,1800*F.s);const z=strike(t);hallAt(F,z);STORM.draw(HALL.SKY,sky(94,95.7,97.2,.34),AX,TN,ASP);
   valleyLand(LATE,()=>HALL.hall(E,hw,z,Math.max(mix(1,.25,ss(91.2,93.6,b)),.95*struck(t,94)*ss(93,94,b)),attention(b,94)));if(b>96){enter(F);HALL.light(LV,even,HFOG(b),z);bare();HALL.door(E,CLOSE(b))}}
- else if(b<PASSED){const z=strike(t),first=b<103.4,lit_=first?sky(100,101.4,102.6,.44):sky(106,106.95,107.5),late=b>102.8,deep=(clear=false)=>lens(40,2e4,clear);
+ else if(b<PASSED){const z=strike(t),first=b<103.4,lit_=first?sky(100,101.4,102.6,.44):b<105?0:sky(106,106.95,107.5)*(1-ss(107.5,108.7,b)),late=b>102.8,deep=(clear=false)=>lens(40,2e4,clear);
   const half=(k,F)=>{enter(F);HALL.light(LV,1,.0012,z);LEAF.arch(k,b);LEAF.print(b,2+k);frame.push();ARCH.draw(k,E,hw,z,archDim(b,t),b>105,attention(b,k?106:100))},
    ground_=()=>{if(b>107.05)skylineAt(true,40,false);at(null,40,2e4,FOGN(b),false);plainFar(1,b)},storm=()=>{enter(first?ARCHF:ARCH2);HALL.light(LV,1,.0012,z);frame.push();STORM.draw(ARCH.SKY[first?0:1],lit_,AX,TN,ASP)};
   // the last land and the leaf above it hide each other: they share their depth, as they do from 108.9 on. The storm is drawn over what lies behind it
   layers(()=>{if(one&&late&&!lit_)joint(40,2e4,ground_,lastLand,leafLast);else{deep(true);if(late){ground_();lastLand()}storm();if(one){deep(!late);leafLast()}}},
   ()=>{lens(1,2600);if(first||!one)half(0,ARCHF);if(b>101.4)half(1,ARCH2);if(!first&&one)half(0,ARCHF);
-   if(b<107.05){enter(HALL2);HALL.light(LV,mix(even,.32,ss(98.3,100.2,b)),mix(WITH.one?.0015:.0027,.0006,ss(98.2,99.5,b)));bare();HALL.door(E,CLOSE(b))}})}
+   if(b<107.05){enter(HALL2);HALL.light(LV,mix(even,.32,ss(98.3,100.2,b)),mix(.0015,.0006,ss(98.2,99.5,b)));bare();HALL.door(E,CLOSE(b))}})}
  else if(b<110)joint(40,2e4,()=>{skylineAt(true,40,false);at(null,40,2e4,FOGN(b),false);plainFar(1,b)},lastLand,leafLast);
  else{const up=one&&b<112.15,n=mix(2,.035,ss(111.5,112.3,b)),near=clear=>at(null,n,up?2e4:9000,FOGN(b),clear),land_=()=>{if(b<114.8)lastLand();if(up)leafLast()}; // up: what hangs above still hides what is behind it
   if(up)joint(n,2e4,()=>skylineAt(true,n,false),()=>{near(false);inner(b,()=>{land_();near(false)})});else layers(()=>skylineAt(true),()=>{near(true);inner(b,one&&(()=>{land_();near(false)}));if(!one)land_()})}

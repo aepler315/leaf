@@ -35,11 +35,12 @@ layout(location=4) in vec4 i2;layout(location=5) in vec4 i3;
 uniform float rows;uniform vec2 less;uniform vec3 eye,off;uniform vec4 mv,cut;uniform mat4 M;           // cut: how far the crests have come loose, how dark it gets down in the folds, how much thinner the sheet is, how much thinner a leaf
 out vec4 card;flat out vec2 whose;                               // of a loose card: across, up, how loose, which form | whose view of the room it carries, a number of its own
 float ease(float x){return smoothstep(-.5,2.6,x);}
-float away(vec3 p){p-=eye;turnP(p);return length(p);}
+bool stay=false;float away(vec3 p){p-=eye;if(!stay)turnP(p);return length(p);}
 float mo=0.;float row(float r){return mix(r,rows*(1.-floor((1.-r/rows)*less.y+.5)/less.y),mo);}                 // where a row of the grid stands that is on its way
 flat out float tile;out vec3 P,X;out vec2 uv;out float pocket;flat out vec4 data_;
 void main(){
  float t=.5+.5*g.y,u=g.x+.5,gz=g.z,k=floor(i0.w),when=i0.w-k,co=floor(k/32.);k-=32.*co;card=vec4(0.);whose=vec2(0.);         // when: see due below
+ if(k>=24.||k>=12.&&k<16.){stay=true;k-=k>=24.?8.:4.;}             // see stay in the script below
  vec3 c=i0.xyz+off;
  tile=0.;pocket=1.;data_=vec4(k,i2.w,i3.w,abs(n.z));
  if(k>=16.){
@@ -59,7 +60,8 @@ void main(){
   float form=mod(co,8.),pos=mod(floor(co/8.),16.),len=0.,copy=mod(floor(co/256.),4.),odd=mod(ph,2.),DC=min(3.,h/pitch*.6),kk=0.,cu=.5*u+(odd>.5?0.:.5),early=1.;
   vec3 hub;bool crest_=co>=1024.;len=mod(floor(co/128.),2.)>.5?13.:8.;
   hub=(odd>.5?i1.xyz:i0.xyz)+off;when*=.12;
-  float go=form>0.?max(0.,cut.x-when)/(1.-when):0.;
+  float lo_=cut.x;if(foldT.x>0.&&!stay)lo_*=1.-foldT.x*smoothstep(-70.,30.,dot((form==5.?mix(i0.xyz,i1.xyz,u)+off:hub)-eye-foldP.xyz,foldL.xyz)-foldT.y);   // pulled taut the sheet takes back what came loose
+  float go=form>0.?max(0.,lo_-when)/(1.-when):0.;
   if(go>0.){
    // near us it folds back into the sheet and lets us by
    float x=form==5.?pos+cu-.5:pos,far_=form==5.?mix(away(i0.xyz+off),away(i1.xyz+off),u):away(hub);
@@ -160,7 +162,7 @@ void main(){
   }
   data_.x=8.+(tile>0.?k-6.:k);
  }
- P=X-eye;turnP(P);gl_Position=PV*vec4(P,1.);
+ P=X-eye;if(!stay)turnP(P);gl_Position=PV*vec4(P,1.);
 }`;
 const FS=`in vec4 card;flat in vec2 whose;flat in float tile;in vec3 P,X;in vec2 uv;in float pocket;flat in vec4 data_;
 out vec4 o;uniform sampler2D shade;uniform sampler2DArray prints;
@@ -263,7 +265,6 @@ void main(){
 let P=null;const I4=m4();I4[0]=I4[5]=I4[10]=I4[15]=1;
 const init=()=>{P=prog('stock',VS,FS);NIL=null;FORM=[]};
 // ----- building. A list per level of detail, and one for sheets: {o:[close, near, middle, far], s:sheets}
-// far: land that goes on to the horizon has a fifth level, for what is only a few points wide
 const list=()=>({o:[[],[],[],[]],s:[],n:0});
 // p: centre; X: a pitch across; U: half its height; Z: its depth; d: how far off the camera comes
 const put=(L,p,X,U,Z,kind,seed,d,print=0,lod=-1)=>{const w=len(X)/Math.max(d,1e-3);L.o[lod>=0?lod:w>.5?0:w>.11?1:w>.034?2:3].push([...p,kind,...X,0,...U,seed,...Z,print])};
@@ -296,6 +297,8 @@ const rank=(L,i0,i1,p,m,at,kinds=[0,1],{slide=0,not=-1,firm=-1e9}={})=>{
  for(const s of spans){const c=(s[7]+(s[7]&1))/2;if(2*c<=firm||!has.has(2*c-1)||!has.has(2*c))continue;const[f,x,n]=ORDER(c,q);if(COPIES[f]&&f!==not)s[3]+=32*(f+8*x+(n>8?128:0))}
  L.o[lod].push(...spans);
 };
+// Marks those that stay where they are when the place is turned: test(x, z of their middle, how wide a fold is)
+const stay=(D,test)=>{for(const d of D.o)for(let i=0;i<d.length;i+=16)if(d[i+3]%32>=16&&test((d[i]+d[i+4])/2,(d[i+2]+d[i+6])/2,d[i+14]))d[i+3]+=8;for(let i=0;i<D.s.length;i+=16)if(test(D.s[i],D.s[i+2],D.s[i+7]))D.s[i+3]+=4};
 const near2=(a,b)=>a[0]*a[0]+a[1]*a[1]+a[2]*a[2]-b[0]*b[0]-b[1]*b[1]-b[2]*b[2];
 const pack=L=>{const o=L.o.map(x=>flat16(x.sort(near2)));return{o,s:flat16(L.s.sort(near2)),r:L.o.map(x=>Uint16Array.from(x,s=>s.r||0))}};
 const crowd=(d,l)=>d.length?crowdOf(one(Math.min(4,l)),d):null,some=x=>x.filter(y=>y);
@@ -307,9 +310,9 @@ const gpu=(D,coarse=0)=>({m:some(D.o.map((d,i)=>crowd(d,Math.min(3,i+coarse)))),
 // due: which of the first 12 hundredths of the way that is, 0..1. No two come off in the same frame, but the ribbons of one stretch do. In 256ths, so that it fits behind the point of the kind
 const due=(s,f)=>{const o=s[7]-2*Math.floor(s[7]/2),j=.5*(s[7]+o),k=o?4:0,v=f==5?(j-Math.floor(s[3]/256)%16)*GOLD+s[14]*.37:j*GOLD+s[k]*.013+s[k+2]*.017;return Math.floor((v-Math.floor(v))*255)/256};
 const field=(D,least=0)=>{const L=[];D.o.forEach((d,l)=>{for(let i=0;i<d.length;i+=16){const f=Math.floor(d[i+3]/32)%8,n=COPIES[f],s=d.subarray(i,i+16),leaf=s[3]%32<16,p=leaf?0:s[14],h=leaf?0:Math.max(s[12],s[13]),
-   m=leaf?[s[0],s[1],s[2]]:[(s[0]+s[4])/2,(s[1]+s[5]-h)/2,(s[2]+s[6])/2],w=leaf?Math.hypot(s[4],s[5],s[6])+Math.hypot(s[8],s[9],s[10])+Math.hypot(s[12],s[13],s[14]):(Math.hypot(s[0]-s[4],s[1]-s[5],s[2]-s[6])+h)/2;L.push({s,m,w,R:w+p*(f==4?11:4),r:D.r[l][i/16],l:Math.max(l,least),n,t:n?due(s,f):0})}});
+   m=leaf?[s[0],s[1],s[2]]:[(s[0]+s[4])/2,(s[1]+s[5]-h)/2,(s[2]+s[6])/2],w=leaf?Math.hypot(s[4],s[5],s[6])+Math.hypot(s[8],s[9],s[10])+Math.hypot(s[12],s[13],s[14]):(Math.hypot(s[0]-s[4],s[1]-s[5],s[2]-s[6])+h)/2;L.push({s,m,w,R:w+p*(f==4?11:4),r:D.r[l][i/16],l:Math.max(l,least),n,t:n?due(s,f):0,f:s[3]%32>=24})}});
  const b=[],P=[],cut=L=>{const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const x of L)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],x.m[k]-x.R);hi[k]=Math.max(hi[k],x.m[k]+x.R)}
-  if(L.length<=160){b.push({lo,hi,i:P.length,j:P.length+L.length});P.push(...L);return}const a=hi[0]-lo[0]>hi[2]-lo[2]?0:2;L.sort((x,y)=>x.m[a]-y.m[a]);const h=L.length>>1;cut(L.slice(0,h));cut(L.slice(h))};if(L.length)cut(L);
+  if(L.length<=160){b.push({lo,hi,f:L[0].f,i:P.length,j:P.length+L.length});P.push(...L);return}const a=hi[0]-lo[0]>hi[2]-lo[2]?0:2;L.sort((x,y)=>x.m[a]-y.m[a]);const h=L.length>>1;cut(L.slice(0,h));cut(L.slice(h))};for(const f of[false,true]){const M=L.filter(x=>x.f==f);if(M.length)cut(M)}
  const g={b,a:new Float32Array(P.length*16),c:new Float32Array(P.length*5),r:new Uint16Array(P.length),l:new Uint8Array(P.length),n:new Uint8Array(P.length),w:new Float32Array(P.length),at:gl.createBuffer(),s:D.s.length?crowdOf(cubeS(),D.s):null};
  P.forEach((x,i)=>{g.a.set(x.s,i*16);g.a[i*16+3]+=x.t;g.w[i]=.12*x.t;g.c.set([...x.m,x.R,x.w],i*5);g.r[i]=x.r;g.l[i]=x.l;g.n[i]=x.n});return g};
 // how finely a fold p wide is made that is d away. K: how large things are drawn, 1: 1080 points high
@@ -324,7 +327,7 @@ const form=l=>FORM[l]=FORM[l]||(()=>{const S=one(l),v=gl.createVertexArray();gl.
 // All of it is asked for thousands of sheets a picture: plain numbers, no small arrays
 const pick=(g,off,cut,firm)=>{const{a,c,r,l,n,w}=g,still=1-ss(.12,.55,frame.mode[2]),turned=bent(),K=cl(frame.mode[1]/1080,.15,1.3),ex=E[0]-(off?off[0]:0),ey=E[1]-(off?off[1]:0),ez=E[2]-(off?off[2]:0),Q=PLANES();
  if(!IDX||IDX.length<l.length){const z=l.length;IDX=new Int32Array(z);SEQ=new Int32Array(z);OWN=new Float32Array(z);CARD=new Float32Array(z);FAR=new Uint8Array(z)}LEV.fill(9);NUM.fill(0);let m=0;
- for(const x of inView(g.b,off,turned,Q))for(let i=x.i;i<x.j;i++){const k=i*5,w_=c[k+4];let X=c[k]-ex,Y=c[k+1]-ey,Z=c[k+2]-ez,R=c[k+3];const p=R>w_?a[i*16+14]:0;if(turned){goes(X,Y,Z);X=TO[0];Y=TO[1];Z=TO[2];R*=1.3}
+ for(const x of inView(g.b,off,turned,Q))for(let i=x.i;i<x.j;i++){const k=i*5,w_=c[k+4];let X=c[k]-ex,Y=c[k+1]-ey,Z=c[k+2]-ez,R=c[k+3];const p=R>w_?a[i*16+14]:0;if(turned&&!x.f){goes(X,Y,Z);X=TO[0];Y=TO[1];Z=TO[2];R*=1.3}
   // o: how far outside the picture it is. Just outside it is not drawn, but its run still heeds it, the less the further out it is: or all of the run would change at once as its nearest fold leaves
   const t=r[i],D=Math.sqrt(X*X+Y*Y+Z*Z);let q=0,o=0;for(;q<4;q++){const s=Q[q],v=-(s[0]*X+s[1]*Y+s[2]*Z)-R;if(v>o){o=v;if(!t||v>BESIDE*D)break}}if(q<4)continue;
   if(t>=LEV.length){const x=LEV;LEV=new Float32Array(2*t).fill(9);LEV.set(x)}
@@ -339,17 +342,18 @@ const pick=(g,off,cut,firm)=>{const{a,c,r,l,n,w}=g,still=1-ss(.12,.55,frame.mode
  if(!all)return;gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,g.at);gl.bufferData(gl.ARRAY_BUFFER,OUT,gl.STREAM_DRAW,0,all*16);
  for(const k of TURN)if(N[k]){const f=form(k%6),e=Math.min(5,k%6+1);P.f('rows',ROWS[k%6]).v2('less',COLS[e],ROWS[e]);gl.bindVertexArray(f.v);gl.bindBuffer(gl.ARRAY_BUFFER,g.at);for(let i=0;i<4;i++)gl.vertexAttribPointer(2+i,4,gl.FLOAT,false,64,at[k]*64+i*16);gl.drawElementsInstanced(gl.TRIANGLES,f.n,gl.UNSIGNED_SHORT,0,N[k])}};
 // Where a point goes when the place is turned: the same as sheetTurn in 02_glsl. `bent` reads off how it is turned (false: it lies flat), `goes` then leaves the answer in TO
-const TO=new Float64Array(3),B=new Float64Array(20);
+const TO=new Float64Array(3),B=new Float64Array(24);
 const bent=()=>{const P=frame.foldP,l=frame.foldL,n=frame.foldN,e=frame.foldE;if(!P[3]&&!e[1])return false;for(let k=0;k<3;k++){B[k]=P[k];B[3+k]=l[k];B[6+k]=n[k]}
- B[9]=n[1]*l[2]-n[2]*l[1];B[10]=n[2]*l[0]-n[0]*l[2];B[11]=n[0]*l[1]-n[1]*l[0];B[12]=P[3];B[13]=l[3];B[14]=n[3];for(let k=0;k<4;k++)B[15+k]=e[k];return true};
-const goes=(X,Y,Z)=>{const x=X-B[0],y=Y-B[1],z=Z-B[2],h=x*B[6]+y*B[7]+z*B[8],R=B[13];let s=x*B[3]+y*B[4]+z*B[5],T=B[12],g=1;TO[0]=X;TO[1]=Y;TO[2]=Z;
- if(s<0&&B[16]){s=-s;g=-1;T=B[16]}s-=B[15];T=cl(T*Math.max(0,1+B[17]*(x*B[9]+y*B[10]+z*B[11])),0,B[18]);if(s<=0||T<=0)return;
+ B[9]=n[1]*l[2]-n[2]*l[1];B[10]=n[2]*l[0]-n[0]*l[2];B[11]=n[0]*l[1]-n[1]*l[0];B[12]=P[3];B[13]=l[3];B[14]=n[3];for(let k=0;k<4;k++)B[15+k]=e[k];for(let k=0;k<4;k++)B[19+k]=frame.foldT[k];return true};
+const goes=(X,Y,Z)=>{const x=X-B[0],y=Y-B[1],z=Z-B[2],R=B[13],along=x*B[9]+y*B[10]+z*B[11];let h=x*B[6]+y*B[7]+z*B[8],s=x*B[3]+y*B[4]+z*B[5],T=B[12],g=1;TO[0]=X;TO[1]=Y;TO[2]=Z;
+ if(B[19]){const y=B[19]*ss(0,80,s-B[20])*(h+B[21]*(1+30*ss(.6,1,B[19])*ss(B[22],B[22]+300,s)));h-=y;for(let i=0;i<3;i++)TO[i]-=B[6+i]*y}
+ if(s<0&&B[16]){s=-s;g=-1;T=B[16]}s-=B[15];T=cl(T*Math.max(0,1+B[17]*along),0,B[18]);if(s<=0||T<=0)return;
  const a=Math.min(s/R,T),m=Math.max(0,s-T*R),q=.5*B[14]*m,b=a+2*q,C=Math.cos(b),S=Math.sin(b),k=1-q*q/6+q**4/120,u=g*(R*Math.sin(a)+m*k*Math.cos(a+q)-h*S-s),v=R*(1-Math.cos(a))+m*k*Math.sin(a+q)+h*C-h;
  for(let i=0;i<3;i++)TO[i]+=B[3+i]*u+B[6+i]*v};
 // the four sides of the picture, pointing inwards. BESIDE: how far beyond them what is there still counts, by how far off it is
 const BESIDE=.15,PLANES=()=>{const Q=[];for(const[v,s]of[[AX.r,TN*ASP],[AX.u,TN]])for(const g of[-1,1])Q.push(nrm([0,1,2].map(k=>g*v[k]-AX.b[k]*s)));return Q};
 // is any of this block in the picture or close beside it? In the coordinates of the place we are in. If so, how near it comes to us, if not -1. In a place that is turned: balls round where the parts of it have gone
-const seen=({lo,hi},off,turned,Q)=>{const hx=(hi[0]-lo[0])/2,hy=(hi[1]-lo[1])/2,hz=(hi[2]-lo[2])/2,x=(lo[0]+hi[0])/2-E[0]+(off?off[0]:0),y=(lo[1]+hi[1])/2-E[1]+(off?off[1]:0),z=(lo[2]+hi[2])/2-E[2]+(off?off[2]:0);
+const seen=({lo,hi,f},off,turned,Q)=>{turned=turned&&!f;const hx=(hi[0]-lo[0])/2,hy=(hi[1]-lo[1])/2,hz=(hi[2]-lo[2])/2,x=(lo[0]+hi[0])/2-E[0]+(off?off[0]:0),y=(lo[1]+hi[1])/2-E[1]+(off?off[1]:0),z=(lo[2]+hi[2])/2-E[2]+(off?off[2]:0);
  if(!turned){const o=-BESIDE*(Math.hypot(x,y,z)+Math.hypot(hx,hy,hz));for(const n of Q)if(n[0]*x+n[1]*y+n[2]*z+Math.abs(n[0])*hx+Math.abs(n[1])*hy+Math.abs(n[2])*hz<o)return -1;return Math.hypot(Math.max(0,Math.abs(x)-hx),Math.max(0,Math.abs(y)-hy),Math.max(0,Math.abs(z)-hz))}
  const m=Math.max(hx,hy,hz)/2.5,a=Math.max(1,Math.ceil(hx/m)),b=Math.max(1,Math.ceil(hy/m)),c=Math.max(1,Math.ceil(hz/m)),r=1.3*Math.hypot(hx/a,hy/b,hz/c);let near=1e9,out=15;
  for(let i=0;i<a;i++)for(let j=0;j<b;j++)for(let k=0;k<c;k++){goes(x+hx*((2*i+1)/a-1),y+hy*((2*j+1)/b-1),z+hz*((2*k+1)/c-1));const X=TO[0],Y=TO[1],Z=TO[2],D=Math.sqrt(X*X+Y*Y+Z*Z),o=-r-BESIDE*(D+r);near=Math.min(near,D);
@@ -373,4 +377,4 @@ function reach(g,le,to,tn,n,f){const S=2560,DP=prog('stock depth',VS,`in vec3 P;
  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,g.l,0);gl.drawBuffers([gl.NONE]);gl.viewport(0,0,S,S);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.CULL_FACE);
  g.le=le;mPV(frame.PV,qLook(nrm(sub(to,le)),[0,1,0]),tn,1,n,f);g.lm=frame.PV.slice();frame.push();DP.use().v3('eye',le).m4('M',I4).v3('off',[0,0,0]).v4('mv',0,0,0,0);for(const x of g.m)x.draw();if(g.s)g.s.draw();
  gl.bindFramebuffer(gl.FRAMEBUFFER,prev);gl.viewport(...vp);gl.deleteFramebuffer(fb);gl.deleteProgram(DP.p)}
-return{RAT,one,live,init,list,put,sheet,run,rank,pack,both,gpu,field,use,draw,reach,count:D=>D.o.map(x=>x.length/16).concat(D.s.length/16)}})();
+return{RAT,one,live,init,list,put,sheet,run,rank,pack,stay,both,gpu,field,use,draw,reach,count:D=>D.o.map(x=>x.length/16).concat(D.s.length/16)}})();

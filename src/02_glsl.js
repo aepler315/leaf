@@ -20,6 +20,7 @@ layout(std140) uniform Frame{
  // middle lies; w: where it ends above, 0: only the tall sheets have it
  vec4 paper;
  vec4 from;    // the one point from which it is a whole room; how far it is askew
+ vec4 foldT;   // the sheet is pulled taut, so that its folds lie down into it. x: how far it is, 0..1; y: from how far beyond the crease on, below 0: from before it; z: how deep they lie then; w: from how far beyond the crease on much deeper, so that nothing looks out where the sheet ends
 };
 `;
 const VLIB=`#version 300 es
@@ -31,6 +32,7 @@ float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p
 void sheetTurn(inout vec3 P,inout vec3 N){
  if(foldP.w!=0.||foldE.y!=0.){
   vec3 l=foldL.xyz,n=foldN.xyz,d=P-foldP.xyz;float s=dot(d,l),h=dot(d,n),T=foldP.w,along=dot(d,cross(n,l));
+  if(foldT.x>0.){float y=foldT.x*smoothstep(0.,80.,s-foldT.y)*(h+foldT.z*(1.+30.*smoothstep(.6,1.,foldT.x)*smoothstep(foldT.w,foldT.w+300.,s)));P-=n*y;h-=y;}
   if(s<0.&&foldE.y!=0.){s=-s;l=-l;T=foldE.y;}
   s-=foldE.x;T=clamp(T*max(0.,1.+foldE.z*along),0.,foldE.w);
   if(s>0.&&T>0.){
@@ -62,10 +64,11 @@ vec3 inked(vec3 pic,float most){float l=dot(pic,vec3(.3,.6,.1));return mix(vec3(
 // which way a surface faces, told from how p changes to the next pixels. On a sliver both changes lie on one line and there is no telling: it faces us, or the pixel would be no number and stay black
 vec3 facet(vec3 p){vec3 n=cross(dFdx(p),dFdy(p));n=dot(n,n)>0.?normalize(n):normalize(-p);return dot(n,p)>0.?-n:n;}
 // light: n and p camera-relative; ao 0..1; returns lit colour before fog
-vec3 lit(vec3 c,vec3 n,vec3 p,float ao){vec3 v=normalize(-p);float k=dot(n,key.xyz);k=max(0.,(k+keyC.w)/(1.+keyC.w));
+vec3 litBy(vec3 sun,vec3 c,vec3 n,vec3 p,float ao){vec3 v=normalize(-p);float k=dot(n,sun);k=max(0.,(k+keyC.w)/(1.+keyC.w));
  vec3 L=keyC.rgb*key.w*ink(k)*mix(.35,1.,ao)+amb.rgb*ao;
  vec3 d=lamp.xyz-p;float r=length(d);L+=lampC.rgb*lamp.w*ink(max(0.,dot(n,d/max(r,1e-4))*.8+.2)/(1.+r*r/(lampC.w*lampC.w)))*ao;
  float f=pow(max(0.,1.-max(0.,dot(n,v))),3.);return c*L+rim.rgb*rim.w*f*ao;}
+vec3 lit(vec3 c,vec3 n,vec3 p,float ao){return litBy(key.xyz,c,n,p,ao);}
 // the dark: things sink into fog.rgb with distance
 float fogK(vec3 p){return 1.-exp(-length(p)*fog.w*mode.x);}
 vec3 fogged(vec3 c,vec3 p){return mix(c,fog.rgb,fogK(p));}

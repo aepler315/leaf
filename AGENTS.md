@@ -16,7 +16,7 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 - A **book** is pages bound all the way round a spine: a wheel, radius ~4.4. Its spine is an axle.
 - Books are strung on **spindles**; neighbouring books' pages interleave like gear teeth and hand pages to each other.
 - Thousands of spindles lie radially round a hub: a round plaza of turning rollers (radius 2000, `iris` in the code), paved in blocks. The surrounding folds rise into hills (`skyline`).
-  Straight pleats cross the second plain (`yard` in `26_city`). Keep it from looking like an eye. No rays, concentric rings or bare dark middle.
+  Tiers stand across the second plain (`last` in `31_land`); the straight pleats (`yard` in `26_city`) only while she can be seen there (105.4-107) and with `one` off. Keep it from looking like an eye. No rays, concentric rings or bare dark middle.
   Approach low over its own skyline (`AWAY_` in `29_where`, `diveP`).
 - Beyond the first plain, the sheets rise in banks (`CITY`) and run all the way down to the press. A belt of prints parts into **ribbons**.
   An opening in a folded seam leads into the valley (`HALL`). Behind us the seam closes. Hanging and rising sheets (`ARCH`) frame the way to
@@ -53,7 +53,7 @@ stops half way and stays; almost nobody reports flying forward.
 | bars | what is turned | how it has hold of us |
 |---|---|---|
 | 8 | the first page, by its lower corner, so that the fold climbs the room from our feet | |
-| 44-51 | the plain rolls up behind us and goes over our heads | our own page is lifted on the left and rolls right over, then the view leans that way and stays there |
+| 44-51 | the plain rolls up behind us and goes over our heads. With `one` it is a page like the one we lie on, with our own room on it (see below) | our own page is lifted on the left and rolls right over, then the view leans that way and stays there |
 | 57.8-62.5 | the hills shut like a book along the line we drop on, the left first | the view gives way half a bar after them |
 | 75-83.5 | we are. It pulls us out of the wall, turns us to face it and drags us off, backwards along the belt, then sideways along the strips. Once round, slowly, always the same way; only the seam is met face on | from outside, the wall is one picture of our own room, and the place that was ours is in its chair. It comes down behind us, column by column |
 | 83-93 | the valley's left side gets up as the seam opens, stands over us and is laid open before the sighting | the view leans from 77.2 to 85.8 |
@@ -71,9 +71,12 @@ stops half way and stays; almost nobody reports flying forward.
 - **None of it may touch a sighting.** Within the four windows the picture must be the same to the byte with and without it: `node tools/lab.mjs labs/turn.js`. The lean is
   put on after the camera path has been smoothed; smoothed in, it reached into the sightings on a fast song. After the second one the two dark places take until 97.2 to fade, with `one` until 96.4; until then
   no fold may stand in front of them.
+- With `one` the plain is too full of pages for this: turned as it was, it went over us between leaves that look the same, and nobody saw it. So everything on our left first takes back what has come
+  loose and is pulled flat (`taut` in `29_turn`, `foldT`), and what gets up is one sheet: our own stripes, and our room on it, askew (`over` in `cloth`, `22_iris`). A straight slanting cut (`EDGE`)
+  gives it a free corner, which one sees go past at 49.4-50.2. What lies beyond the cut stays where it is (`STOCK.stay`). The leaf above rises to make room (`room`).
 - Whatever a turned world draws ends its vertex shader with `turnP(P)` or `sheetTurn(P,N)`; anything that does not stays behind in the air. It bends at its corners only, so a long sheet has
   to be cut in pieces (`STOCK.run`). `enter` lays every world flat, so set a turn after it and before `frame.push()`. What opens and shuts to let us through (gate, door) is drawn `bare()`.
-- `WITH` at the top of the file switches the parts off one by one: `turning`; `rooms`; `hold` (our page, the view, the corner at bar 8 and all of 75-83.5); `again`, `one` and `two` (see below). Set `one` before `buildGPU`: the roll and the land are built once.
+- `WITH` at the top of the file switches the parts off one by one: `turning`; `rooms`; `hold` (our page, the view, the corner at bar 8 and all of 75-83.5); `again`, `one` and `two` (see below). Set `one` and `two` before `buildGPU`: the roll and the land are built once.
 
 What went wrong on the way there, and what it was taken for:
 - Many small rooms in rows, or a printed lamp that shines: a town at night. The print is ink: it never gets lighter than the paper.
@@ -83,6 +86,9 @@ What went wrong on the way there, and what it was taken for:
 - The round end of the last plain when it curls over: a hooded head. It stands up and no further.
 - The wall of prints, seen from outside with a lamp in each: a building. There it is one large picture (`whole`). Left standing at the end of the belt it was a block of flats, so it comes down.
 - The piles of paper round the rim of a plain, over our heads: blocks of flats as well. They sink into it before it is turned (`rim`).
+- The page that goes over us at 44-51: ruffled, with a bright hem, a mouth; in straight pleats that run towards the dark gap, a throat; with pointed ends, a bat's wing; with its hem all round the gap,
+  an eye. Roads over our heads: claws. The bare ground it left behind: raw meat. A print beside our own page with its dim side to us: a face. The armchair on it, seen from the side: a crocodile.
+  With the picture on it as upright as the one on our own page the two sheets ran into each other.
 
 ## It was always like this (`ONCE`, `US` in `28_ride`; added 2026-12-26, the owner has not ruled on it yet)
 Something goes through the line the way one goes through a card file. A gap opens at its front and runs down it, a print every half beat: what it is about to reach leans back, what it has
@@ -163,7 +169,7 @@ distances, `LAND.never` for heights and widths. Whatever one can see as a form g
   near, as it was at first, each point of the picture was worked out up to ten times. Now it is 2.3 to 3.5 times (in the last room 5.3), in the film before 1.8 to 5.6. A layer that has a
   depth of its own is kept apart by the stencil: `filled` marks what it has covered, in one step afterwards. (Written along with every sheet, the stencil made the shaders that cut points out
   three times slower.) So whatever calls `scene` needs a framebuffer with a stencil, like the one `renderAt` makes. While she can be seen the old order holds.
-- At most 4.7 million triangles a picture, 4.2 before. In software rendering a picture takes a third longer on average, the heaviest one (45.5) a fifth longer than the heaviest before (24),
+- At most 4.8 million triangles a picture at 1920x1080 (45.4), 4.2 before (50). The larger the picture, the more finely a sheet is cut: 5.4 at 1440p, 6.4 at 4K. In software rendering a picture takes a third longer on average, the heaviest one (45.5) a fifth longer than the heaviest before (24),
   and the first start a good second longer, because the land is grown then. None of it has been measured on a graphics card.
 
 ## Two places at once (`WITH.two`: `32_two`; added 2026-12-27; the owner asked for it and has not ruled on it yet)
@@ -172,8 +178,8 @@ runs through oneself.
 
 | bars | |
 |---|---|
-| 116.0-117.2 | the page of the last room gets a crease. It comes in at our feet, climbs, and stops between our knees. To the right of it the room gets its depth back and is an ordinary room. The left half stays drawn (chair, clock, door, our left knee and hand), gives way from its lower corner and falls back 53 degrees |
-| 117.2-127.1 | it lies there as the first of a row of 26 pages on the land. That lies on its side, with an upright of its own |
+| 116.0-117.2 | the page of the last room gets a crease. It comes in at our feet, climbs, and stops between our knees. To the right of it the room gets its depth back and is an ordinary room; only its wallpaper runs on a little way over rug, floor and ceiling (`seam`), until 128.4. The left half stays drawn (chair, clock, door, our left knee and hand), gives way from its lower corner and falls back 53 degrees |
+| 117.2-127.1 | it lies there as the first of a row of pages on the land, with 26 more behind it. That lies on its side, with an upright of its own |
 | 119.15, 121.15, 123.15, 125.15 | what lifts the page of the small book lifts our half too, and then the others down the row; held, laid down again |
 | 127.15-127.95 | it goes over, and so does our half. The land is covered, and what was printed on it stands up again as in a children's book. A faint crease stays |
 
@@ -183,7 +189,7 @@ runs through oneself.
 - Everything hangs on the page of the seat. `TWO.line` gives the crease in points of the picture; the room is drawn twice, each time only on its side (`uCut`), and `TWO.only` keeps the land
   to the left of it.
 - On a narrow screen it falls back 72 degrees, or our page would hide the land. Calm mode takes twice as long and lifts less than half as far.
-- `node tools/lab.mjs labs/two.js` checks that nothing of it shows before 116, that the right side is untouched, that our half and the row are put down as they were, and seeking.
+- `node tools/lab.mjs labs/two.js` checks that nothing of it shows before 116, that the right side is untouched but for the wallpaper beside the crease, that our half and the row are put down as they were, and seeking.
 
 ## What people report, and where the film has it (2026-12-26; evidence, not a ruling)
 Most telling first: how common it is, times how far it sets salvia apart. Lab studies are small. The forum count is 212 people in four Drugs-Forum threads, counted once.
@@ -291,7 +297,7 @@ Which scene belongs to which stage is a reading of the film as it stands.
 | 8-24 | bass in; voice 8.24-17.7 and 20.0-21.7 | first page turns on 8, by its lower corner; caught between pages; round the spine; the view rolls upright onto the plain (21-23) |
 | 24-38 | drums out; a sung phrase from every even bar + .25 | drop into a queue of prints of the same room. Every two bars it is gone through from the front to the back, and we with it (31.5, 33.5, 35.5). At 37.5 we are pulled back and not put down again |
 | 38-40 | snare build | the line ahead is taken into the roll in one go, the edges bend in and we slip into a vacant fold |
-| 40-56 | full drop | carried around with the roll, free at the top (44), over the second roll, low over the rim (49) while the plain goes over our heads, slowing between banks of folds (52) |
+| 40-56 | full drop | carried around with the roll, free at the top (44), over the second roll, low over the rim (49) while a page as large as the plain, with our own room on it, goes over our heads, slowing between banks of folds (52) |
 | 56-60 | near silence, starts exactly on 56.0 | one stroke of lightning on 56.0 shows the first sighting; held to 57.4, then parallax takes it apart and the hills begin to shut |
 | 60-68 | pads and voice, phrases at 60.36, 62.36, 66.37 | the hills shut on us as we fall between two endless sheets to the press. The surface gathers around us and folds us into our own room (66.7-68) |
 | 68-84 | bass, no drums | the wall tightens ahead of each arriving print; the strips more than three away from us only land at 74.3-75.3. Pulled out at 75.6 we face it: it is our own room. We are dragged backwards along the belt while it comes down, then sideways along the ribbons to the seam |
@@ -323,7 +329,9 @@ Things that look odd in the code and are deliberate:
 - The lists of the city, the valley and the hangings exist twice: as fixed meshes for the sightings and for `WITH.one` off (`m`), and as numbers `pick` chooses from in every other picture (`k`). Both are the same sheets, and the change happens while nothing is loose.
 - The two walls we fall between never come loose (`firm:99` in `26_city`). Their cards would fly across the gap.
 - While pages are loose the backdrop is not black (`haze`). The ribbons and the gate fade into the same colour.
-- The floor of the press is level under the belt. We look back along it, and a rise would stand in front of the wall.
+- The floor of the press is level under the belt. We look back along it, and a rise would stand in front of the wall. With `one` the land does the same: `road` in `31_land` keeps the lane and the place
+  of the wall free, and its sides rise only from 7 units beside the middle on (`rise_`).
+- With `one` near books vanish a whole page at a time (`f4.w` in `bookP`). Point by point they were a grain over the picture.
 - `pageA` is never wrapped to +-180 degrees. Wrapping it sent the camera through the spine.
 - The ribbons are the `RIB` block at the end of `23_fabric`. `night()` there copies the backdrop's colour: change both together.
 - Below 65.15 the city shares one depth buffer with the press floor; after that the press has its own, because it needs a near plane of 0.045.
@@ -335,8 +343,9 @@ Things that look odd in the code and are deliberate:
 - `node tools/lab.mjs labs/turn.js` checks that the sightings are untouched by the turning and that a seek lands in the same turn, in calm mode and over a short song too.
 - `node tools/lab.mjs labs/again.js` checks that the rounds that go past us in the line are alike, that the last one is not, and seeking, in calm mode and over a short song too.
 - `node tools/lab.mjs labs/one.js` checks that the order of the forms neither clumps nor comes round, that nothing of the one land is there while she can be seen, and seeking, in calm mode and over a short song too.
-- `node tools/lab.mjs labs/two.js` checks the same for the split room: nothing before 116, the right side untouched, put down as it was.
-- `node tools/lab.mjs labs/steps.js` looks at every bar where something is switched on or off and finds steps far too small for `continuity`. Add a new switch to its list.
+- `node tools/lab.mjs labs/two.js` checks the same for the split room: nothing before 116, the right side untouched but for the wallpaper beside the crease, put down as it was.
+- `node tools/lab.mjs labs/steps.js` looks at the bars in its list, where something is switched on or off, and finds steps far too small for `continuity`. A new switch has to be added to the list, to four decimals, also one
+  that hangs on a height or an angle.
 - `node tools/continuity.mjs [from to]`: compares every 1/60 s frame with its neighbours and lists jumps. Known and wanted: the last page
   turn at 114.9 and a faint print-to-room swap at 115.9 (the same the other way round at 7.25 is so faint that only `labs/steps.js` sees it). Anything else is new.
 - `node tools/perf.mjs`: frame cost. `node tools/pathcheck.mjs from to step`: camera path. `node tools/where.mjs bar x y z [place]`: is it on screen.

@@ -20,7 +20,7 @@ const great=(x,z,v)=>{const w=l=>ss(9,30,l*TAU/v),g=(l,s)=>w(l)&&w(l)*ss(.25,.62
 // in long and short steps, never the same run twice.
 // way: [x,y,z] along the camera's way; base: the ground; rise: how high the crests climb, by how far off they are; clear: how much of h stays free under us, slope: how fast that ends beside us; keep: how near us the smallest go on though they are too large for there; cap: no higher than this
 const grow=(way,{p0,K,q=1.5,near=.05,far=.03,gap=7,deep=4,seed=0,face,base=()=>0,rise=[.02,.14],clear=.3,slope=.5,keep=1e9,cap=null,ok=()=>true,large=false})=>{const L=STOCK.list(),W=way.map(w=>[...w,Math.max(1e-3,w[1]-base(w[0],w[2]))]);
- const G_=gap;for(let k=0;k<K;k++){const gap=typeof G_=='function'?G_(k):G_,p=p0*Math.pow(q,k),p1=p/Math.sqrt(q),p2=p*Math.sqrt(q),th=face(k),n=[Math.cos(th),Math.sin(th)],t=[-n[1],n[0]],wl=gap*p*1.9,amp=gap*p*.5,
+ for(let k=0;k<K;k++){const p=p0*Math.pow(q,k),p1=p/Math.sqrt(q),p2=p*Math.sqrt(q),th=face(k),n=[Math.cos(th),Math.sin(th)],t=[-n[1],n[0]],wl=gap*p*1.9,amp=gap*p*.5,
    lineAt=m=>gap*p*step(m,seed),off=(u,c)=>amp*never(u/wl,c/wl+k*9),R=new Map();let last=null;
   for(const w of W){const d2=(p2/ROUGH-near*w[3])/far;if(d2<=0||last&&Math.hypot(w[0]-last[0],w[1]-last[1],w[2]-last[2])<.15*d2)continue;last=w;
    const c=w[0]*n[0]+w[2]*n[1],u=w[0]*t[0]+w[2]*t[1],m0=Math.floor((c-d2-amp)/(gap*p*1.0081))-1,m1=Math.ceil((c+d2+amp)/(gap*p*1.0081))+1,i0=Math.floor((u-d2)/p),i1=Math.ceil((u+d2)/p);
@@ -31,7 +31,7 @@ const grow=(way,{p0,K,q=1.5,near=.05,far=.03,gap=7,deep=4,seed=0,face,base=()=>0
    for(let i=a,n=0;i<=b+1;i++)if(r.has(i))n++;else{if(n<=ROW)for(;n;n--)r.delete(i-n);n=0}       // no scraps
    for(const[i,e]of r){const[,d,x,z,y,cc]=e,v=.5+.5*never(i/22+k*3.1,cc/(22*p));let h=y+p*STOCK.RAT*.6+d*(rise[0]+rise[1]*v);if(cap)h=Math.min(h,cap(x,z));
     for(const w of W){const g=w[1]-clear*w[3]-.4*p;if(g<h)h=Math.min(h,g+slope*Math.max(0,Math.hypot(w[0]-x,w[2]-z)-p-.5*w[3]))}e[6]=h}
-   STOCK.rank(L,a,b,p,b=>b.m,i=>{const e=r.get(i);if(!e)return null;const[,d,x,z,y,cc,h]=e,g=.05*p,ds=(off(i*p+g,cc)-off(i*p-g,cc))/(2*g),l=Math.hypot(1,ds);
+   STOCK.rank(L,a,b,p,b=>b.m,i=>{const e=r.get(i);if(!e)return null;const[,d,x,z,,cc,h]=e,g=.05*p,ds=(off(i*p+g,cc)-off(i*p-g,cc))/(2*g),l=Math.hypot(1,ds);
     return{o:[x,0,z],top:h,m:deep,Z:[(n[0]-t[0]*ds)/l,0,(n[1]-t[1]*ds)/l],d}},KINDS[((k*3+m)%7+7)%7],{slide:m&1?1:-1})}
   // From one crest to the next the sheet lies flat, below everything that can come loose from it: the tread of the step. So there is paper wherever one looks, also from above and from below
   for(const[m,r]of R){const r2=R.get(m+1),N=6;if(r2)for(const[i,A]of r){if(i%N||!r.has(i+N/2)||!r2.has(i+N/2))continue;const B=r.get(i+N),C=r2.get(i),D=r2.get(i+N);if(!B||!C||!D)continue;
@@ -55,15 +55,17 @@ const over=(F,h)=>within(F,place([0,h,0],[-1,0,0],[0,-1,0],[0,0,1])),HC=430,HV=2
 const bed=(()=>{const n=600,T=[];for(let i=0;i<=n;i++){const s=200*Math.pow(420,i/n),p=beltPt(s);T.push([p[0],p[1],p[2],RIB.B(s)])}
  return x=>{if(x<=T[0][0])return[1.2,0,17.4];let a=0,b=n;while(b-a>1){const m=(a+b)>>1;T[m][0]>x?b=m:a=m}const u=cl((x-T[a][0])/(T[b][0]-T[a][0]),0,1);return[1,2,3].map(k=>mix(T[a][k],T[b][k],u))}})();
 // Of the road only a lane is left, as wide as a print and a half on either side. Beyond the last print that comes to us it winds along the bottom of the fold like everything else. [middle, half width]
-const lane=(()=>{const T=[];for(let x=-31;x<=1402;x+=.25){const u=ss(70,130,x);T.push([u*13*never(x/46,2.3),mix(4.5,2.9,u)*(1+.42*never(x/9.7,5.1))])}
+const lane=(()=>{const T=[];for(let x=-31;x<=1402;x+=.25){const u=ss(70,130,x);T.push([u*11*never(x/90,2.3),mix(4.5,2.9,u)*(1+.42*never(x/9.7,5.1))])}
  return x=>{const u=cl((x+31)*4,0,T.length-1.001),i=Math.floor(u);return[mix(T[i][0],T[i+1][0],u-i),mix(T[i][1],T[i+1][1],u-i)]}})();
 let D=null,G=null;
 const build=()=>{const O={};
  const home=inP(PLAINF,homeC()),way1=wayIn(PLAINF,22,51.4,.1),oc=inP(PLAINF,LEAF.OC),ol=inD(PLAINF,LEAF.OUTW);
  // over the rim it goes on up to the hills, except on the side that is turned over our heads: there it would reach down to us
- const d1=apart(way1),beyond=(x,z)=>(x-oc[0])*ol[0]+(z-oc[2])*ol[2];
+ const d1=apart(way1),beyond=(x,z)=>(x-oc[0])*ol[0]+(z-oc[2])*ol[2],
+  // what lies beyond the cut of the sheet that is turned (EDGE in 29_turn) stays, and goes on to the hills
+  oa=inD(PLAINF,[-LEAF.OUTW[1],LEAF.OUTW[0],0]),stays=(x,z,p=0)=>(x-oc[0])*oa[0]+(z-oc[2])*oa[2]<p-LEAF.EDGE[0]-LEAF.EDGE[1]*beyond(x,z);
  O.plain=grow(way1,{p0:1.9,K:10,seed:.4,face:facing(62,152,10),gap:4,keep:2.5,rise:[.02,.12],slope:.8,cap:(x,z)=>beyond(x,z)>0?70:1e9,base:(x,z)=>{const u=beyond(x,z),t=vale(d1(x,z));return u>0?Math.min(t,30+Math.max(0,t-30)*Math.exp(-u/60)):t},
-  ok:(x,z)=>{const r=Math.hypot(x,z);return r<(beyond(x,z)>0?2050:2500)&&(r<640||Math.hypot(x-home[0],z-home[2])>420||room_(x,z))}});
+  ok:(x,z)=>{const r=Math.hypot(x,z);return r<(beyond(x,z)>0&&!stays(x,z)?2050:2500)&&(r<640||Math.hypot(x-home[0],z-home[2])>420||room_(x,z))}});
  // far off every leaf above comes down to the land
  O.above=(()=>{const w=wayIn(FACE,20,60,.1),d=apart(w);return grow(w,{p0:22,K:6,seed:1.9,face:facing(40,28,6),gap:6.5,rise:[.02,.06],base:(x,z)=>90*never(x/520,z/520)+260*ss(700,2500,d(x,z)),clear:.6})})();
  // ----- under the fall and beside the road, up to the gate; across the road, further on, until it is needed; and the leaf over it
@@ -71,7 +73,7 @@ const build=()=>{const O={};
   // no sheet on the lane, none where the wall stands that we are set into, or in the bend of it behind us
   road=(x,z)=>{const[,c]=bed(x);if(x>-34&&x<14&&Math.abs(z-c)<18.4)return Math.hypot(x-15.75,z-c)>9.4||Math.abs(z-c)<5.4;const[m,w]=lane(x);return x>=14&&x<700&&(Math.abs(z-c-m)<w+.6||x<26&&Math.abs(Math.hypot(x-15.75,z-c)-13.6)<1.7)},
   // no straight trough: one side rises more gently, and both go up and down
-  rise_=(x,z)=>{const[y,c,w]=bed(x),e=lie(x,z),d=Math.abs(z-c),s=ss(-9,9,z-c);return x<700?e+vale(d,(x<22?6:7+.03*Math.max(0,x-120))+7*s,mix(.62,.34,s),7)*(1+.45*never(x/58,z/58+4)):e+vale(Math.abs(z-c),1.1*w,.5,.5*w)};
+  rise_=(x,z)=>{const[,c,w]=bed(x),e=lie(x,z),d=Math.abs(z-c),s=ss(-9,9,z-c);return x<700?e+vale(d,(x<22?6:7+.03*Math.max(0,x-120))+7*s,mix(.62,.34,s),7)*(1+.45*never(x/58,z/58+4)):e+vale(Math.abs(z-c),1.1*w,.5,.5*w)};
  // along the road they stand across it; further on, where we are carried past them sideways, they stand across what we see then; in front of the gate across the way again
  const soil={p0:.9,K:16,q:1.62,seed:2.2,face:k=>(90*ss(3.4,6,k)*(1-ss(12.4,14.2,k))+7*Math.sin(k*2.4))*Math.PI/180,gap:7,near:.05,far:.032,rise:[.03,.10],base:rise_,keep:9,slope:.8,cap:(x,z)=>{const[y,c,w]=bed(x);return x<700?1e9:y-.03*x+1.2*Math.max(0,Math.abs(z-c)-2.3*w)}};
  O.belt=grow(wayB,{...soil,large:true,ok:(x,z,p)=>x<56000&&!road(x,z)});
@@ -102,7 +104,9 @@ const build=()=>{const O={};
    ok:(x,z,p)=>z<24&&aside(x,z)>12.4+1.1*p&&Math.abs(x)<.95*(28-z)+10+4*p});
   // the sheet itself, under the row of pages and beside it
   for(let k=-1;k<40;k++){const l=30*Math.pow(1.09,Math.max(0,k)),z=k<0?16:-30*(Math.pow(1.09,k)-1)/.09-l/2,x=TWO.bottom(z);STOCK.sheet(L,[x,-.35-.02*k,z],[40+.2*Math.max(0,-z),0,0],[0,.05,0],[0,0,k<0?17:l*.52],k%3?2:0,3.4,.25,z)}}
- const R={};for(const k in O)R[k]=STOCK.pack(O[k]);return R};
+ const R={};for(const k in O)R[k]=STOCK.pack(O[k]);STOCK.stay(R.plain,stays);
+ // where we go over the crests beside us (48-49) no road is laid out: from below, dark, they were claws
+ const at_=inP(PLAINF,rawPose(48.8).p);for(const d of R.plain.o)for(let i=0;i<d.length;i+=16)if(Math.floor(d[i+3]/32)%8==4&&d[i+14]>5&&Math.hypot(d[i]-at_[0],d[i+2]-at_[2])<320)d[i+3]%=32;return R};
 // It is made once, for the film as it is: over its own grid and not in calm mode, whatever is playing. So it is the same land for everyone
 const asMade=f=>{const m=MAP,c=CALM,t=TBL;if(!m&&!c)return f();TBL=null;calmRates(false);setSong(null);const r=f();calmRates(c);setSong(m);TBL=t;return r};
 const init=()=>{if(!WITH.one&&!WITH.two)return;if(!D)D=asMade(build);G={};for(const k in D)G[k]=STOCK.field(D[k])};
