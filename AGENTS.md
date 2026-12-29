@@ -17,6 +17,7 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 - Books are strung on **spindles**; neighbouring books' pages interleave like gear teeth and hand pages to each other.
 - Thousands of spindles lie radially round a hub: a round plaza of turning rollers (radius 2000, `iris` in the code), paved in blocks. The surrounding folds rise into hills (`skyline`).
   Tiers stand across the second plain (`last` in `31_land`); the straight pleats (`yard` in `26_city`) only while she can be seen there (105.4-107) and with `one` off. Keep it from looking like an eye. No rays, concentric rings or bare dark middle.
+  With `wheel` nothing is left of this plain after 107.06 but its ground and our own book.
   Approach low over its own skyline (`AWAY_` in `29_where`, `diveP`).
 - Beyond the first plain, the sheets rise in banks (`CITY`) and run all the way down to the press. A belt of prints parts into **ribbons**.
   An opening in a folded seam leads into the valley (`HALL`). Behind us the seam closes. Hanging and rising sheets (`ARCH`) frame the way to
@@ -29,6 +30,7 @@ ANGLE only finds out at the first draw, after link reported success, then drops 
 A person can recognise their own position in a whole run of things. They can also feel someone else deciding what happens next.
 Treat the human shape in a later description as one possible interpretation of that feeling. Keep the viewer's body in the ordinary room.
 Leave humanoid outlines, heads, faces, onlookers, operators, levers, spoked wheels and buildings out of the world beyond it.
+One exception, by the owner's wish of 2026-12-28: the wheel at 107-112. It is our own book, seen from outside (see "The wheel" below).
 
 Use all three ideas together.
 
@@ -59,7 +61,7 @@ stops half way and stays; almost nobody reports flying forward.
 | 83-93 | the valley's left side gets up as the seam opens, stands over us and is laid open before the sighting | the view leans from 77.2 to 85.8 |
 | 96.5-98.2 | it gets up again as we are drawn out backwards, the far end first, and stops half way | |
 | 101.5-105.2 | the land we saw first goes up behind us as the next one is laid down | the view gives way half a bar after it |
-| 107-111.7 | half of the last plain stands up beside us like a page, and is laid down | our own page |
+| 107-111.7 | without `wheel`: half of the last plain stands up beside us like a page, and is laid down. With it that ground lies folded between two pages of the wheel and is laid down with them (111.3-112.2), though never quite flat | our own page |
 
 - It has hold of us before it turns the place: first our page, then the view. Right after a sighting (57.8, 101.5) the place begins, because until then the view has to be still. At 96.5-98.2 nothing goes before it.
   It takes one side, holds, and lets go. The view does not rock from side to side.
@@ -76,7 +78,7 @@ stops half way and stays; almost nobody reports flying forward.
   gives it a free corner, which one sees go past at 49.4-50.2. What lies beyond the cut stays where it is (`STOCK.stay`). The leaf above rises to make room (`room`).
 - Whatever a turned world draws ends its vertex shader with `turnP(P)` or `sheetTurn(P,N)`; anything that does not stays behind in the air. It bends at its corners only, so a long sheet has
   to be cut in pieces (`STOCK.run`). `enter` lays every world flat, so set a turn after it and before `frame.push()`. What opens and shuts to let us through (gate, door) is drawn `bare()`.
-- `WITH` at the top of the file switches the parts off one by one: `turning`; `rooms`; `hold` (our page, the view, the corner at bar 8 and all of 75-83.5); `again`, `one` and `two` (see below). Set `one` and `two` before `buildGPU`: the roll and the land are built once.
+- `WITH` at the top of the file switches the parts off one by one: `turning`; `rooms`; `hold` (our page, the view, the corner at bar 8 and all of 75-83.5); `again`, `one`, `two` and `wheel` (see below; `wheel` does nothing without `one`). Set `one` and `two` before `buildGPU`: the roll and the land are built once.
 
 What went wrong on the way there, and what it was taken for:
 - Many small rooms in rows, or a printed lamp that shines: a town at night. The print is ink: it never gets lighter than the paper.
@@ -142,7 +144,7 @@ distances, `LAND.never` for heights and widths. Whatever one can see as a form g
     beside the last room it is black).
   - What varies has to vary within one picture. From one picture to the next the mixture stays.
 - Nothing arrives. The next stretch is there in pieces before we get to it, and the last one is still there after.
-- The line we stood in goes on along nearly our whole way, down in the fold (`LINE`: 43-68, 83-98, 102.8-114.8). Along the belt the road of prints takes its place. It is the one thing that
+- The line we stood in goes on along nearly our whole way, down in the fold (`LINE`: 43-68, 83-98, 102.8-107; without `wheel` on to 114.8). Along the belt the road of prints takes its place. It is the one thing that
   runs through everything.
 - Before every sighting all that is loose folds back into the sheet (`LOOSE`), the leaf above is lifted by a corner (`LIDS`), and the land stands as it was made for her. What is left of the
   light afterwards goes as the leaf comes down again (`sky` in `40_scene`): it is gone before the leaf gets to the two dark places (58, 96.4, 102). While she can be seen the fixed lists are
@@ -152,8 +154,8 @@ distances, `LAND.never` for heights and widths. Whatever one can see as a form g
 - While something goes through the line the land near us stands still (`RIDE.rest`), or the rounds are no longer alike. The hills and the skyline are never carried along.
 - It is one land, whatever is playing: it is grown once, over the original grid and without calm mode (`LAND.asMade`). Which prints lie on the road, and how each is bent, goes by lane and
   number alone. Asked of the ground that runs through under them, they blinked and flapped.
-- Meant to be told apart: the ordinary room, and the way through the books (8-21.5, back again 112.7-115).
-- Tried three times on viewers who had none of this (AI agents, 36 stills in mixed order, to be sorted into places), each time with other moments, the last ones drawn by lot: the film before
+- Meant to be told apart: the ordinary room, the way through the books (8-21.5, back again 112.7-115), and the wheel (107-112.4).
+- Tried three times, before there was a wheel, on viewers who had none of this (AI agents, 36 stills in mixed order, to be sorted into places), each time with other moments, the last ones drawn by lot: the film before
   5, 5, then 7, 6, then 6, 6 places, this one 2, 2, 3, then 3, 1, 1, then 1, 1, 3. Shown the stills in order, they still find four or five stretches with soft borders (before five to seven);
   only the way back through the books is a clear one, and that is meant. What still stands apart: the rows of standing books and cards at both ends (22-44, 112-114), the floor of prints with
   the large picture (68-76), the narrow gap (60-64), the ribbons right across the picture (77-83). How much it looks like a repeating pattern has stayed the same: 50 to 62 of 100 before, 50
@@ -191,6 +193,36 @@ runs through oneself.
 - On a narrow screen it falls back 72 degrees, or our page would hide the land. Calm mode takes twice as long and lifts less than half as far.
 - `node tools/lab.mjs labs/two.js` checks that nothing of it shows before 116, that the right side is untouched but for the wallpaper beside the crease, that our half and the row are put down as they were, and seeking.
 
+## The wheel (`WITH.wheel`: `34_wheel`; added 2026-12-29; the owner asked for it and has not ruled on it yet)
+Owner's wish, 2026-12-28: "Maybe there should be a massive wheel somewhere though."
+
+It is our own book, seen once from outside after all the time we have been in it: 23 striped pages round an axle, larger than the whole last plain (radius 2300, the plain 2000). Our room stands on them in rows, 5411 small prints, every one
+from the next seat. One page is missing. That gap is our place.
+
+| bars | |
+|---|---|
+| 107.06-108.9 | it stands behind the last hangings, on land seen from so high up that nothing on it is more than a mark, and shows between them from 107.6 on |
+| 108.9-110.4 | nothing but the wheel. It goes round by half a page a bar, in one heavy step of three beats. From 109.7 the gap comes to meet us |
+| 110.4-111.3 | up to the gap from the side, and from 111.2 on in between two of its pages. The rows of prints lean back as we come over them, as those before us in the line did (31-37). Everything else goes into the haze |
+| 111.0-112.4 | it is opened like a book. The axle rolls off to the right, the hem of the page on our left is drawn away, and between them lies the ground of the last plain, folded up with the two pages and laid down with them. It stays an open book, 24 degrees up on either side |
+| 111.34-115.9 | in that fold, where the axle stood, lies our own book, alone: a small wheel of the same kind. Its pages turn back to ours, and we are in it again |
+
+- What makes it large: many small upright things on it that can be counted and stay to the end; land at its foot as fine as from high up; its shadow on that land; haze that grows with the square of the way; and that it outgrows the
+  picture. What makes it small: a picture of our room as large as a page of it (a lamp as large as a page; it was also the room itself again, before 116); coarse stripes; strips and flaps as of torn paper; anything high at its foot;
+  near and far equally sharp.
+- It stands here and nowhere else. Nothing round and spoked may be near the two dark places, so it comes after 107. Along the belt (75-83) there is no room for it, from 21 to 46 a leaf lies over us, and beside the split room
+  (116-127) it was small, cut off and restless.
+- The axle stands exactly where the axle of the book in the last room is (`homeC`, mirrored). So the way leads in there by itself, and the camera path is the same with and without it.
+- What went wrong on the way there, and what it was taken for: stripes round the axle, a barber's pole; a light band round the rim, a fairground; red light in the fold between two pages, a slit in a body; axle and hem as two rolls
+  of the same stripe, legs in trousers; the skyline folded up between the pages, a grin; loose cards where we come down, a small face with slanting eyes; all the other books there, a town of tower blocks; our own as long as
+  seventeen books, a backbone; a light strip of cloth with a round end beside it, the head of a fish, and a red one a tongue; that cloth in nothing but reds, raw flesh, in every round (so a few of its strips are teal and gold: `inks`
+  in `02_glsl`, the same in the land under the wheel); ground cut so coarsely that it lay across the fold like a bridge and buried our book; a blank back on the last page of our book, a flash as it turns
+  past us (114.9).
+- Shown to viewers who had none of this (AI agents, fifteen stills in order, two rounds of five): all ten call it a paddle wheel or a water wheel, 40 to 100 m high. The strongest pictures for them: the two walls open on a wide
+  land (111.75), and the grain on the pages turns out to be hundreds of rooms (110.5). All ten see that the small thing at the end is built like the wheel. None of them understands the way out: why a page comes away from the axle,
+  and where the two dozen others are. Look at what else viewers get to read. In the round before these the reminder every agent gets named a task "Build the massive wheel", so that round does not count.
+- From 107.06 to 116 there is less to draw than before: at most 1.3 million triangles a picture at 1920x1080, before .5 to 2.5.
+
 ## What people report, and where the film has it (2026-12-26; evidence, not a ruling)
 Most telling first: how common it is, times how far it sets salvia apart. Lab studies are small. The forum count is 212 people in four Drugs-Forum threads, counted once.
 
@@ -210,6 +242,7 @@ Most telling first: how common it is, times how far it sets salvia apart. Lab st
 | the world is a thin covering, pulled off and hung back | forum 17 of 212 | 8, 44-51, 115.9 |
 | in within seconds, out in pieces | lab 26 of 30 | 8, 116-130 |
 | scenes go past a still seat, then one is in one of them | web 67%, LSD 16% | partly 24-38 |
+| a huge wheel: a tooth of it, or every panel of it another reality | a handful of single reports (Effect Index, two forums), one of them just before coming back; not in the lab studies | 107-112.4 |
 
 - What it is not: patterns crawling over a room that stays, a picture that moves with the music, glow or colour as the event, a slow start, flying straight ahead, a show put on for an onlooker.
 - Sources: Addy 2015 (10.1177/0269881115570081), MacLean 2013 (10.1007/s00213-012-2912-9), Maqueda 2015 (10.1093/ijnp/pyv065); web reports: Stiefel 2014 (10.3389/fnint.2014.00020), its
@@ -304,16 +337,17 @@ Which scene belongs to which stage is a reading of the film as it stands.
 | 84-92 | light drums return on 83.75 | the seam opens to release us over the tiers. One side of the valley gets up and stands over us, and is laid open |
 | 92-95.75 | voice, drums and bass all stop | second sighting: the valley dims, one stroke of lightning on 94.0 shows it, held to 95.6 |
 | 96-100 | rise | backwards through an opening (97.5). Its two edges meet behind us (98.12) |
-| 100-116 | full drop; voice 100.21-101.37, 103.25-103.92, unbroken from 104.12 | third sighting, struck by lightning on the drop (100.0, held to 101.4), apart, round to the right, again under hanging folds (106.0, held to 107), between two giant sheets (108.5), low across the mirrored plain as its raised half is laid down, and back into the slot |
+| 100-116 | full drop; voice 100.21-101.37, 103.25-103.92, unbroken from 104.12 | third sighting, struck by lightning on the drop (100.0, held to 101.4), apart, round to the right, again under hanging folds (106.0, held to 107). Between the last of them stands the wheel, whole from 108.9. In between two of its pages (111.2), out beside its axle (111.6), down to our own book in the fold it leaves, and back into the slot |
 | 116-130 | silence | the room, mirrored; its left half falls back onto the land and comes over again at 127.15; clock backward, chair turned round, stripes left on our hands, the picture blinks at 124.6, the book turns a page back by itself at 127.5 |
 
 Worlds are exchanged only where something hides it (constants above `scene`): the plain is behind us at 51.2, its skyline has sunk behind the hills by 52.4, two printed flaps at 68.05, past the gate 87.3,
-the shut door 98.02, over the last folds 108.9. The hall stands in two places: at `SHIFT` (94.6) the camera's coordinates pass from one to the other,
+the shut door 98.02, over the last folds 108.9. The wheel comes while the hangings and the haze are in front of it (107.06); the land it stands in goes at 111.25, all of it but the two pages beside us at 111.3, both out of sight
+behind these two; between them, still shut, comes the ground of the last plain (111.34), and at 112.4 the two are out of the picture. The hall stands in two places: at `SHIFT` (94.6) the camera's coordinates pass from one to the other,
 inside a room from which nothing else is visible. `camAt` and `buildPath` handle it; anything that differences camera positions must use `shiftP`, `shiftQ`.
 
 ## Code map
 `src/19_song` any song to film bars: `analyzeSong` (tempo, beats), `hear` and `turns` (where it turns), `makeMap`. `src/20_world` constants, clocks, page timing. `21_pages` books, prints. `22_iris` far view of the books. `23_fabric` belt, ribbons, press, hangings, night. `24_places` places and solids shared by the worlds. `25_sheet` the viewer's own page at the bottom of the frame.
-`25_stock` curved paper, connected sheets, room fragments, the order in which a sheet comes loose, what of it is drawn in a picture and how finely, lightning shadows. `26_city` first sighting and the skyline of the plain. `27_props` second sighting, gate, door. `28_ride` the line, the roll, the wall. `28_arches` third sighting. `29_turn` how the places are turned and how it takes hold of us first. `29_where` where they all stand. `31_land` the land that goes on everywhere, `33_line` the line of pages along our way, `32_two` the last room in two halves.
+`25_stock` curved paper, connected sheets, room fragments, the order in which a sheet comes loose, what of it is drawn in a picture and how finely, lightning shadows. `26_city` first sighting and the skyline of the plain. `27_props` second sighting, gate, door. `28_ride` the line, the roll, the wall. `28_arches` third sighting. `29_turn` how the places are turned and how it takes hold of us first. `29_where` where they all stand. `31_land` the land that goes on everywhere, `33_line` the line of pages along our way, `32_two` the last room in two halves, `34_wheel` the wheel and what lies in its fold.
 `30_path` the camera. `40_scene` what is drawn when,
 light, fog (all the timed curves are at the top). `45_post` print finish. `50_player` song loading, controls, quality steps.
 `10_room` draws the room baked by `tools/bake_room.mjs` into `assets/`. `11_folds` batches the moving leaves close to the camera.
@@ -332,6 +366,8 @@ Things that look odd in the code and are deliberate:
 - The floor of the press is level under the belt. We look back along it, and a rise would stand in front of the wall. With `one` the land does the same: `road` in `31_land` keeps the lane and the place
   of the wall free, and its sides rise only from 7 units beside the middle on (`rise_`).
 - With `one` near books vanish a whole page at a time (`f4.w` in `bookP`). Point by point they were a grain over the picture.
+- From 107.06 on our own book is only three books long, and its real pages are drawn from any distance (`alone` in `34_wheel`). One sees every page of it by itself there. So its bound edge goes round the axle with it as it turns (`Ao` in
+  `homeBook`), and it lies still for a moment before and after (`calm_`). Without that it sprang sideways by half its width eight times in two bars.
 - `pageA` is never wrapped to +-180 degrees. Wrapping it sent the camera through the spine.
 - The ribbons are the `RIB` block at the end of `23_fabric`. `night()` there copies the backdrop's colour: change both together.
 - Below 65.15 the city shares one depth buffer with the press floor; after that the press has its own, because it needs a near plane of 0.045.
@@ -344,6 +380,8 @@ Things that look odd in the code and are deliberate:
 - `node tools/lab.mjs labs/again.js` checks that the rounds that go past us in the line are alike, that the last one is not, and seeking, in calm mode and over a short song too.
 - `node tools/lab.mjs labs/one.js` checks that the order of the forms neither clumps nor comes round, that nothing of the one land is there while she can be seen, and seeking, in calm mode and over a short song too.
 - `node tools/lab.mjs labs/two.js` checks the same for the split room: nothing before 116, the right side untouched but for the wallpaper beside the crease, put down as it was.
+- `node tools/lab.mjs labs/wheel.js` checks that the wheel is drawn where it should be, that nothing of it shows before 107.06, above all not while she can be seen, that it turns one way only, that we go in through the gap and never through a page, and seeking, in calm mode, over a
+  short song and over a long one too.
 - `node tools/lab.mjs labs/steps.js` looks at the bars in its list, where something is switched on or off, and finds steps far too small for `continuity`. A new switch has to be added to the list, to four decimals, also one
   that hangs on a height or an angle.
 - `node tools/continuity.mjs [from to]`: compares every 1/60 s frame with its neighbours and lists jumps. Known and wanted: the last page

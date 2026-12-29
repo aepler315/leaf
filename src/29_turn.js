@@ -3,7 +3,7 @@
 // runs and how far the leaf has gone at bar b. All of it depends on b alone, so a seek lands in the same turn.
 // RULE: nothing is turned and nothing printed while she can be seen (55.7-57.4, 93.7-95.6, 99.9-101.4, 105.6-107): the skylines she is seen over stand as 26, 27 and 28 made them.
 // What opens and shuts to let us through (the gate, the door) lies flat.
-const WITH={turning:true,rooms:true,hold:true,again:true,one:true,two:true};                // set one to false for the film without it
+const WITH={turning:true,rooms:true,hold:true,again:true,one:true,two:true,wheel:true};     // set one to false for the film without it
 // p: a point on the crease; l: which way the leaf runs out from it; n: up out of it; all in the coordinates of the place `enter` put us in. th: how far it has gone,
 // R: the radius of the roll, k: how much the part beyond the roll bows. gap: how far from p the crease is; other: angle of the other side (0: it stays);
 // lag: how much further it has got per unit along the crease; top: the most it turns. Takes effect with the next frame.push()
@@ -22,7 +22,7 @@ const over=(b,...a)=>{const on=turn(OVER(b),...a);if(on)frame.foldT.set([taut(b)
 const OUTW=nrm([.294,-.956,0]),OC=add(irisC(-1),OUTW,-1200);   // the crease lies across our way out, on our side of the hub
 // The sheet that gets up is cut straight across, and what lies beyond the cut stays where it is. How far ahead of the hub the cut meets the crease, and how much further per unit beyond it
 const EDGE=[1600,.8];
-// 107-111.7: half of the second plain stands up like a page over our last room, and is laid down. No further over than upright: its round end would hang there like a head
+// Without the wheel (34_wheel), 107-111.7: half of the second plain stands up like a page over our last room, and is laid down. No further over than upright: its round end would hang there like a head
 const OPEN=curve([[107,1.45,840,0],[108.2,1.42,850,0],[109.0,1.28,860,0],[109.8,.92,860,.00006],[110.6,.42,860,.00010],[111.3,.07,860,.00004],[111.7,0,860,0]]);
 const LC=add(irisC(1),[1,0,0],330);
 // 57.8-62.5: the hills shut on us like a book, along the line on which we drop. The left comes first. We look along the crease: turned further, or further in one place than in another,
@@ -81,7 +81,7 @@ return{OC,OUTW,EDGE,
  corner:u=>WITH.hold?.80*(1-ss(.10,.80,u)):0,
  // what is drawn next carries it. k: from which seat
  print:(b,k)=>{const s=SEAT[k];frame.paper.set([WITH.rooms?PAPER(b):0,k==1?20:0,s[1],s[3]]);frame.from.set([...s[0],s[2]])},
- plain:(b,second)=>second?turn(OPEN(b),LC,[-1,0,0],HN):over(b,OC,OUTW,HN),
+ plain:(b,second)=>second?WHEEL.alone(b)?WHEEL.fold(b):turn(OPEN(b),LC,[-1,0,0],HN):over(b,OC,OUTW,HN),
  yard:b=>turn(OPEN(b),inP(PLAINF,mirW(LC)),inD(PLAINF,mirW([-1,0,0])),inD(PLAINF,HN)),   // what stands on the second plain, in its own coordinates
  first:b=>over(b,inP(PLAINF,OC),inD(PLAINF,OUTW),inD(PLAINF,HN)),               // the same for what stands on the first one
  hills:b=>{const v=CLOSE(b);return turn([v[0],v[1]],DC,DL,Y,{other:v[2],gap:34})},

@@ -33,21 +33,24 @@ const LAY=Array.from({length:48},(_,k)=>k%12===9?9:SHOTS[Math.abs((k+3)%12-6)]);
 const finalTurn=b=>b<112?18:Math.max(0,click(MAP?Math.min(18,(Math.round(Q4(115.02))+.08-Q4(b))*Math.min(1,gear(112,115,1))):(115.02-b)*4,.92));
 // the small book in the room does the same, every two bars: its page is lifted by the corner, held, and laid down again. Once at each end it goes over
 const again=(b,L)=>WITH.again?L.reduce((v,a)=>v+.40*sss(a,a+.28,b)*(1-sss(a+.44,a+.78,b)),0):0;
-function homeBook(b,from){const ex=MIR?mix(.30,.25,ss(113,114.6,b)):homeExp(b),T=MIR?finalTurn:homeTurn,t=T(b),t0=T(b-.03),C=homeC(),Y=dirw(HA);let shd=0,sl=0;rollM.n=0;
- for(let k=from;k<HN_;k++){const ru=MIR?(b>113&&t>k&&t<k+1&&T(113)>=k+1?t-k:-1):rollU(k,b);if(ru>=0){const Ar=homeA(-.5,ex),e=HD(0,Math.sin(Ar),Math.cos(Ar)),s0=mix(1,-ROLLW-.02,ru),F=mix(Math.PI*1.04,-2*Ar,ss(.45,1,ru));shd=-Math.max(.001,s0+ROLLW*.5);if(MAP&&s0+ROLLW*.5<0)shd=-8-(s0+ROLLW*.5)*3; // on a slow song the shadow is seen leaving
+function homeBook(b,from){const ex=MIR?mix(.30,.25,ss(113,114.6,b)):homeExp(b),T=MIR?finalTurn:homeTurn,t=T(b),t0=T(b-.03),C=homeC(),Y=dirw(HA),alone=MIR&&WHEEL.alone(b);let shd=0,sl=0;rollM.n=0;
+ for(let k=from;k<HN_;k++){const ru=MIR?(b>113&&t>k&&t<k+1&&T(113)>=k+1?t-k:-1):rollU(k,b);if(ru>=0){const Ar=homeA(-.5,ex),e=HD(0,Math.sin(Ar),Math.cos(Ar)),s0=alone?mix(1.06,-ROLLW-.07,ru):mix(1,-ROLLW-.02,ru),F=mix(Math.PI*1.04,-2*Ar,ss(.45,1,ru));shd=-Math.max(.001,s0+ROLLW*.5+(alone?.34*(1-ss(0,.15,ru)):0));if((MAP||alone)&&s0+ROLLW*.5<0)shd=-8-(s0+ROLLW*.5)*3; // on a slow song the shadow is seen leaving
+   // where our book lies alone one sees every page by itself. There its bound edge goes round the axle with it, or it sprang by half its width as it set off, and it lies still for a moment (calm_) before and after. The roll begins and ends just beside it, or a corner stayed curled.
+   // Every fifth page is blank behind, lying and turning, but not the last: right before our eyes its bare stripes were a flash
+   const Ao=alone?mix(Ar,-Ar,ss(.45,1,ru)):Ar;
    sl=MIR||k?0:LEAF.corner(ru);
-   PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,F,MIR&&!k?12:LAY[k],LAY[(k*7+3)%48],MIR?mix(.75,.88,ss(114.6,115.7,b)):mix(.88,.42,ss(7.2,13,b)),1,10+s0,sl,1,0,rollM);continue}
-  const A=homeA(t-k-.5,ex),A1=homeA(t0-k-.5,ex);let v=A-A1;if(Math.abs(v)>2)v=0;v/=tOf(b)-tOf(b-.03);const bend=cl(-v*.17,-1.25,1.25)+(k?Math.sin(k*2.4)*.07*ss(8,12,b)*(MAP?ss(0,1,Math.abs(k-t)):1):0),e=HD(0,Math.sin(A),Math.cos(A));
-  const g=MIR?mix(mix(.75,.88,ss(114.6,115.7,b)),.35,ss(1,8,Math.abs(k-t))):mix(.88,.42,ss(7.2,13,b));PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,bend,MIR&&!k?12:LAY[k],k%5==0?-1:LAY[(k*7+3)%48],g,1,bend*.35,sl?-sl:H(k)*.6*ss(8,10,b),1,shd);shd=sl=0}}
+   PG(rel(add(C,HD(0,Math.sin(Ao),Math.cos(Ao)),RS)),dirw(e),PW,Y,PHh,F,MIR&&!k?12:LAY[k],alone&&k&&k%5==0?-1:LAY[(k*7+3)%48],MIR?mix(.75,.88,ss(114.6,115.7,b)):mix(.88,.42,ss(7.2,13,b)),1,10+s0,sl,1,0,rollM);continue}
+  const A=homeA(t-k-.5,ex),A1=homeA(t0-k-.5,ex);let v=A-A1;if(Math.abs(v)>2)v=0;v/=tOf(b)-tOf(b-.03);const calm_=alone?ss(0,1,k<t?t-k-1:k-t):1,bend=calm_*(cl(-v*.17,-1.25,1.25)+(k?Math.sin(k*2.4)*.07*ss(8,12,b)*(MAP?ss(0,1,Math.abs(k-t)):1):0)),e=HD(0,Math.sin(A),Math.cos(A));
+  const g=MIR?mix(mix(.75,.88,ss(114.6,115.7,b)),.35,ss(1,8,Math.abs(k-t))):mix(.88,.42,ss(7.2,13,b));PG(rel(add(C,e,RS)),dirw(e),PW,Y,PHh,bend,MIR&&!k?12:LAY[k],k%5==0&&(k||!alone)?-1:LAY[(k*7+3)%48],g,1,bend*.35,sl?-sl:H(k)*.6*ss(8,10,b)*calm_,1,shd);shd=sl=0}}
 // meshing books round the viewer
-function nearBooks(b,R){const c=sub(EL,irisC(-1)),alt=c[2],r=Math.hypot(c[0],c[1]),ph=Math.atan2(c[1],c[0]);book0.n=book1.n=0;if(alt>R||alt<-20||r>RL+R||r<RP-R)return;const hx=HA[0]*R0,hy=HA[1]*R0,j0=Math.round(Math.log(r/R0)/Math.log(QJ)),nj=Math.ceil(R/3)+1;let gc=(ph-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);
+function nearBooks(b,R){const c=sub(EL,irisC(-1)),alt=c[2],r=Math.hypot(c[0],c[1]),ph=Math.atan2(c[1],c[0]);book0.n=book1.n=0;if(alt>R||alt<-20||r>RL+R||r<RP-R)return;const alone=MIR&&WHEEL.alone(b),hx=HA[0]*R0,hy=HA[1]*R0,j0=alone?0:Math.round(Math.log(r/R0)/Math.log(QJ)),nj=alone?1:Math.ceil(R/3)+1;let gc=alone?0:(ph-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);
  for(let g=-2;g<=2;g++)for(let i=0;i<ROWS;i++){const g0=Math.round(gc)+g,gm=((g0%GROUPS)+GROUPS)%GROUPS,p=rowPhi(g0,i);let dp=p-ph;dp-=TAU*Math.floor(dp/TAU+.5);if(Math.abs(dp*r)>R)continue;
-  for(let j=j0-nj;j<=j0+nj;j++){if(!gm&&!i&&!j)continue;const rr=R0*Math.pow(QJ,j);if(rr>RL-6||rr<RP+6||LAND.taken(gm>GROUPS/2?(gm-GROUPS)*ROWS+i:gm*ROWS+i,rr-R0))continue;const x=rr*Math.cos(p),y=rr*Math.sin(p),d=Math.hypot(x-c[0],y-c[1],alt);if(d>R)continue;const m=d<15?book0:book1;if(m.n>=m.max)continue;const o=m.n++*12,D=m.data,q=H(j*7+i*3+gm*31);
+  for(let j=j0-nj;j<=j0+nj;j++){if(!gm&&!i&&!j||alone&&(gm||i))continue;const rr=R0*Math.pow(QJ,j);if(rr>RL-6||rr<RP+6||LAND.taken(gm>GROUPS/2?(gm-GROUPS)*ROWS+i:gm*ROWS+i,rr-R0))continue;const x=rr*Math.cos(p),y=rr*Math.sin(p),d=Math.hypot(x-c[0],y-c[1],alt);if(d>R)continue;const m=d<15?book0:book1;if(m.n>=m.max)continue;const o=m.n++*12,D=m.data,q=H(j*7+i*3+gm*31);
    const sd=RIDE.aside(b,x-hx,y-hy);D[o]=x-hx+HB[0]*sd;D[o+1]=y-hy+HB[1]*sd;D[o+2]=MIR?0:-LEAF.sink(b,(x-c[0])*LEAF.OUTW[0]+(y-c[1])*LEAF.OUTW[1]);D[o+3]=rr/R0;D[o+4]=p;D[o+5]=Math.floor(q*40);D[o+6]=i%2?-1:1;D[o+7]=H(j*3.3+i+gm*17);D[o+8]=.50+.12*q;D[o+9]=.55;D[o+10]=ss(R*NEARA(alt),R,d);D[o+11]=0}}}
 // ----- places
 const plainM=(o,side)=>mBasis(o,[side<0?1:-1,0,0],[0,1,0],[0,0,1],sub(irisC(side),E));      // the coordinates of either plain; the second is the mirror image
 // the drawing of the rollers under them, at height z; k: how light
-const ground=(M,z,k,over=0)=>{discP.use().m4('M',M).v2('rr',over>0?20:615,over>0?2560:2010).f('z',z).f('show',k).f('wide',M[0]<0?1:0).f('over',over).tex('prints',prints);(over>0?discF:discM).draw()};
+const ground=(M,z,k,over=0,book=0)=>{discP.use().m4('M',M).v2('rr',over>0?20:615,over>0?2560:2010).f('z',z).f('show',k).f('wide',M[0]<0?1:0).f('over',over).f('book',book).tex('prints',prints);(over+book>0?discF:discM).draw()};
 // what goes over with the plain when it is turned, near: how close to us whole books stand instead; low: how high the piles round the rim still are
 const leafOf=(M,T,up,low,near=[0,.001])=>{const R=up?rowF:rowM;rowP.use().m4('M',M).v4('turn',T,0,0,0).v2('near',...near);R.draw(R.count);aisP.use().m4('M',M);aisM.draw(aisM.count);if(low>.01){M5.set(M);for(let c=8;c<11;c++)M5[c]*=low;boxP.use().m4('M',M5);boxM.draw(boxM.max)}shaftP.use().m4('M',M);shaftM.draw()};
 const ROOM_=500;
@@ -56,11 +59,13 @@ function plainFar(side,b){const M=plainM(M1,side),up=LEAF.plain(b,side>0);if(up)
 let NEARR=100;                                              // how far whole books are drawn before they become rollers
 const NEARA=alt=>MIR?mix(.86,.55,ss(38,60,alt)):.86;                 // from which part of that on they dissolve, by how high we are
 function inner(b,mid){ // standing in it. mid: what stands before the rows and the ground, and hides most of them. Afterwards everything has to be as it was
- const s=MIR?1:-1,M=plainM(M1,s),hc=homeC();mBasis(M2,[MIR?-1:1,0,0],[0,1,0],[0,0,1],rel(hc));const c=sub(EL,irisC(-1)),alt=c[2],R=NEARR,T=steps(b);
- pageM.n=0;folds.begin();homeBook(b,b<7.25||b>115.9?1:0);nearBooks(b,R);if(MIR)guides(b);else RIDE.plain(b);
+ const s=MIR?1:-1,M=plainM(M1,s),hc=homeC(),alone=MIR&&WHEEL.alone(b);mBasis(M2,[MIR?-1:1,0,0],[0,1,0],[0,0,1],rel(hc));const c=sub(EL,irisC(-1)),alt=c[2],R=NEARR,T=steps(b);
+ pageM.n=0;folds.begin();homeBook(b,b<7.25||b>115.9?1:0);nearBooks(b,alone?1e5:R);if(MIR)guides(b);else RIDE.plain(b);
  bookP.use().m4('M',M2).v4('turn',T,b>40&&b<44?.55:.35,.16,0).tex('prints',prints).f('gut',1);if(book0.n)book0.draw();if(book1.n)book1.draw();
  pageP.use().tex('prints',prints).f('mir',MIR?-1:1).f('gut',ss(7.25,8.4,b)*(1-ss(114.6,115.8,b)));pageM.draw();rollM.draw();
- axM.n=0;const ar=Math.hypot(c[0],c[1]);if(alt<R&&alt>-20&&ar<RL-70&&ar>RP+70){const r=ar;let gc=(Math.atan2(c[1],c[0])-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);gc=Math.round(gc);for(let g=-1;g<=1;g++)for(let i=0;i<ROWS;i++){const D=axM.data,o=axM.n++*4;const p=D[o]=rowPhi(gc+g,i);D[o+1]=r;D[o+2]=MIR?0:-LEAF.sink(b,(Math.cos(p)*r-c[0])*LEAF.OUTW[0]+(Math.sin(p)*r-c[1])*LEAF.OUTW[1]);D[o+3]=i+8*((gc+g)*ROWS+i+1000)}axP.use().m4('M',M);axM.draw()}
+ axM.n=0;const ar=Math.hypot(c[0],c[1]);if(alone||alt<R&&alt>-20&&ar<RL-70&&ar>RP+70){const r=alone?R0:ar;let gc=alone?0:(Math.atan2(c[1],c[0])-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);gc=Math.round(gc);for(let g=-1;g<=1;g++)for(let i=0;i<ROWS;i++){const row=(gc+g)*ROWS+i;if(alone&&row)continue;const D=axM.data,o=axM.n++*4;const p=D[o]=rowPhi(gc+g,i);D[o+1]=r;D[o+2]=MIR?0:-LEAF.sink(b,(Math.cos(p)*r-c[0])*LEAF.OUTW[0]+(Math.sin(p)*r-c[1])*LEAF.OUTW[1]);D[o+3]=i+8*(row+(alone?11000:1000))}axP.use().m4('M',M);axM.draw()}
+ // in the fold of the wheel lies our own book and nothing else, bedded in the ground. As we go in the ground gives way
+ if(alone){const up=LEAF.plain(b,true),k=WHEEL.sunk(b),lie=ss(30,110,alt);for(let i=0;i<3;i++)M[12+i]-=M[8+i]*k;if(up)frame.push();ground(M,mix(-24,-3,lie),mix(.05,1,ss(60,900,alt)),0,Math.max(.001,.8*lie));if(up){flatAgain();frame.push()}folds.draw();return}
  if(mid){folds.draw();mid()}const up=LEAF.plain(b,MIR),z=mix(-24,-3,ss(120,400,alt)),k_=mix(.05,1,ss(60,900,alt)),whole=up&&!MIR&&WITH.one&&LEAF.loose(b)>0;if(up)frame.push();leafOf(M,T,up,LEAF.rim(b,MIR),alt<R?[R*NEARA(alt),R]:[0,.001]);
  // what is turned takes its ground along and leaves a darker one. Without the one land only the rollers go from under the first plain
  if(up){if(whole){frame.foldT[0]=0;frame.push()}if(MIR||whole)ground(M,z,k_,whole?Math.max(1e-3,ss(44.2,46.4,b)):0);flatAgain();frame.push()}up&&(MIR||whole)?ground(M,z-37,k_*.3):ground(M,z,k_);
@@ -69,10 +74,11 @@ function inner(b,mid){ // standing in it. mid: what stands before the rows and t
  if(!mid)folds.draw()}
 // The lips of the last page yield to us, then return to the plane of the book.
 function guides(b){
- const s=SEAT(),open=ss(112.6,113.9,b)*(1-ss(114.8,115.55,b));
+ const s=SEAT(),open=ss(112.6,113.9,b)*(1-ss(114.8,115.55,b)),rise=WHEEL.alone(b)?ss(113.1,113.8,b):1; // where our book lies alone they come out of the edges of the page as we get there, or they hang in the air beside it
+ if(rise>0)
  for(const side of [-1,1]){
-  const base=add(add(add(s.c,s.e,side*(2.4+.6*open)),HA,-1.4),s.N,-1.4);
-  folds.push(rel(base),dirw(s.N),dirw(mul(s.e,-side)),4.9,3.5,side<0?0:2,side,.26*open,.16,0);
+  const base=add(add(add(s.c,s.e,side*mix(1.6,2.4+.6*open,rise)),HA,mix(-.3,-1.4,rise)),s.N,mix(-.1,-1.4,rise));
+  folds.push(rel(base),dirw(s.N),dirw(mul(s.e,-side)),4.9*rise,3.5*rise,side<0?0:2,side,.26*open+.9*(1-rise),.16,0);
  }
 }
 // the hangings of the press hall. They go up like a theatre curtain when the belt leaves
@@ -121,7 +127,7 @@ function press(b){const s0=BELTS(b),look=Math.abs(LEAF.haul(b)),far=look>2.4?20:
  pageP.use().tex('prints',prints).f('mir',1).f('gut',0);pageM.draw();rolP.use().tex('prints',prints);rolM.draw();folds.draw()}
 // the night. Its wallpaper hangs upright for whoever is looking: along the plain's axes at first, then, from inside the roll, along the press's
 // among: only where nothing stands yet
-function skyDraw(b,among){if(among)gl.depthFunc(gl.LEQUAL);else gl.disable(gl.DEPTH_TEST);const{r,u,b:bk}=AX;skyP.use().v4('ray0',-bk[0],-bk[1],-bk[2],0).v4('rayx',r[0]*TN*ASP,r[1]*TN*ASP,r[2]*TN*ASP,0).v4('rayy',u[0]*TN,u[1]*TN,u[2]*TN,0).v4('sk',1,5.5,0,NIGHT(b)).v4('haze',...LEAF.haze(b));gl.drawArrays(gl.TRIANGLES,0,3);if(among)gl.depthFunc(gl.LESS);else gl.enable(gl.DEPTH_TEST)}
+function skyDraw(b,among){if(among)gl.depthFunc(gl.LEQUAL);else gl.disable(gl.DEPTH_TEST);const{r,u,b:bk}=AX;skyP.use().v4('ray0',-bk[0],-bk[1],-bk[2],0).v4('rayx',r[0]*TN*ASP,r[1]*TN*ASP,r[2]*TN*ASP,0).v4('rayy',u[0]*TN,u[1]*TN,u[2]*TN,0).v4('sk',WHEEL.sky(b),5.5,0,NIGHT(b)).v4('haze',...LEAF.haze(b));gl.drawArrays(gl.TRIANGLES,0,3);if(among)gl.depthFunc(gl.LESS);else gl.enable(gl.DEPTH_TEST)}
 // ----- the room, first and last
 const ROOMF=curve([[0,0],[4.6,0],[5.6,.35],[6.6,.985],[7,1],[8,1]]),PAPR=curve([[0,0],[3.6,0],[4.6,.12],[6.4,.42],[8,.42]]),BODP=curve([[0,0],[4.8,0],[6.6,1],[8,1]]);
 const TICK=()=>MAP?tOf(6.3233):12;                            // the second hand stops at 34 here, on the way out, and starts from there on the way back
@@ -170,6 +176,8 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);EW=[CAM[0],CAM[1],CAM[2]
  const layers=(...L)=>{if(!one)return L.forEach(f=>f());for(let k=L.length-1;k>=0;k--){L[k]();if(k)filled()}gl.disable(gl.STENCIL_TEST)};
  // the same for what shares one depth
  const joint=(n,f,...L)=>{lens(n,f);for(const g of one?L.reverse():L)g()};
+ // the wheel (34_wheel). What lies down between its pages comes out of the haze as we get there
+ const wheelAt=()=>{enter(null);common(FOGN(b));WHEEL.draw(b)};
  const still=()=>RIDE.rest(b,x=>Q4(x)*gear(48,60,1));
  const plainLand=()=>{if(one){land('plain',PLAINF,Math.min(.0011,FOGN(b)),{q:still(),set:()=>LEAF.first(b)});if(b>43)LINE.draw('plain',b)}};
  const leafAbove=()=>{if(one)land('above',LAND.FACE,.0008,{how:{off:[0,-ROOM_*LEAF.room(b),0]},lv:.55,q:still(),set:()=>LEAF.lid(b,LID_[0],LID_[1],230)})};
@@ -207,13 +215,15 @@ function scene(b,t,W,Hh){B_=b;MIR=b>=108.9;camAt(t,CAM);EW=[CAM[0],CAM[1],CAM[2]
  else if(b<PASSED){const z=strike(t),first=b<103.4,lit_=first?sky(100,101.4,102.6,.44):b<105?0:sky(106,106.95,107.5)*(1-ss(107.5,108.7,b)),late=b>102.8,deep=(clear=false)=>lens(40,2e4,clear);
   const half=(k,F)=>{enter(F);HALL.light(LV,1,.0012,z);LEAF.arch(k,b);LEAF.print(b,2+k);frame.push();ARCH.draw(k,E,hw,z,archDim(b,t),b>105,attention(b,k?106:100))},
    ground_=()=>{if(b>107.05)skylineAt(true,40,false);at(null,40,2e4,FOGN(b),false);plainFar(1,b)},storm=()=>{enter(first?ARCHF:ARCH2);HALL.light(LV,1,.0012,z);frame.push();STORM.draw(ARCH.SKY[first?0:1],lit_,AX,TN,ASP)};
-  // the last land and the leaf above it hide each other: they share their depth, as they do from 108.9 on. The storm is drawn over what lies behind it
-  layers(()=>{if(one&&late&&!lit_)joint(40,2e4,ground_,lastLand,leafLast);else{deep(true);if(late){ground_();lastLand()}storm();if(one){deep(!late);leafLast()}}},
+  // the last land and the leaf above it hide each other: they share their depth, as they do from 108.9 on without the wheel. The storm is drawn over what lies behind it. On very wide screens a piece of the leaf shows between the hangings until 107.3
+  layers(()=>{if(late&&WHEEL.on(b)){deep(true);if(lit_)storm();wheelAt();if(b<107.4)leafLast()}else if(one&&late&&!lit_)joint(40,2e4,ground_,lastLand,leafLast);else{deep(true);if(late){ground_();lastLand()}storm();if(one){deep(!late);leafLast()}}},
   ()=>{lens(1,2600);if(first||!one)half(0,ARCHF);if(b>101.4)half(1,ARCH2);if(!first&&one)half(0,ARCHF);
    if(b<107.05){enter(HALL2);HALL.light(LV,mix(even,.32,ss(98.3,100.2,b)),mix(.0015,.0006,ss(98.2,99.5,b)));bare();HALL.door(E,CLOSE(b))}})}
+ else if(b<WHEEL.DOWN&&WHEEL.on(b)){lens(b<110.4?40:4,2e4);wheelAt()}
  else if(b<110)joint(40,2e4,()=>{skylineAt(true,40,false);at(null,40,2e4,FOGN(b),false);plainFar(1,b)},lastLand,leafLast);
  else{const up=one&&b<112.15,n=mix(2,.035,ss(111.5,112.3,b)),near=clear=>at(null,n,up?2e4:9000,FOGN(b),clear),land_=()=>{if(b<114.8)lastLand();if(up)leafLast()}; // up: what hangs above still hides what is behind it
-  if(up)joint(n,2e4,()=>skylineAt(true,n,false),()=>{near(false);inner(b,()=>{land_();near(false)})});else layers(()=>skylineAt(true),()=>{near(true);inner(b,one&&(()=>{land_();near(false)}));if(!one)land_()})}
+  if(WHEEL.alone(b)){const on=WHEEL.on(b),f=on?2e4:9000,k=1-ss(111.3,112.2,b),h=LEAF.haze(b);lens(n,f);if(on)wheelAt();at(null,n,f,FOGN(b)+WHEEL.veil(b),false);for(let i=0;i<3;i++)frame.fog[i]=mix(frame.fog[i],h[i]*WHEEL.dim(b),k);frame.push();inner(b)}
+  else if(up)joint(n,2e4,()=>skylineAt(true,n,false),()=>{near(false);inner(b,()=>{land_();near(false)})});else layers(()=>skylineAt(true),()=>{near(true);inner(b,one&&(()=>{land_();near(false)}));if(!one)land_()})}
  if(roomy){roomP();return}
  // what is left of us
  const S=SELF(b);if(S[0]<-3)return;camAt(t-.06,CB);camAt(t+.06,CC_);const a=CB,c=CC_,w0=(a[6]*c[3]-a[3]*c[6]-a[4]*c[5]+a[5]*c[4])*16.7,w1=(a[6]*c[4]-a[4]*c[6]-a[5]*c[3]+a[3]*c[5])*16.7,w2=(a[6]*c[5]-a[5]*c[6]-a[3]*c[4]+a[4]*c[3])*16.7;

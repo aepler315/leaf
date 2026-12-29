@@ -1,4 +1,4 @@
-// uses: 10_room.js 11_folds.js 19_song.js 20_world.js 21_pages.js 22_iris.js 23_fabric.js 24_places.js 25_sheet.js 25_stock.js 26_city.js 27_props.js 28_arches.js 28_ride.js 29_turn.js 29_where.js 30_path.js 31_land.js 32_two.js 33_line.js 40_scene.js 45_post.js
+// uses: 10_room.js 11_folds.js 19_song.js 20_world.js 21_pages.js 22_iris.js 23_fabric.js 24_places.js 25_sheet.js 25_stock.js 26_city.js 27_props.js 28_arches.js 28_ride.js 29_turn.js 29_where.js 30_path.js 31_land.js 32_two.js 33_line.js 34_wheel.js 40_scene.js 45_post.js
 // node tools/lab.mjs labs/one.js
 // One land without parts of its own (WITH.one: 31_land, 33_line, ORDER and rank in 25_stock), and no pattern either.
 // The order in which the forms follow each other never comes round, and no stretch of it has more of one form than another. While she can be seen nothing of all this is there. A seek lands in the same picture.
@@ -23,7 +23,7 @@ async function lab(shoot){
  const same=(a,b)=>a.every((c,i)=>c===b[i]);
  const SEEN=[55.7,56.1,57.4, 93.7,94.1,95.6, 99.9,100.1,101.4, 105.6,106.1,107],THERE=[24,33,47.5,53,61.5,70,79,88.5,97,103.2,109.4];
  for(const [how,calm,song] of [['full',false,null],['calm',true,null],['short song',false,makeMap(blankSong(130))]]){
-  setSong(song);calmRates(calm);WITH.one=true;
+  setSong(song);calmRates(calm);WITH.one=true;WITH.wheel=false; // the wheel takes the place of the land after 107.06, and labs/wheel.js looks after it
   const seen=SEEN.map(at),land=[];
   for(const b of THERE){land.push(at(b));if(how=='full')await shoot('bar'+b)}
   at(18);for(let i=THERE.length;i--;)if(!same(at(THERE[i]),land[i]))throw Error('Seeking left a trace at bar '+THERE[i]+', '+how);

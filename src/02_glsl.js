@@ -57,6 +57,8 @@ float band(float x,float a,float b,float w){float q=fract(x);w=max(w,1e-5);float
 // the wallpaper: one broad stripe and one thin one. This profile appears at every scale of the place
 float strp(float x,float w){return band(x,.03,.42,w)+.9*band(x,.62,.70,w);}
 vec3 wallp(float x,float w){return mix(CU,OX,strp(x,w));}
+// the ground where the wheel stands and in the fold it leaves (34_wheel). pale: how light the light strips are
+vec3 inks(float h,float pale){return h<.28?CR:h<.50?BK*2.2:h<.69?OX*.62:h<.78?TE*.36:h<.86?GO*.22:mix(OX*.62,CU*.40,pale);}
 // ink: turns smooth light into flat printed bands as amb.w goes 0 -> 1
 float ink(float l){float k=l*5.,f=floor(k),q=k-f,w=max(fwidth(k),.04);float s=(f+smoothstep(.5-w,.5+w,q))/5.;return mix(l,mix(l,s,.72),amb.w);}
 // Ink on paper: a picture of a lit lamp gives no light. A few lit ones on dark hills are a village at night, a wall of them is a building. most: how light it may get
