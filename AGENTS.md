@@ -144,8 +144,8 @@ distances, `LAND.never` for heights and widths. Whatever one can see as a form g
     beside the last room it is black).
   - What varies has to vary within one picture. From one picture to the next the mixture stays.
 - Nothing arrives. The next stretch is there in pieces before we get to it, and the last one is still there after.
-- The line we stood in goes on along nearly our whole way, down in the fold (`LINE`: 43-68, 83-98, 102.8-107; without `wheel` on to 114.8). Along the belt the road of prints takes its place. It is the one thing that
-  runs through everything.
+- The line we stood in goes on down in the fold (`LINE`: 43-68, 83-98; without `wheel` also 102.8-114.8, with it the hangings hide what is left of that). One sees it at 44-55, 90-93 and 96-98. Along the belt the road
+  of prints takes its place.
 - Before every sighting all that is loose folds back into the sheet (`LOOSE`), the leaf above is lifted by a corner (`LIDS`), and the land stands as it was made for her. What is left of the
   light afterwards goes as the leaf comes down again (`sky` in `40_scene`): it is gone before the leaf gets to the two dark places (58, 96.4, 102). While she can be seen the fixed lists are
   drawn, so the picture is the same to the byte with and without `WITH.one`.
@@ -154,10 +154,10 @@ distances, `LAND.never` for heights and widths. Whatever one can see as a form g
 - While something goes through the line the land near us stands still (`RIDE.rest`), or the rounds are no longer alike. The hills and the skyline are never carried along.
 - It is one land, whatever is playing: it is grown once, over the original grid and without calm mode (`LAND.asMade`). Which prints lie on the road, and how each is bent, goes by lane and
   number alone. Asked of the ground that runs through under them, they blinked and flapped.
-- Meant to be told apart: the ordinary room, the way through the books (8-21.5, back again 112.7-115), and the wheel (107-112.4).
+- Meant to be told apart: the ordinary room, the way through the books (8-21.5; without `wheel` also the way back, 112.7-115), and the wheel (107-112.4).
 - Tried three times, before there was a wheel, on viewers who had none of this (AI agents, 36 stills in mixed order, to be sorted into places), each time with other moments, the last ones drawn by lot: the film before
   5, 5, then 7, 6, then 6, 6 places, this one 2, 2, 3, then 3, 1, 1, then 1, 1, 3. Shown the stills in order, they still find four or five stretches with soft borders (before five to seven);
-  only the way back through the books is a clear one, and that is meant. What still stands apart: the rows of standing books and cards at both ends (22-44, 112-114), the floor of prints with
+  only the way back through the books is a clear one, and that is meant. What still stood apart: the rows of standing books and cards at both ends (22-44, 112-114), the floor of prints with
   the large picture (68-76), the narrow gap (60-64), the ribbons right across the picture (77-83). How much it looks like a repeating pattern has stayed the same: 50 to 62 of 100 before, 50
   to 55 now. One who was asked for flaws finds the middle distance busy and sees striped cloth as often as paper. The best pictures have one large form.
 - What went wrong on the way: the forms in equal shares but every stretch with a large shape of its own (still 5 places); noise instead of the order (clumps); lit rooms on the far rows of
@@ -201,7 +201,7 @@ from the next seat. One page is missing. That gap is our place.
 
 | bars | |
 |---|---|
-| 107.06-108.9 | it stands behind the last hangings, on land seen from so high up that nothing on it is more than a mark, and shows between them from 107.6 on |
+| 107.06-108.9 | it stands behind the last hangings, on land seen from so high up that nothing on it is more than a mark, and shows between them from 107.5 on |
 | 108.9-110.4 | nothing but the wheel. It goes round by half a page a bar, in one heavy step of three beats. From 109.7 the gap comes to meet us |
 | 110.4-111.3 | up to the gap from the side, and from 111.2 on in between two of its pages. The rows of prints lean back as we come over them, as those before us in the line did (31-37). Everything else goes into the haze |
 | 111.0-112.4 | it is opened like a book. The axle rolls off to the right, the hem of the page on our left is drawn away, and between them lies the ground of the last plain, folded up with the two pages and laid down with them. It stays an open book, 24 degrees up on either side |
@@ -217,11 +217,11 @@ from the next seat. One page is missing. That gap is our place.
   of the same stripe, legs in trousers; the skyline folded up between the pages, a grin; loose cards where we come down, a small face with slanting eyes; all the other books there, a town of tower blocks; our own as long as
   seventeen books, a backbone; a light strip of cloth with a round end beside it, the head of a fish, and a red one a tongue; that cloth in nothing but reds, raw flesh, in every round (so a few of its strips are teal and gold: `inks`
   in `02_glsl`, the same in the land under the wheel); ground cut so coarsely that it lay across the fold like a bridge and buried our book; a blank back on the last page of our book, a flash as it turns
-  past us (114.9).
+  past us (114.9); the two sheets that bow beside our page as we come in (`guides`): without the rows of books round them they hung in the air; the ground giving way far below our book, which then hung there too.
 - Shown to viewers who had none of this (AI agents, fifteen stills in order, two rounds of five): all ten call it a paddle wheel or a water wheel, 40 to 100 m high. The strongest pictures for them: the two walls open on a wide
   land (111.75), and the grain on the pages turns out to be hundreds of rooms (110.5). All ten see that the small thing at the end is built like the wheel. None of them understands the way out: why a page comes away from the axle,
   and where the two dozen others are. Look at what else viewers get to read. In the round before these the reminder every agent gets named a task "Build the massive wheel", so that round does not count.
-- From 107.06 to 116 there is less to draw than before: at most 1.3 million triangles a picture at 1920x1080, before .5 to 2.5.
+- From 107.06 to 116 there is less to draw than before: at most 1.5 million triangles a picture at 1920x1080, before .5 to 2.5.
 
 ## What people report, and where the film has it (2026-12-26; evidence, not a ruling)
 Most telling first: how common it is, times how far it sets salvia apart. Lab studies are small. The forum count is 212 people in four Drugs-Forum threads, counted once.
@@ -367,7 +367,10 @@ Things that look odd in the code and are deliberate:
   of the wall free, and its sides rise only from 7 units beside the middle on (`rise_`).
 - With `one` near books vanish a whole page at a time (`f4.w` in `bookP`). Point by point they were a grain over the picture.
 - From 107.06 on our own book is only three books long, and its real pages are drawn from any distance (`alone` in `34_wheel`). One sees every page of it by itself there. So its bound edge goes round the axle with it as it turns (`Ao` in
-  `homeBook`), and it lies still for a moment before and after (`calm_`). Without that it sprang sideways by half its width eight times in two bars.
+  `homeBook`), and it lies still for a moment before and after (`calm_`). Without that it sprang sideways by half its width eight times in two bars. It turns evenly (`evenly`): swung like the others it filled half the picture from one frame to the next.
+- The rows of the last hangings go through each other, because their folds are deeper than the rows are apart. Where one would see it, right beside the opening the wheel shows in, three rows hang further forward and
+  two have one form less (`front` in `28_arches`). On the left rows 3 to 5 hang higher than on the right, or two equal ends of cloth stand level on either side of the wheel. Whoever changes the order of the forms there
+  has to look at 107.5-108.3 again, in calm mode too, and with the folds in all eight positions: they move on by an eighth with every beat, and each song comes there with another one.
 - `pageA` is never wrapped to +-180 degrees. Wrapping it sent the camera through the spine.
 - The ribbons are the `RIB` block at the end of `23_fabric`. `night()` there copies the backdrop's colour: change both together.
 - Below 65.15 the city shares one depth buffer with the press floor; after that the press has its own, because it needs a near plane of 0.045.
@@ -384,8 +387,9 @@ Things that look odd in the code and are deliberate:
   short song and over a long one too.
 - `node tools/lab.mjs labs/steps.js` looks at the bars in its list, where something is switched on or off, and finds steps far too small for `continuity`. A new switch has to be added to the list, to four decimals, also one
   that hangs on a height or an angle.
-- `node tools/continuity.mjs [from to]`: compares every 1/60 s frame with its neighbours and lists jumps. Known and wanted: the last page
-  turn at 114.9 and a faint print-to-room swap at 115.9 (the same the other way round at 7.25 is so faint that only `labs/steps.js` sees it). Anything else is new.
+- `node tools/continuity.mjs [from to]`: compares every 1/60 s frame with its neighbours and lists jumps. Known and wanted: the page
+  turn at 11.36 (the last one at 114.9 stays just under the limit), the four strokes of lightning (56, 94, 100, 106) and a faint print-to-room swap at 115.9 (the same the other way round at 7.25 is so
+  faint that only `labs/steps.js` sees it). Anything else is new.
 - `node tools/perf.mjs`: frame cost. `node tools/pathcheck.mjs from to step`: camera path. `node tools/where.mjs bar x y z [place]`: is it on screen.
 - `MAP=<json>` or `SONGFILE=<path>` in front of shoot, continuity, perf or pathcheck lays the film over that song (needs ffmpeg).
 - `node tools/songtest.mjs <files or folders>`: tempo, the song's turns, landmarks, speeds and flags. `!` marks a strong turn that moves nothing. `PLOT=1` draws loudness with turns and landmarks, `OUT=<folder>` writes maps.

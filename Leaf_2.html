@@ -933,11 +933,11 @@ function irisInit(low){
  // rowF is for when the plain is being turned: each straight piece cut into shorter ones that lie along it, so nothing shifts when it takes over
  const rows=n=>{const G=grid(low?8:12,n),m=mesh({attrs:[{data:G.uv,size:2}],idx:G.idx,inst:{vecs:1,max:GROUPS*ROWS,data:ph}}),dr=m.draw;m.count=GROUPS*ROWS;m.draw=n=>{rowP.tex('prints',prints);dr.call(m,n)};return m};rowM=rows(PIECES);rowF=rows(PIECES*(low?4:3));
  // the whole iris as one disc, for when a spindle is thinner than a pixel; also the darkness under the rows
- discP=prog('disc',`layout(location=0) in vec2 g;uniform mat4 M;uniform vec2 rr;uniform float z,over,book;out vec3 P;out vec2 q;flat out vec3 sun;void main(){float r=mix(rr.x,rr.y,g.y)+70.*step(.999,g.y),a=g.x*TAU;if(over>0.)a+=.75*sin(a);if(book>0.)a+=${PHI0}-.9*sin(a);q=vec2(a,r);P=(M*vec4(cos(a)*r,sin(a)*r,z,1.)).xyz;sun=key.xyz;sheetTurn(P,sun);gl_Position=PV*vec4(P,1.);}`,
- `in vec3 P;in vec2 q;flat in vec3 sun;out vec4 o;uniform float show,wide,over,book;uniform sampler2DArray prints;${IRIS_GLSL}
+ discP=prog('disc',`layout(location=0) in vec2 g;uniform mat4 M;uniform vec2 rr;uniform float z,over,book;out vec3 P,up_;out vec2 q;flat out vec3 sun;void main(){float r=mix(rr.x,rr.y,g.y)+70.*step(.999,g.y),a=g.x*TAU;if(over>0.)a+=.75*sin(a);if(book>0.)a+=${PHI0}-.9*sin(a);q=vec2(a,r);P=(M*vec4(cos(a)*r,sin(a)*r,z,1.)).xyz;sun=key.xyz;up_=mat3(M)*vec3(0.,0.,1.);if(book>0.){vec3 p=P;sheetTurn(p,up_);}sheetTurn(P,sun);gl_Position=PV*vec4(P,1.);}`,
+ `in vec3 P,up_;in vec2 q;flat in vec3 sun;out vec4 o;uniform float show,wide,over,book;uniform sampler2DArray prints;${IRIS_GLSL}
  // where the land goes on everywhere the ground is the same paper: tier under tier as seen from above, winding, never round the hub
  // and it has no round edge. over: how far what lies beyond the crease beside us has become the page that goes over our heads. book: how dark it is round our own book, where that lies on it alone. Near it nothing is pale then: a light strip with a round end was the head of a fish. And a few strips are teal and gold, and it winds in
- // another place: all in reds it was raw flesh, and one strip with a round end a tongue
+ // another place: all in reds it was raw flesh, and one strip with a round end a tongue. It is bent there, so the way it faces comes from its corners (up_): taken piece by piece it broke the light on a pale hem in one straight line
  void cloth(){float end=1760.+130.*sin(q.x*5.+1.)+80.*sin(q.x*13.+2.)+45.*sin(q.x*47.);vec2 p=vec2(cos(q.x),sin(q.x))*q.y,u=vec2(dot(p,vec2(${LEAF.OUTW[0].toFixed(5)},${LEAF.OUTW[1].toFixed(5)}))+1200.,dot(p,vec2(${(-LEAF.OUTW[1]).toFixed(5)},${LEAF.OUTW[0].toFixed(5)})));
   float cut_=end-q.y;if(over>0.)cut_=mix(cut_,min(min(u.y+${LEAF.EDGE[0]}.+${LEAF.EDGE[1]}*u.x,1260.+.25*u.y-u.x),2560.-q.y),over);if(cut_<0.)discard;p+=vec2(31.*sin(p.y/71.+1.)+7.*sin(p.y/17.),37.*sin(p.x/83.+2.)+6.*sin(p.x/19.));
   // further from home they are larger, for whoever passes higher over them, and the line where the size changes winds as well. wide: the last plain, which is
@@ -946,7 +946,7 @@ function irisInit(low){
   // the tiers follow each other in long and short steps
   float wy=fwidth(y),m=floor(y*.99167),lo=m,hi;for(int i=0;i<3;i++){hi=.73*(lo+1.)+.45*floor((lo+1.)*.6180339887);if(hi<=y)lo+=1.;}lo=.73*lo+.45*floor(lo*.6180339887)<=y?lo:lo-1.;float a=.73*lo+.45*floor(lo*.6180339887);hi=.73*(lo+1.)+.45*floor((lo+1.)*.6180339887);float v=(y-a)/(hi-a),wv=wy/(hi-a);
   float r=h1(vec2(lo+.5,1.7));x+=r*40.;float w=max(fwidth(dot(p,vec2(.81,.59))/3.4),1e-5),h=h1(vec2(floor(x/7.+.3*sin(x/23.)),lo+3.7));
-  vec3 g=book>0.?inks(h,smoothstep(170.,360.,length(e))):h<.34?CR:h<.60?BK*2.2:h<.86?OX*.62:CU*.40,c=mix(mix(g,BK*1.2,.8*strp(x,w)),vec3(.118,.045,.046),smoothstep(.35,2.,w)),light_=normalize(mix(key.xyz,sun,over>0.?.6:0.)),n=normalize(facet(P)+mix(.6,.3,step(1e-4,book))*light_);
+  vec3 g=book>0.?inks(h,smoothstep(170.,360.,length(e))):h<.34?CR:h<.60?BK*2.2:h<.86?OX*.62:CU*.40,c=mix(mix(g,BK*1.2,.8*strp(x,w)),vec3(.118,.045,.046),smoothstep(.35,2.,w)),light_=normalize(mix(key.xyz,sun,over>0.?.6:0.)),n=normalize((book>0.?normalize(up_)*(dot(up_,P)>0.?-1.:1.):facet(P))+mix(.6,.3,step(1e-4,book))*light_);
   // the paper is as thick in a large fold as in a small one
   float hw=.05*mix(1.,min(1.,1.6/sc),wide),hem=smoothstep(0.,wv,v)*(1.-smoothstep(hw,hw+wv,v))*(1.-smoothstep(.15,.6,wv));c=mix(mix(c,CU*.55,hem),BK,.8*cut);float ao=mix(.42,mix(.30+.65*(.5+.5*cos(x*PI)),1.,hem)*(1.-.72*smoothstep(.1,1.,v)),1.-smoothstep(.3,.9,max(w,wv)))*mix(1.1,1.25,show),k=0.;
   if(book>0.)ao*=mix(.85,1.6,smoothstep(0.,120.,abs(sin(q.x-${PHI0})*q.y)))*(1.-book*(1.-smoothstep(0.,9.,length(max(abs(vec2(cos(q.x-${PHI0})*q.y-1250.,sin(q.x-${PHI0})*q.y))-vec2(4.,3.),0.)))));
@@ -1777,14 +1777,18 @@ function letDown(L){[[0,1000,.032],[.030,770,.035],[.062,580,.038],[.11,420,.042
 // ---- last gap on the way out
 function large(L){const p=640,h=p*RT_;for(let i=-4;i<1;i++)STOCK.put(L,[PASS[0]+(i+.5)*p*1.38,PASS[1]+.09*h-h/2,PASS[2]],[p,0,0],[0,h/2,0],[0,0,p],i&1?0:2,H(i+9),0,0,0)}
 // tier under tier on the side from which we come to them (31_land): so large and so smooth they would be a place of their own
-function tiers(L){for(let j=0;j<12;j++){const p=[96,64,122][(j*5)%3],y=PASS[1]+150-104*LAND.step(j,.3),z=PASS[2]+150+24*((j*3)%4);for(const s of[-1,1]){const n=Math.floor((s<0?2300:760)/p);
- STOCK.rank(L,0,n,p,2,i=>{const u=i*p;return{o:[PASS[0]+s*(150+p*.5+u),0,z+26*Math.sin(u*.006+j)],top:y+p*(.7*Math.sin(i*.33+j*2)+.5*Math.sin(i*.12+j)),Z:[0,0,1],d:340}},[[2,0],[0,1],[0,2],[2,1],[0,1]][(j*3+(s<0?1:0))%5],{slide:j&1?1:-1})}}}
+// Their folds are deeper than the rows are apart, so the rows go through each other. Beside the opening one saw it: scraps of one sheet lay on the next. So there row 5 hangs clear in front (front: how far) and a little nearer, so that its edge stays beside the opening, on the left row 1 before that,
+// and nothing stands out of the sheets that went through them: no open book in row 7 on the right, no cards in row 5 on the left. There rows 3 to 5 hang higher too, or the two sides were each other's mirror image: two equal ends of cloth, level to the left and right of the wheel.
+// The folds move on by an eighth with every beat (mv in 25_stock), so another song may come here with any of eight positions of them, and what is right in one of them is not in the next
+const front=(j,s)=>s>0?(j==5?160:0):j==1?130:j==5?100:0;
+function tiers(L){for(let j=0;j<12;j++){const p=[96,64,122][(j*5)%3],y=PASS[1]+150-104*LAND.step(j,.3),z=PASS[2]+150+24*((j*3)%4);for(const s of[-1,1]){const n=Math.floor((s<0?2300:760)/p),z_=z+front(j,s),y_=y+(s<0&&j>2&&j<6?90:0);
+ STOCK.rank(L,0,n,p,2,i=>{const u=i*p;return{o:[PASS[0]+s*(150-(j==5?18:0)+p*.5+u),0,z_+26*Math.sin(u*.006+j)],top:y_+p*(.7*Math.sin(i*.33+j*2)+.5*Math.sin(i*.12+j)),Z:[0,0,1],d:340}},[[2,0],[0,1],[0,2],[2,1],[0,1]][(j*3+(s<0?1:0))%5],{slide:j&1?1:-1,not:j==7&&s>0?2:j==5&&s<0?1:-1})}}}
 let D=null,G=null;
 const build=(seed,F,fns)=>{sd=seed;const L=STOCK.list();Q=wayPts.filter((p,i)=>i%2==0).map(p=>F?inP(F,p):p);for(const f of fns)f(L);return STOCK.pack(L)};
 const init=()=>{D=D||[build(222,null,[L=>stand(L,T1,-1.9,1.6,0),chains]),build(977,HB2,[L=>stand(L,T2,-2.4,2.2,1),letDown]),build(5,null,[large]),build(6,null,[tiers])];G=D.map(d=>STOCK.gpu(d));for(let k=0;k<2;k++)STOCK.reach(G[k],[-620,620,709],[0,0,-370],.66,400,2900)};
 // ---- one frame. e: the eye in this half's coordinates; z: the lightning; dim: how light the place is without it; turn: how far the ridges have turned toward us; far: the large ones too
 const ST=[0,1,.10,0];
-const draw=(k,e,q,z,dim,far,turn=0)=>{ST[0]=z;ST[1]=dim;STOCK.draw(G[k],e,q,{st:ST,l:G[k],turn,cut:LEAF.loose(B_),deep:.10*LEAF.loose(B_),off:WITH.one?k?add([0,-130*(1-sss(101.4,102.3,B_))-1500*sss(108.4,108.88,B_),0],AX.r,700*(1-sss(101.4,102.3,B_))):[0,-100*(1-sss(98.2,99,B_)),0]:undefined}); // the first one rises round us as we back away from the door, the second from behind the first, and from the right: on a short song one of its sheets was there all at once. It has sunk again by 108.9: on a very wide screen it was gone in one frame
+const draw=(k,e,q,z,dim,far,turn=0)=>{ST[0]=z;ST[1]=dim;STOCK.draw(G[k],e,q,{st:ST,l:G[k],turn,cut:LEAF.loose(B_),deep:.10*LEAF.loose(B_),off:WITH.one?k?add([0,-130*(1-sss(101.4,102.3,B_))-1500*sss(108.02,108.46,B_),0],AX.r,700*(1-sss(101.4,102.3,B_))+2600*ss(2.4,3.1,ASP)*(1-sss(101.4,102,B_))):[0,-100*(1-sss(98.2,99,B_)),0]:undefined}); // the first one rises round us as we back away from the door, the second from behind the first, and from the right: on a short song one of its sheets was there all at once, and on a very wide screen, where it comes from further off. It has sunk again by 108.46, while the last curtains still hide it: after them a piece of it hung alone in the air, and at 108.9 it was gone in one frame
  if(far&&!k){STOCK.draw(G[2],e,q,{st:ST,l:G[0]});if(LEAF.loose(B_)>0)STOCK.draw(G[3],e,q,{st:ST,cut:LEAF.loose(B_),deep:.10,off:[0,-1500*(1-sss(107,107.7,B_)),0]})}}; // the tiers get up beside them once she has gone
 return{init,draw,SKY,PASS,AWAY,TURN,HB2,DOORB,TN:.55,info:()=>D&&D.map(STOCK.count)}})();
 
@@ -2445,8 +2449,9 @@ void main(){vec3 n=facet(P),c;float ao=1.;
  o=vec4(dust(fogged(lit(c,n,P,ao),haze_(P,W.z,f.x))),1.);}`;
 // The prints of our room, in rows, all facing the way we come from. i0: page, along the axle, how far out, how high; i1: half its width, from which seat, a number of its own, how it leans
 // Each row leans back as we come over it, as what stood ahead of us in the line did (28_ride), or we would see nothing but its edge. way: how far along the axle we are, how high above the page, how readily they lean
+// Before the axle rolls over them they lie down (up), and once it is on them they are gone (on). Standing, they stuck out of it like torn bits
 const TVS=`layout(location=0) in vec2 g;layout(location=1) in vec4 i0;layout(location=2) in vec4 i1;uniform vec4 way;out vec3 P,W;out vec4 q;flat out vec3 f;${VG}
-void main(){float last=step(LAST-.5,i0.x),up=mix(1.,smoothstep(0.,1.2*lie.y,i0.z-lie.x),last),u=g.x*2.-1.,al=min(1.35,i1.w+way.z*atan(way.y,i0.y-way.x)),h=i0.w*g.y*up,r=i0.z+u*i1.x*up,x=i0.y+h*sin(al)+h*.14*sin(u*1.7+i1.z*19.),a=turn_(i0.x)+bend_(-last,r),
+void main(){float last=step(LAST-.5,i0.x),up=mix(1.,smoothstep(0.,.75*lie.y,i0.z-i1.x-lie.x-lie.y),last),on=mix(1.,step(lie.x,i0.z),last),u=g.x*2.-1.,al=mix(1.56,min(1.35,i1.w+way.z*atan(way.y,i0.y-way.x)),up),h=i0.w*g.y*on,r=i0.z+u*i1.x*on,x=i0.y+h*sin(al)+h*.14*sin(u*1.7+i1.z*19.),a=turn_(i0.x)+bend_(-last,r),
  y=1.5+h*cos(al)*(1.+.05*sin(u*2.+i1.z*31.));
  W=vec3(x,cos(a)*r-sin(a)*y,sin(a)*r+cos(a)*y);P=(M*vec4(W,1.)).xyz;q=vec4(g,r,i0.x);f=vec3(i0.w,i1.xy);gl_Position=PV*vec4(P,1.);}`,
 TFS=`in vec3 P,W;in vec4 q;flat in vec3 f;out vec4 o;uniform sampler2DArray prints;${FG}
@@ -2464,7 +2469,7 @@ void main(){vec3 n=facet(P);float r=length(W.yz)/R,u=clamp((r-${IN})/${(OUT-IN).
 // The axle: a roll of our stripes (side -1). As our place opens it rolls off over the page on our right. The page on our left ends in a thin hem (side 1) that is drawn away. Between the two one sees the ground our own book lies on
 const AVS=`layout(location=0) in vec2 g;uniform float side;out vec3 P,W;out vec2 l;${VG}
 void main(){float v=g.y*4.,z=clamp(v-1.,0.,2.)-1.,a=g.x*TAU,r=side>0.?from_(side):lie.x,c=turn_(side>0.?0.:LAST)+bend_(side,r);l=vec2(cos(a),sin(a))*(v<.5||v>3.5?0.:1.);
- W=vec3(z*${AX}.,vec2(cos(c),sin(c))*r+l*(side>0.?${HEM}.:lie.y));P=(M*vec4(W,1.)).xyz;gl_Position=PV*vec4(P,1.);}`,
+ W=vec3(z*(side>0.?HW:${AX}.),vec2(cos(c),sin(c))*r+l*(side>0.?${HEM}.:lie.y));P=(M*vec4(W,1.)).xyz;gl_Position=PV*vec4(P,1.);}`,
 AFS=`in vec3 P,W;in vec2 l;out vec4 o;uniform float side;${FG}
 void main(){vec3 n=facet(P);float r=length(l),t=(atan(l.y,l.x)-at.x-side*lie.x/lie.y)/TAU,end=step(${AX-.5},abs(W.x)),x=mix(t*22.,r*31.-t,end),w=mix(3.5*length(fwidth(l)),31.*fwidth(r),end)+1e-3; // 3.5: 22/TAU. Taken from l, which does not jump where t comes round
  vec3 c=mix(mix(CU*.36,OX*.62,strp(x,w)),mix(OX*.42,CU*.26,band(x,.0,.30,w)),end);if(side>0.)c=CU*.45;o=vec4(dust(fogged(lit(c,n,P,mix(1.,.55,min(1.,at.w*1.6))),haze_(P,W.z,0.))),1.);}`;
@@ -2588,14 +2593,18 @@ const enter=(F,flip)=>{if(!F){E=EW;AX=AXW}else{const m=flip?mirW:v=>v;E=inP(F,m(
 // ----- the home book
 // Start inside the centre print, then pass through successive viewpoints.
 const LAY=Array.from({length:48},(_,k)=>k%12===9?9:SHOTS[Math.abs((k+3)%12-6)]);
-const finalTurn=b=>b<112?18:Math.max(0,click(MAP?Math.min(18,(Math.round(Q4(115.02))+.08-Q4(b))*Math.min(1,gear(112,115,1))):(115.02-b)*4,.92));
+// Where our book lies alone a page sets off, moves evenly and comes to rest (evenly: from 1 to 0). Swung like the others, and seen by itself, it filled half the picture from one frame to the next
+const evenly=y=>y<.25?2.5*y*y:y<.85?1.25*(y-.125):1-(1-y)*(1-y)/.24;
+const finalTurn=b=>{if(b<112)return 18;const x=MAP?Math.min(18,(Math.round(Q4(115.02))+.08-Q4(b))*Math.min(1,gear(112,115,1))):(115.02-b)*4,f=Math.floor(x);return Math.max(0,WHEEL.alone(b)?f+evenly(Math.min(1,(x-f)/.98)):click(x,.92))};
 // the small book in the room does the same, every two bars: its page is lifted by the corner, held, and laid down again. Once at each end it goes over
 const again=(b,L)=>WITH.again?L.reduce((v,a)=>v+.40*sss(a,a+.28,b)*(1-sss(a+.44,a+.78,b)),0):0;
 function homeBook(b,from){const ex=MIR?mix(.30,.25,ss(113,114.6,b)):homeExp(b),T=MIR?finalTurn:homeTurn,t=T(b),t0=T(b-.03),C=homeC(),Y=dirw(HA),alone=MIR&&WHEEL.alone(b);let shd=0,sl=0;rollM.n=0;
- for(let k=from;k<HN_;k++){const ru=MIR?(b>113&&t>k&&t<k+1&&T(113)>=k+1?t-k:-1):rollU(k,b);if(ru>=0){const Ar=homeA(-.5,ex),e=HD(0,Math.sin(Ar),Math.cos(Ar)),s0=alone?mix(1.06,-ROLLW-.07,ru):mix(1,-ROLLW-.02,ru),F=mix(Math.PI*1.04,-2*Ar,ss(.45,1,ru));shd=-Math.max(.001,s0+ROLLW*.5+(alone?.34*(1-ss(0,.15,ru)):0));if((MAP||alone)&&s0+ROLLW*.5<0)shd=-8-(s0+ROLLW*.5)*3; // on a slow song the shadow is seen leaving
+ for(let k=from;k<HN_;k++){const ru=MIR?(b>113&&t>k&&t<k+1&&T(113)>=k+1?t-k:-1):rollU(k,b);if(ru>=0){const Ar=homeA(-.5,ex),e=HD(0,Math.sin(Ar),Math.cos(Ar)),s0=alone?mix(1.06,-ROLLW-.07,ru):mix(1,-ROLLW-.02,ru),F=mix(Math.PI*(alone?1:1.04),-2*Ar,ss(.45,1,ru));shd=-Math.max(.001,s0+ROLLW*.5+(alone?.34*(1-ss(0,.15,ru)):0));if((MAP||alone)&&s0+ROLLW*.5<0)shd=-8-(s0+ROLLW*.5)*3; // on a slow song the shadow is seen leaving
    // where our book lies alone one sees every page by itself. There its bound edge goes round the axle with it, or it sprang by half its width as it set off, and it lies still for a moment (calm_) before and after. The roll begins and ends just beside it, or a corner stayed curled.
+   // Nor does it fold back by more than half a turn, or its lower corner dipped into the binding.
    // Every fifth page is blank behind, lying and turning, but not the last: right before our eyes its bare stripes were a flash
-   const Ao=alone?mix(Ar,-Ar,ss(.45,1,ru)):Ar;
+   // The edge goes most of the way at once, or we would see the page only when it is half over. The rest it goes when what is folded back over the axle has got so short that it does not run into it
+   const Ao=alone?mix(Ar,-Ar,.78*ss(.65,1,ru)+.22*ss(.38,.75,ru)):Ar;
    sl=MIR||k?0:LEAF.corner(ru);
    PG(rel(add(C,HD(0,Math.sin(Ao),Math.cos(Ao)),RS)),dirw(e),PW,Y,PHh,F,MIR&&!k?12:LAY[k],alone&&k&&k%5==0?-1:LAY[(k*7+3)%48],MIR?mix(.75,.88,ss(114.6,115.7,b)):mix(.88,.42,ss(7.2,13,b)),1,10+s0,sl,1,0,rollM);continue}
   const A=homeA(t-k-.5,ex),A1=homeA(t0-k-.5,ex);let v=A-A1;if(Math.abs(v)>2)v=0;v/=tOf(b)-tOf(b-.03);const calm_=alone?ss(0,1,k<t?t-k-1:k-t):1,bend=calm_*(cl(-v*.17,-1.25,1.25)+(k?Math.sin(k*2.4)*.07*ss(8,12,b)*(MAP?ss(0,1,Math.abs(k-t)):1):0)),e=HD(0,Math.sin(A),Math.cos(A));
@@ -2618,25 +2627,24 @@ let NEARR=100;                                              // how far whole boo
 const NEARA=alt=>MIR?mix(.86,.55,ss(38,60,alt)):.86;                 // from which part of that on they dissolve, by how high we are
 function inner(b,mid){ // standing in it. mid: what stands before the rows and the ground, and hides most of them. Afterwards everything has to be as it was
  const s=MIR?1:-1,M=plainM(M1,s),hc=homeC(),alone=MIR&&WHEEL.alone(b);mBasis(M2,[MIR?-1:1,0,0],[0,1,0],[0,0,1],rel(hc));const c=sub(EL,irisC(-1)),alt=c[2],R=NEARR,T=steps(b);
- pageM.n=0;folds.begin();homeBook(b,b<7.25||b>115.9?1:0);nearBooks(b,alone?1e5:R);if(MIR)guides(b);else RIDE.plain(b);
+ pageM.n=0;folds.begin();homeBook(b,b<7.25||b>115.9?1:0);nearBooks(b,alone?1e5:R);if(!MIR)RIDE.plain(b);else if(!alone)guides(b);
  bookP.use().m4('M',M2).v4('turn',T,b>40&&b<44?.55:.35,.16,0).tex('prints',prints).f('gut',1);if(book0.n)book0.draw();if(book1.n)book1.draw();
  pageP.use().tex('prints',prints).f('mir',MIR?-1:1).f('gut',ss(7.25,8.4,b)*(1-ss(114.6,115.8,b)));pageM.draw();rollM.draw();
  axM.n=0;const ar=Math.hypot(c[0],c[1]);if(alone||alt<R&&alt>-20&&ar<RL-70&&ar>RP+70){const r=alone?R0:ar;let gc=alone?0:(Math.atan2(c[1],c[0])-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);gc=Math.round(gc);for(let g=-1;g<=1;g++)for(let i=0;i<ROWS;i++){const row=(gc+g)*ROWS+i;if(alone&&row)continue;const D=axM.data,o=axM.n++*4;const p=D[o]=rowPhi(gc+g,i);D[o+1]=r;D[o+2]=MIR?0:-LEAF.sink(b,(Math.cos(p)*r-c[0])*LEAF.OUTW[0]+(Math.sin(p)*r-c[1])*LEAF.OUTW[1]);D[o+3]=i+8*(row+(alone?11000:1000))}axP.use().m4('M',M);axM.draw()}
- // in the fold of the wheel lies our own book and nothing else, bedded in the ground. As we go in the ground gives way
- if(alone){const up=LEAF.plain(b,true),k=WHEEL.sunk(b),lie=ss(30,110,alt);for(let i=0;i<3;i++)M[12+i]-=M[8+i]*k;if(up)frame.push();ground(M,mix(-24,-3,lie),mix(.05,1,ss(60,900,alt)),0,Math.max(.001,.8*lie));if(up){flatAgain();frame.push()}folds.draw();return}
+ // in the fold of the wheel lies our own book and nothing else, bedded in the ground. As we go in the ground gives way, just so far that its pages turn clear of it: further down, the book hung in the air
+ if(alone){const up=LEAF.plain(b,true),k=WHEEL.sunk(b);for(let i=0;i<3;i++)M[12+i]-=M[8+i]*k;if(up)frame.push();ground(M,mix(-6,-3,ss(30,110,alt)),mix(.05,1,ss(60,900,alt)),0,.8);if(up){flatAgain();frame.push()}return}
  if(mid){folds.draw();mid()}const up=LEAF.plain(b,MIR),z=mix(-24,-3,ss(120,400,alt)),k_=mix(.05,1,ss(60,900,alt)),whole=up&&!MIR&&WITH.one&&LEAF.loose(b)>0;if(up)frame.push();leafOf(M,T,up,LEAF.rim(b,MIR),alt<R?[R*NEARA(alt),R]:[0,.001]);
  // what is turned takes its ground along and leaves a darker one. Without the one land only the rollers go from under the first plain
  if(up){if(whole){frame.foldT[0]=0;frame.push()}if(MIR||whole)ground(M,z,k_,whole?Math.max(1e-3,ss(44.2,46.4,b)):0);flatAgain();frame.push()}up&&(MIR||whole)?ground(M,z-37,k_*.3):ground(M,z,k_);
  // under every spindle another, turning against it, and another under that
  if(alt<220&&!(WITH.one&&LEAF.loose(b)>.5)){rowP.use();for(let k=1;k<3;k++){M6.set(M);for(let c=0;c<3;c++)M6[12+c]-=M[8+c]*10.8*k;rowP.m4('M',M6).v4('turn',k%2?-T:T,k>1?.86:.62,0,0).v2('near',0,.001);rowM.draw(rowM.count)}}
  if(!mid)folds.draw()}
-// The lips of the last page yield to us, then return to the plane of the book.
+// The lips of the last page yield to us, then return to the plane of the book. Where our book lies alone there are none: they hung in the air beside it, and its pages went through them.
 function guides(b){
- const s=SEAT(),open=ss(112.6,113.9,b)*(1-ss(114.8,115.55,b)),rise=WHEEL.alone(b)?ss(113.1,113.8,b):1; // where our book lies alone they come out of the edges of the page as we get there, or they hang in the air beside it
- if(rise>0)
+ const s=SEAT(),open=ss(112.6,113.9,b)*(1-ss(114.8,115.55,b));
  for(const side of [-1,1]){
-  const base=add(add(add(s.c,s.e,side*mix(1.6,2.4+.6*open,rise)),HA,mix(-.3,-1.4,rise)),s.N,mix(-.1,-1.4,rise));
-  folds.push(rel(base),dirw(s.N),dirw(mul(s.e,-side)),4.9*rise,3.5*rise,side<0?0:2,side,.26*open+.9*(1-rise),.16,0);
+  const base=add(add(add(s.c,s.e,side*(2.4+.6*open)),HA,-1.4),s.N,-1.4);
+  folds.push(rel(base),dirw(s.N),dirw(mul(s.e,-side)),4.9,3.5,side<0?0:2,side,.26*open,.16,0);
  }
 }
 // the hangings of the press hall. They go up like a theatre curtain when the belt leaves

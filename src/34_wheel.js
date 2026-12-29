@@ -36,8 +36,9 @@ void main(){vec3 n=facet(P),c;float ao=1.;
  o=vec4(dust(fogged(lit(c,n,P,ao),haze_(P,W.z,f.x))),1.);}`;
 // The prints of our room, in rows, all facing the way we come from. i0: page, along the axle, how far out, how high; i1: half its width, from which seat, a number of its own, how it leans
 // Each row leans back as we come over it, as what stood ahead of us in the line did (28_ride), or we would see nothing but its edge. way: how far along the axle we are, how high above the page, how readily they lean
+// Before the axle rolls over them they lie down (up), and once it is on them they are gone (on). Standing, they stuck out of it like torn bits
 const TVS=`layout(location=0) in vec2 g;layout(location=1) in vec4 i0;layout(location=2) in vec4 i1;uniform vec4 way;out vec3 P,W;out vec4 q;flat out vec3 f;${VG}
-void main(){float last=step(LAST-.5,i0.x),up=mix(1.,smoothstep(0.,1.2*lie.y,i0.z-lie.x),last),u=g.x*2.-1.,al=min(1.35,i1.w+way.z*atan(way.y,i0.y-way.x)),h=i0.w*g.y*up,r=i0.z+u*i1.x*up,x=i0.y+h*sin(al)+h*.14*sin(u*1.7+i1.z*19.),a=turn_(i0.x)+bend_(-last,r),
+void main(){float last=step(LAST-.5,i0.x),up=mix(1.,smoothstep(0.,.75*lie.y,i0.z-i1.x-lie.x-lie.y),last),on=mix(1.,step(lie.x,i0.z),last),u=g.x*2.-1.,al=mix(1.56,min(1.35,i1.w+way.z*atan(way.y,i0.y-way.x)),up),h=i0.w*g.y*on,r=i0.z+u*i1.x*on,x=i0.y+h*sin(al)+h*.14*sin(u*1.7+i1.z*19.),a=turn_(i0.x)+bend_(-last,r),
  y=1.5+h*cos(al)*(1.+.05*sin(u*2.+i1.z*31.));
  W=vec3(x,cos(a)*r-sin(a)*y,sin(a)*r+cos(a)*y);P=(M*vec4(W,1.)).xyz;q=vec4(g,r,i0.x);f=vec3(i0.w,i1.xy);gl_Position=PV*vec4(P,1.);}`,
 TFS=`in vec3 P,W;in vec4 q;flat in vec3 f;out vec4 o;uniform sampler2DArray prints;${FG}
@@ -55,7 +56,7 @@ void main(){vec3 n=facet(P);float r=length(W.yz)/R,u=clamp((r-${IN})/${(OUT-IN).
 // The axle: a roll of our stripes (side -1). As our place opens it rolls off over the page on our right. The page on our left ends in a thin hem (side 1) that is drawn away. Between the two one sees the ground our own book lies on
 const AVS=`layout(location=0) in vec2 g;uniform float side;out vec3 P,W;out vec2 l;${VG}
 void main(){float v=g.y*4.,z=clamp(v-1.,0.,2.)-1.,a=g.x*TAU,r=side>0.?from_(side):lie.x,c=turn_(side>0.?0.:LAST)+bend_(side,r);l=vec2(cos(a),sin(a))*(v<.5||v>3.5?0.:1.);
- W=vec3(z*${AX}.,vec2(cos(c),sin(c))*r+l*(side>0.?${HEM}.:lie.y));P=(M*vec4(W,1.)).xyz;gl_Position=PV*vec4(P,1.);}`,
+ W=vec3(z*(side>0.?HW:${AX}.),vec2(cos(c),sin(c))*r+l*(side>0.?${HEM}.:lie.y));P=(M*vec4(W,1.)).xyz;gl_Position=PV*vec4(P,1.);}`,
 AFS=`in vec3 P,W;in vec2 l;out vec4 o;uniform float side;${FG}
 void main(){vec3 n=facet(P);float r=length(l),t=(atan(l.y,l.x)-at.x-side*lie.x/lie.y)/TAU,end=step(${AX-.5},abs(W.x)),x=mix(t*22.,r*31.-t,end),w=mix(3.5*length(fwidth(l)),31.*fwidth(r),end)+1e-3; // 3.5: 22/TAU. Taken from l, which does not jump where t comes round
  vec3 c=mix(mix(CU*.36,OX*.62,strp(x,w)),mix(OX*.42,CU*.26,band(x,.0,.30,w)),end);if(side>0.)c=CU*.45;o=vec4(dust(fogged(lit(c,n,P,mix(1.,.55,min(1.,at.w*1.6))),haze_(P,W.z,0.))),1.);}`;

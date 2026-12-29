@@ -30,14 +30,18 @@ const enter=(F,flip)=>{if(!F){E=EW;AX=AXW}else{const m=flip?mirW:v=>v;E=inP(F,m(
 // ----- the home book
 // Start inside the centre print, then pass through successive viewpoints.
 const LAY=Array.from({length:48},(_,k)=>k%12===9?9:SHOTS[Math.abs((k+3)%12-6)]);
-const finalTurn=b=>b<112?18:Math.max(0,click(MAP?Math.min(18,(Math.round(Q4(115.02))+.08-Q4(b))*Math.min(1,gear(112,115,1))):(115.02-b)*4,.92));
+// Where our book lies alone a page sets off, moves evenly and comes to rest (evenly: from 1 to 0). Swung like the others, and seen by itself, it filled half the picture from one frame to the next
+const evenly=y=>y<.25?2.5*y*y:y<.85?1.25*(y-.125):1-(1-y)*(1-y)/.24;
+const finalTurn=b=>{if(b<112)return 18;const x=MAP?Math.min(18,(Math.round(Q4(115.02))+.08-Q4(b))*Math.min(1,gear(112,115,1))):(115.02-b)*4,f=Math.floor(x);return Math.max(0,WHEEL.alone(b)?f+evenly(Math.min(1,(x-f)/.98)):click(x,.92))};
 // the small book in the room does the same, every two bars: its page is lifted by the corner, held, and laid down again. Once at each end it goes over
 const again=(b,L)=>WITH.again?L.reduce((v,a)=>v+.40*sss(a,a+.28,b)*(1-sss(a+.44,a+.78,b)),0):0;
 function homeBook(b,from){const ex=MIR?mix(.30,.25,ss(113,114.6,b)):homeExp(b),T=MIR?finalTurn:homeTurn,t=T(b),t0=T(b-.03),C=homeC(),Y=dirw(HA),alone=MIR&&WHEEL.alone(b);let shd=0,sl=0;rollM.n=0;
- for(let k=from;k<HN_;k++){const ru=MIR?(b>113&&t>k&&t<k+1&&T(113)>=k+1?t-k:-1):rollU(k,b);if(ru>=0){const Ar=homeA(-.5,ex),e=HD(0,Math.sin(Ar),Math.cos(Ar)),s0=alone?mix(1.06,-ROLLW-.07,ru):mix(1,-ROLLW-.02,ru),F=mix(Math.PI*1.04,-2*Ar,ss(.45,1,ru));shd=-Math.max(.001,s0+ROLLW*.5+(alone?.34*(1-ss(0,.15,ru)):0));if((MAP||alone)&&s0+ROLLW*.5<0)shd=-8-(s0+ROLLW*.5)*3; // on a slow song the shadow is seen leaving
+ for(let k=from;k<HN_;k++){const ru=MIR?(b>113&&t>k&&t<k+1&&T(113)>=k+1?t-k:-1):rollU(k,b);if(ru>=0){const Ar=homeA(-.5,ex),e=HD(0,Math.sin(Ar),Math.cos(Ar)),s0=alone?mix(1.06,-ROLLW-.07,ru):mix(1,-ROLLW-.02,ru),F=mix(Math.PI*(alone?1:1.04),-2*Ar,ss(.45,1,ru));shd=-Math.max(.001,s0+ROLLW*.5+(alone?.34*(1-ss(0,.15,ru)):0));if((MAP||alone)&&s0+ROLLW*.5<0)shd=-8-(s0+ROLLW*.5)*3; // on a slow song the shadow is seen leaving
    // where our book lies alone one sees every page by itself. There its bound edge goes round the axle with it, or it sprang by half its width as it set off, and it lies still for a moment (calm_) before and after. The roll begins and ends just beside it, or a corner stayed curled.
+   // Nor does it fold back by more than half a turn, or its lower corner dipped into the binding.
    // Every fifth page is blank behind, lying and turning, but not the last: right before our eyes its bare stripes were a flash
-   const Ao=alone?mix(Ar,-Ar,ss(.45,1,ru)):Ar;
+   // The edge goes most of the way at once, or we would see the page only when it is half over. The rest it goes when what is folded back over the axle has got so short that it does not run into it
+   const Ao=alone?mix(Ar,-Ar,.78*ss(.65,1,ru)+.22*ss(.38,.75,ru)):Ar;
    sl=MIR||k?0:LEAF.corner(ru);
    PG(rel(add(C,HD(0,Math.sin(Ao),Math.cos(Ao)),RS)),dirw(e),PW,Y,PHh,F,MIR&&!k?12:LAY[k],alone&&k&&k%5==0?-1:LAY[(k*7+3)%48],MIR?mix(.75,.88,ss(114.6,115.7,b)):mix(.88,.42,ss(7.2,13,b)),1,10+s0,sl,1,0,rollM);continue}
   const A=homeA(t-k-.5,ex),A1=homeA(t0-k-.5,ex);let v=A-A1;if(Math.abs(v)>2)v=0;v/=tOf(b)-tOf(b-.03);const calm_=alone?ss(0,1,k<t?t-k-1:k-t):1,bend=calm_*(cl(-v*.17,-1.25,1.25)+(k?Math.sin(k*2.4)*.07*ss(8,12,b)*(MAP?ss(0,1,Math.abs(k-t)):1):0)),e=HD(0,Math.sin(A),Math.cos(A));
@@ -60,25 +64,24 @@ let NEARR=100;                                              // how far whole boo
 const NEARA=alt=>MIR?mix(.86,.55,ss(38,60,alt)):.86;                 // from which part of that on they dissolve, by how high we are
 function inner(b,mid){ // standing in it. mid: what stands before the rows and the ground, and hides most of them. Afterwards everything has to be as it was
  const s=MIR?1:-1,M=plainM(M1,s),hc=homeC(),alone=MIR&&WHEEL.alone(b);mBasis(M2,[MIR?-1:1,0,0],[0,1,0],[0,0,1],rel(hc));const c=sub(EL,irisC(-1)),alt=c[2],R=NEARR,T=steps(b);
- pageM.n=0;folds.begin();homeBook(b,b<7.25||b>115.9?1:0);nearBooks(b,alone?1e5:R);if(MIR)guides(b);else RIDE.plain(b);
+ pageM.n=0;folds.begin();homeBook(b,b<7.25||b>115.9?1:0);nearBooks(b,alone?1e5:R);if(!MIR)RIDE.plain(b);else if(!alone)guides(b);
  bookP.use().m4('M',M2).v4('turn',T,b>40&&b<44?.55:.35,.16,0).tex('prints',prints).f('gut',1);if(book0.n)book0.draw();if(book1.n)book1.draw();
  pageP.use().tex('prints',prints).f('mir',MIR?-1:1).f('gut',ss(7.25,8.4,b)*(1-ss(114.6,115.8,b)));pageM.draw();rollM.draw();
  axM.n=0;const ar=Math.hypot(c[0],c[1]);if(alone||alt<R&&alt>-20&&ar<RL-70&&ar>RP+70){const r=alone?R0:ar;let gc=alone?0:(Math.atan2(c[1],c[0])-PHI0)/GP;gc-=GROUPS*Math.floor(gc/GROUPS+.5);gc=Math.round(gc);for(let g=-1;g<=1;g++)for(let i=0;i<ROWS;i++){const row=(gc+g)*ROWS+i;if(alone&&row)continue;const D=axM.data,o=axM.n++*4;const p=D[o]=rowPhi(gc+g,i);D[o+1]=r;D[o+2]=MIR?0:-LEAF.sink(b,(Math.cos(p)*r-c[0])*LEAF.OUTW[0]+(Math.sin(p)*r-c[1])*LEAF.OUTW[1]);D[o+3]=i+8*(row+(alone?11000:1000))}axP.use().m4('M',M);axM.draw()}
- // in the fold of the wheel lies our own book and nothing else, bedded in the ground. As we go in the ground gives way
- if(alone){const up=LEAF.plain(b,true),k=WHEEL.sunk(b),lie=ss(30,110,alt);for(let i=0;i<3;i++)M[12+i]-=M[8+i]*k;if(up)frame.push();ground(M,mix(-24,-3,lie),mix(.05,1,ss(60,900,alt)),0,Math.max(.001,.8*lie));if(up){flatAgain();frame.push()}folds.draw();return}
+ // in the fold of the wheel lies our own book and nothing else, bedded in the ground. As we go in the ground gives way, just so far that its pages turn clear of it: further down, the book hung in the air
+ if(alone){const up=LEAF.plain(b,true),k=WHEEL.sunk(b);for(let i=0;i<3;i++)M[12+i]-=M[8+i]*k;if(up)frame.push();ground(M,mix(-6,-3,ss(30,110,alt)),mix(.05,1,ss(60,900,alt)),0,.8);if(up){flatAgain();frame.push()}return}
  if(mid){folds.draw();mid()}const up=LEAF.plain(b,MIR),z=mix(-24,-3,ss(120,400,alt)),k_=mix(.05,1,ss(60,900,alt)),whole=up&&!MIR&&WITH.one&&LEAF.loose(b)>0;if(up)frame.push();leafOf(M,T,up,LEAF.rim(b,MIR),alt<R?[R*NEARA(alt),R]:[0,.001]);
  // what is turned takes its ground along and leaves a darker one. Without the one land only the rollers go from under the first plain
  if(up){if(whole){frame.foldT[0]=0;frame.push()}if(MIR||whole)ground(M,z,k_,whole?Math.max(1e-3,ss(44.2,46.4,b)):0);flatAgain();frame.push()}up&&(MIR||whole)?ground(M,z-37,k_*.3):ground(M,z,k_);
  // under every spindle another, turning against it, and another under that
  if(alt<220&&!(WITH.one&&LEAF.loose(b)>.5)){rowP.use();for(let k=1;k<3;k++){M6.set(M);for(let c=0;c<3;c++)M6[12+c]-=M[8+c]*10.8*k;rowP.m4('M',M6).v4('turn',k%2?-T:T,k>1?.86:.62,0,0).v2('near',0,.001);rowM.draw(rowM.count)}}
  if(!mid)folds.draw()}
-// The lips of the last page yield to us, then return to the plane of the book.
+// The lips of the last page yield to us, then return to the plane of the book. Where our book lies alone there are none: they hung in the air beside it, and its pages went through them.
 function guides(b){
- const s=SEAT(),open=ss(112.6,113.9,b)*(1-ss(114.8,115.55,b)),rise=WHEEL.alone(b)?ss(113.1,113.8,b):1; // where our book lies alone they come out of the edges of the page as we get there, or they hang in the air beside it
- if(rise>0)
+ const s=SEAT(),open=ss(112.6,113.9,b)*(1-ss(114.8,115.55,b));
  for(const side of [-1,1]){
-  const base=add(add(add(s.c,s.e,side*mix(1.6,2.4+.6*open,rise)),HA,mix(-.3,-1.4,rise)),s.N,mix(-.1,-1.4,rise));
-  folds.push(rel(base),dirw(s.N),dirw(mul(s.e,-side)),4.9*rise,3.5*rise,side<0?0:2,side,.26*open+.9*(1-rise),.16,0);
+  const base=add(add(add(s.c,s.e,side*(2.4+.6*open)),HA,-1.4),s.N,-1.4);
+  folds.push(rel(base),dirw(s.N),dirw(mul(s.e,-side)),4.9,3.5,side<0?0:2,side,.26*open,.16,0);
  }
 }
 // the hangings of the press hall. They go up like a theatre curtain when the belt leaves
