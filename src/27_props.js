@@ -29,26 +29,36 @@ function seam(gate,side){
   const top=O[1]+p*(high+.42*Math.sin(i*.66+side)-.14*i);
   return {o,top,Z:gate?[-1,0,0]:[0,0,1],d:p*(1+Math.abs(i))};
  },[side<0?0:2,1]);
- return STOCK.pack(L);
+ // tier under tier in front of it (31_land), so that neither side is one flat thing
+ const T=STOCK.list();
+ for(let j=0;j<9;j++){
+  const q=p*[.62,.41,.80][(j*5+(side<0?1:0))%3],n=Math.floor(width*p/q),at_=(high+.1-1.05*LAND.step(j+1,side<0?.2:.7))*p,k=p*(.34+.10*((j*3)%4));
+  STOCK.rank(T,gate?2:0,n,q,3,i=>{                                 // the gate's own edge we pass closely, it stands alone
+   const u=i*q/p,v=i*q*side,depth=p*(.17*Math.sin(u*1.36)-.032*u*u)-(gate?k:-k);
+   return{o:gate?add(O,[depth,0,v]):add(O,[v,0,depth]),top:O[1]+at_+p*(.42*Math.sin(u*.66+side)-.14*u)+q*.7*Math.sin(i*.33+j*2),Z:gate?[-1,0,0]:[0,0,1],d:p*(1+u)};
+  },[[2,0],[0,1],[0,2],[2,1],[0,1]][(j*3+(side<0?1:0))%5],{slide:j&1?1:-1,firm:gate?6:side<0?5:3});
+ }
+ return[STOCK.pack(L),STOCK.pack(T)];
 }
 let D=null,G=null;
 const init=()=>{
- if(!D)D={h:valley(),t:valley(true),gL:seam(true,-1),gR:seam(true,1),a:seam(false,-1),b:seam(false,1)};
- G={};for(const name of Object.keys(D))G[name]=STOCK.gpu(D[name]);
+ if(!D){D={h:valley(),t:valley(true)};for(const[k,g,s]of[['gL',1,-1],['gR',1,1],['a',0,-1],['b',0,1]])[D[k],D[k+'_']]=seam(g,s)}
+ G={};for(const name of Object.keys(D))G[name]=name.endsWith('_')?STOCK.field(D[name],name[0]=='g'?0:1):STOCK.gpu(D[name]);     // the gate we pass closely, the door only shuts behind us
  STOCK.reach(G.h,[-550,550,629],[0,0,-330],.62,350,2600)
 };
 // its own light. lv: the song's level, k: how much of the light is on, z: the lightning
 const light=(lv,k=1,fog=.0027,z=0)=>{frame.fog.set([.020+.27*z,.004+.175*z,.007+.105*z,fog*(1-.45*z)]);frame.key.set([-.4511,.5514,.7018,1.75*lv*k]);frame.keyC.set([1,.80,.60,.16]);frame.amb.set([.15*k,.055*k,.062*k,1]);frame.rim.set([.22*k,.022*k,.03*k,0]);frame.lamp.set([0,0,0,0]);frame.lampC.set([1,.62,.28,7])};
-const ST=[0,1,.10,0],ON=[0,1,.10,0];
+const SINK=60,ST=[0,1,.10,0],ON=[0,1,.10,0],both=(k,e,off)=>{const how={st:ON,off,cut:LEAF.loose(B_),deep:.06*LEAF.loose(B_)};STOCK.draw(G[k],e,0,how);
+ // the tiers in front are gone before a sighting begins, downwards
+ if(WITH.one&&how.cut>0)STOCK.draw(G[k+'_'],e,0,{...how,off:add(off,[0,1,0],-SINK*(1-ss(0,.6,how.cut)))})};
 // z: the lightning; dim: how light the place is without it; turn: how far they have turned to us
-return{init,light,GATE,DOOR,SKY,hall:(e,q,z=0,dim=1,turn=0)=>{ST[0]=z;ST[1]=dim;STOCK.draw(frame.foldP[3]>0?G.t:G.h,e,q,{st:ST,l:G.h,turn})},gate:(e,b)=>{
-  const open=ss(84.1,86.12,b),gap=360+open*2070;
-  STOCK.draw(G.gL,e,0,{st:ON,off:[0,0,-gap]});
-  STOCK.draw(G.gR,e,0,{st:ON,off:[0,0,gap]});
+return{init,light,GATE,DOOR,SKY,hall:(e,q,z=0,dim=1,turn=0)=>{ST[0]=z;ST[1]=dim;STOCK.draw(frame.foldP[3]>0?G.t:G.h,e,q,{st:ST,l:G.h,turn,cut:LEAF.loose(B_),deep:.06*LEAF.loose(B_)})},gate:(e,b)=>{
+  // it gets up as the ribbons do. In calm mode we look that way already, and it would be there at one stroke
+  const open=ss(84.1,86.12,b),gap=360+open*2070,down=WITH.one?-4e4*(1-ss(77.3,78.3,b)):0;
+  for(const[k,s]of[['gL',-1],['gR',1]])both(k,e,[0,down,s*gap]);
  },
  door:(e,k)=>{
   // The leading edge catches, then the other one overshoots to seal it.
   const gap=11*(1-k);
-  STOCK.draw(G.a,e,0,{st:ON,off:[-gap+2*k,0,0]});
-  STOCK.draw(G.b,e,0,{st:ON,off:[gap-2*k*k,0,-1.5]})
+  both('a',e,[-gap+2*k,0,0]);both('b',e,[gap-2*k*k,0,-1.5])
  },info:()=>D&&Object.values(D).map(STOCK.count)}})();

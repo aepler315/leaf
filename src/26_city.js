@@ -40,7 +40,7 @@ const build=()=>{const L=STOCK.list(),LW=STOCK.list(),way_=[],mid=inP(CITYF,iris
  // under and behind where we stop
  for(let k=0;k<9;k++){const z=95+k*118,p=19;row(z,p,-1500,520,x=>-22+16*Math.sin(x*.006+k)+k*3,2,k+1,[22,620])}
  // the two walls. One goes up the line, the other down it
- for(const s of[-1,1]){const p=8.4,O=add(DOWN,S,s*WELL);STOCK.rank(LW,-34,34,p,22,i=>{const o=add(O,F,i*p);return{o,top:-31,Z:mul(S,-s),d:22}},s<0?[0,1]:[2,1],{slide:s})}
+ for(const s of[-1,1]){const p=8.4,O=add(DOWN,S,s*WELL);STOCK.rank(LW,-34,34,p,22,i=>{const o=add(O,F,i*p);return{o,top:-31,Z:mul(S,-s),d:22}},s<0?[0,1]:[2,1],{slide:s,firm:99})}
  return[L,LW].map(STOCK.pack)};
 // ----- folds around the plain, far enough away to read as hills. Coordinates of the plain, y out of it
 const skyline=()=>{const L=STOCK.list(),dirC=inP(PLAINF,CITYF.o),ac=Math.atan2(dirC[2],dirC[0]);
@@ -52,11 +52,11 @@ const yard=()=>{const L=STOCK.list(),home=inP(PLAINF,homeC()),a=inD(PLAINF,mirW(
  for(let k=-13;k<=13;k++){const z=k*150,w=Math.sqrt(Math.max(0,2020*2020-z*z));STOCK.rank(L,-Math.floor(w/p),Math.floor(w/p),p,1,i=>{const o=add(mul(X,i*p),Z,z);if(Math.hypot(o[0]-home[0],o[2]-home[2])<470)return null;return{o,top:p*STOCK.RAT*.96,Z,d:1200}},k%3?[2,0]:[0,1],{slide:k&1?1:-1})}
  return STOCK.pack(L)};
 let D=null,G=null;
-const init=()=>{if(!D){const[c,w]=build();D={c,w,s:skyline(),y:yard()}}G={c:STOCK.gpu(D.c),s:STOCK.gpu(D.s),y:STOCK.gpu(D.y)};G.w=STOCK.gpu(D.w).m;G.f=STOCK.gpu(D.w,2).m;const all=G.c.m;G.c.m=[...all,...G.f];STOCK.reach(G.c,[-561,561,641],[40,-40,-420],.95,900,7000);G.n={...G.c,m:[...all,...G.w]};G.q={...G.c,m:[...STOCK.gpu(D.c,2).m,...STOCK.gpu(D.w,3).m]}};
+const init=()=>{if(!D){const[c,w]=build();D={c,w,s:skyline(),y:yard()}}G={c:{...STOCK.gpu(D.c),k:WITH.one?STOCK.field(STOCK.both(D.c,D.w)):null},s:STOCK.gpu(D.s),y:STOCK.gpu(D.y)};G.w=STOCK.gpu(D.w).m;G.f=STOCK.gpu(D.w,2).m;const all=G.c.m;G.c.m=[...all,...G.f];STOCK.reach(G.c,[-561,561,641],[40,-40,-420],.95,900,7000);G.n={...G.c,m:[...all,...G.w]};G.q={...G.c,m:[...STOCK.gpu(D.c,2).m,...STOCK.gpu(D.w,3).m]}};
 // its own light. lv: the song's level, k: the lightning
 const light=(lv,k=0)=>{frame.fog.set([.066+.18*k,.011+.137*k,.018+.090*k,.00095]);frame.key.set([-.4472,.5963,.6460,1.15*lv]);frame.keyC.set([1,.80,.60,.16]);frame.amb.set([.12,.042,.052,1]);frame.rim.set([.22,.022,.03,0]);frame.lamp.set([0,0,0,0]);frame.lampC.set([1,.62,.28,7])};
 // the camera at bar b: position, forward, up
 const way=b=>{const c=LA_cam(WAY(b));return{p:c.p,f:[Math.sin(c.yaw)*Math.cos(c.pit),Math.sin(c.pit),-Math.cos(c.yaw)*Math.cos(c.pit)],u:[Math.sin(c.roll),Math.cos(c.roll),0],tn:.56}};
 // e: the eye in the city's coordinates (or the plain's); beats so far; k: the lightning
 const ST=[0,1,.10,0];
-return{init,light,way,OVER,DOWN,FLOOR,SKY,city:(e,q,k,turn)=>{ST[0]=k;const g=len(e)>1350?G.q:len(sub(e,DOWN))<230?G.n:G.c;STOCK.draw(g,e,q,{st:ST,l:g,turn})},skyline:(e,q)=>{ST[0]=0;STOCK.draw(G.s,e,q,{st:ST})},yard:(e,q)=>{ST[0]=0;STOCK.draw(G.y,e,q,{st:ST,turn:.5})},info:()=>D&&Object.values(D).map(STOCK.count)}})();
+return{init,light,way,OVER,DOWN,FLOOR,SKY,city:(e,q,k,turn)=>{ST[0]=k;const g=len(e)>1350?G.q:len(sub(e,DOWN))<230?G.n:G.c;STOCK.draw(g,e,q,{st:ST,l:g,turn,cut:LEAF.loose(B_),deep:.04*LEAF.loose(B_)})},skyline:(e,q)=>{ST[0]=0;STOCK.draw(G.s,e,q,{st:ST,cut:LEAF.loose(B_)})},yard:(e,q)=>{ST[0]=0;STOCK.draw(G.y,e,q,{st:ST,turn:.5,cut:LEAF.loose(B_)})},lists:()=>[D.c],info:()=>D&&Object.values(D).map(STOCK.count)}})();

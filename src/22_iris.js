@@ -22,26 +22,29 @@ vec3 irisCol(float ph,float r,float w,float ws){r=clamp(r,600.,2100.);float u=ir
  float st=max(eg(nb(yb),.045,wb),V.y*eg(nb(u*.125),.045,w*.125));v-=.30*st;
  float fr=(fract(u)-.0665)*5.768,ri=floor(fr);v+=vr*.26*(h1(vec2(floor(u)*5.+ri,floor(s*.0625+ri*.37)))-.5);
  float e=.012+wt*2.;vec4 k=smoothstep(vec4(.24,.42,.66,.86)-e,vec4(.24,.42,.66,.86)+e,vec4(v));
- float tl=step(.74,h1(vec2(floor(u*.25),5.5)))*V.y*step(.30,mix(1.,D.x,V.w))*smoothstep(tc+.05-e,tc+.05+e,t);
+ float tl=(1.-mode.z)*step(.74,h1(vec2(floor(u*.25),5.5)))*V.y*step(.30,mix(1.,D.x,V.w))*smoothstep(tc+.05-e,tc+.05+e,t);
  vec3 c=mix(BK*1.5,CR*1.1,k.x);c=mix(c,mix(OX*.78,TE*.50,tl),k.y);c=mix(c,mix(vec3(.41,.058,.075),TE*.98,tl),k.z);c=mix(c,CU*.62,k.w);
  // too small for stripes: the calm average of all those inks, dark at the rim and round the hub, never one flat red
  vec3 av=mix(vec3(.10,.03,.035),vec3(.27,.12,.095),bl)*(1.-.6*st);c=mix(c,av,(1.-V.y)*.85+(V.y-V.w)*.22);
  // line weight carries the shade, as in an engraving: the cut between two groups widens toward the rim and the hub
  float hg=mix(.0665+.17*smoothstep(.55,1.,t)+.09*smoothstep(.12,.0,t),.0665,vr),cut=max(V.w*eg(nb(u),max(hg,.6*w),w),max(V.z*C.y,max(V.y*B.y,V.x*A.y)));
  cut=max(cut,vr*.8*eg(nb(fr),max(.05,.55*w*5.768),w*5.768));
+ c=mix(c,mix(mix(c,av,.5),vec3(.16,.030,.040),.6)*mix(.55,1.35,h1(vec2(floor(u*5.768),floor(s/11.)))),mode.z);                         // where the land goes on everywhere the rows are as dark a red as the ground they stand on: red rays or blue ones would be a place of their own
  return mix(c,BK*.6,cut*.92);}
 // the window of the home room, seen from outside. x: lit glass, y: whole frame, z: tone of the pane, w: curtain
-vec4 glint(float ph,float r,float w){float d=ph-${PHI0.toFixed(6)};d-=TAU*floor(d/TAU+.5);vec2 p=vec2(d*${R0}.,r-${R0}.);p.y+=p.x*p.x*.00030-8.;vec2 q=abs(p);w=max(w,.01);
+vec4 glint(float ph,float r,float w){float d=ph-${PHI0.toFixed(6)};d-=TAU*floor(d/TAU+.5);vec2 p=vec2(d*${R0}.,r-${R0}.);p.y+=p.x*p.x*.00030-8.; vec2 q=abs(p);w=max(w,.01);
  float fr=eg(q.x,262.,w)*eg(q.y,182.,w),in_=eg(q.x,244.,w)*eg(q.y,165.,w),bar=max(eg(abs(q.x-82.),7.5,w),eg(abs(p.y-52.),7.5,w));bar=mix(bar,.18,smoothstep(8.,20.,w));
  float cu=smoothstep(-w,w,q.x-226.+max(0.,p.y+20.)*.24);
- vec2 c=vec2(floor((p.x+82.)/164.),step(52.,p.y));float to=.78+.10*c.y+.30*step(abs(c.x),.5)*(1.-c.y)+.10*(h1(c+7.)-.5);return vec4(in_*(1.-bar),fr,to,cu);}
+ vec2 c=vec2(floor((p.x+82.)/164.),step(52.,p.y));float to=.78+.10*c.y+.30*step(abs(c.x),.5)*(1.-c.y)+.10*(h1(c+7.)-.5);return mix(vec4(in_*(1.-bar),fr,to,cu),vec4(.34*exp(-dot(p,p)/52000.),0.,.8,.6),mode.z);} // with the land that goes on everywhere: only a little warmer there, no window
 float warm(float ph,float r){return glint(ph,r,1.).x;}
 const vec3 AM=vec3(.95,.50,.15),AC=vec3(.58,.11,.05);
 // what both far drawings end up as
 vec3 irisFlat(vec3 c,float ph,float r,float w,float wu){c*=.35+key.w*.9;vec4 g=glint(ph,r,wu);float u=irU(ph);
  vec3 am=mix(AM,AC,g.w)*(g.z*(1.-.24*(1.-smoothstep(.12,.3,w))*step(.5,fract(floor(u)*.5)))*.68*rim.w);c=mix(c,BK*.8,g.y);return mix(c,am,g.x);}
 `;
-let rowP,rowM,rowF,discP,discM,aisP,aisM,boxP,boxM,shaftP,shaftM,axP,axM;
+// where the land goes on everywhere, books are one of its forms: does one stand here? Row, and how far along it (the same as LAND.taken). Row 1e4 is ours when nothing is left of it but three books (34_wheel)
+const STOOD=`float stood(float r,float s){if(r>9e3)return abs(s)<4.5?1.:0.;if(r==0.&&abs(s)<26.||r==-1.&&abs(s)<12.)return 1.;float x=(s+4000.)/3.8+fract(r*.6180339887)*89.,m=floor(x/11.09)-1.;for(int i=0;i<3;i++)if(8.*(m+1.)+5.*floor((m+1.)*.6180339887)<=x)m+=1.;return floor(mod(m*1.6180339887+r*2.3606,3.))<1.?1.:0.;}`;
+let rowP,rowM,rowF,discP,discM,discF,aisP,aisM,boxP,boxM,shaftP,shaftM,axP,axM;
 function irisInit(low){
  // far spindles: one ribbed cone per row. Seen small they are the drawing above; as they grow the same stripes open into books with rooms in them
  const ROWPX=5,PIECES=low?6:10; // a roller is this many straight pieces, each a little longer than the last
@@ -54,11 +57,13 @@ function irisInit(low){
   // seen from high up a whole spindle thinner than a few pixels is only the drawing, and the disc below already is that drawing: do not draw it twice
   vec3 e0=-M[3].xyz,ax=mat3(M)*a;if(dot(e0,M[2].xyz)>700.){float rc=clamp(dot(e0,ax),620.,2000.),px=0.;for(int j=0;j<3;j++){float rj=j==0?rc:j==1?1250.:2000.;px=max(px,rj/length(ax*rj-e0));}if(px*mode.y*.00664<${ROWPX}.)gl_Position=vec4(2.,2.,2.,1.);}}`,
  `in vec3 P;in vec3 N;in vec4 q;flat in vec4 f;flat in vec3 bb;flat in vec3 nn;out vec4 o;uniform vec4 turn;uniform vec2 near;uniform sampler2DArray prints;${IRIS_GLSL}
+ ${STOOD}
  void main(){float d=length(P),x=q.x*40.+f.z*turn.x,w=fwidth(q.x*40.);vec2 gx=vec2(dFdx(q.x),dFdx(q.y)),gy=vec2(dFdy(q.x),dFdy(q.y));if(w>20.){w=.01;gx.x=gy.x=0.;}
   // whole pages at a time give way to the real books, never a grain of dots
-  float pg=mod(floor(x),40.),jj=floor(q.y+.5);if(length(P-N*.00332*q.z)<near.x+(near.y-near.x)*.42*h1(vec2(pg+.5,jj+f.y*77.)))discard;
+  float pg=mod(floor(x),40.),jj=floor(q.y+.5);if(mode.z>.5&&stood(f.w,1250.*exp(jj*.0023971)-1250.)<.5)discard;if(length(P-N*.00332*q.z)<near.x+(near.y-near.x)*.42*h1(vec2(pg+.5,jj+f.y*77.)))discard;
   // the inside of a roller, and the rollers under the first layer: only ever glimpsed through gaps
-  if(turn.y>.3||dot(N,P)>0.){float sd_=dot(N,P)>0.?.10:1.;vec3 c0=mix(mix(CR,BK,h1(vec2(jj,f.y*77.)))*.9,OX*.6,band(x,.0,.30,w));o=vec4(fogged(lit(c0,normalize(N),P,mix(.25,1.,band(q.y+.5,.10,.90,fwidth(q.y))))*(1.-turn.y)*sd_,P),1.);return;}
+  if(turn.y>.3||dot(N,P)>0.){if(mode.z>.5&&turn.y<=.3&&d>near.y){o=vec4(fogged(mix(vec3(.10,.028,.032),vec3(.15,.05,.05),h1(vec2(jj,f.y*77.))),P),1.);return;} // where a run of them ends one page closes it. Open, they were black pipes
+   float sd_=dot(N,P)>0.?.10:1.;vec3 c0=mix(mix(CR,BK,h1(vec2(jj,f.y*77.)))*.9,OX*.6,band(x,.0,.30,w));o=vec4(fogged(lit(c0,normalize(N),P,mix(.25,1.,band(q.y+.5,.10,.90,fwidth(q.y))))*(1.-turn.y)*sd_*(1.-.5*mode.z),P),1.);return;}
   float px=8.3*q.z/1250./d*mode.y,k=smoothstep(${ROWPX}.,12.,px);vec3 v=P/d;float cn=max(abs(dot(v,nn)),.03),pb=dot(v,bb)/cn,pa=dot(v,cross(bb,nn))/cn,w0=d/mode.y,wu=w0*sqrt(1.+pb*pb),wr=w0*sqrt(1.+pa*pa),ws=wr/(q.z*.0023971),wg=wu/(q.z*${GP.toFixed(8)});
   float ph=f.x+q.w,jw=max(ws,1e-4);vec3 l=vec3(0.),far=l;
   // books are drawn in bundles just big enough to see; each bundle splits in its own moment
@@ -71,26 +76,51 @@ function irisInit(low){
    vec3 c=mix(mix(CR,BK,h)*.9,mix(CU*.40,OX,.35+.4*h1(vec2(pg,bk))),ed);
    // the two pages it lies open at
    vec2 uv=vec2(a/1.22,(jf-.5)/.80+.5);float in_=eg(a,1.22,w*.157)*eg(abs(jf-.5),.40,wy),L=floor(fract(h*37.+sd*.41)*11.99);L=L==6.?9.:L;
-   vec2 s2=vec2(TAU/1.22,1./(p*.80));vec3 pic=textureGrad(prints,vec3(uv,L),gx*s2,gy*s2).rgb;float lm=dot(pic,vec3(.4,.4,.2));
+   vec2 s2=vec2(TAU/1.22,1./(p*.80));vec3 pic=textureGrad(prints,vec3(uv,L),gx*s2,gy*s2).rgb;pic=mix(pic,inked(pic,.17),mode.w);float lm=dot(pic,vec3(.4,.4,.2));
    float ln=1.-smoothstep(.03,.10,wy);vec3 pp=mix(pic,CU*.42,ln*(1.-eg(abs(uv.y-.5),.5-max(.02,wy),wy)*eg(uv.x,.985,w*.13)));
-   float tn=1.-smoothstep(14.,60.,pn);c=mix(c,ik*(.75+.5*h),tn*.8);pp=mix(pp,ik*(.35+3.*lm),tn*.7);
+   float tn=1.-smoothstep(14.,60.,pn);c=mix(c,ik*(.75+.5*h),tn*.8);pp=mix(pp,ik*(.35+3.*lm),tn*mix(.7,.93,mode.z));
    c=mix(c,pp,in_);float ao=mix(.22,1.,gap)*mix(.35,1.,smoothstep(.0,.16,a));
-   l=lit(c,normalize(N),P,ao)*mix(1.,1.45,tn)+c*in_*gap*mix(.12,.10+.26*h2,tn)*rim.w;
+   l=(lit(c,normalize(N),P,ao)-rim.rgb*rim.w*pow(max(0.,1.-max(0.,-dot(normalize(N),v))),3.)*ao*.8*mode.z)*mix(1.,1.45,tn)+c*in_*gap*mix(.12,.10+.26*h2,tn)*rim.w*(1.-.7*mode.w);
    // rooms with the lamp on
-   float on=in_*gap*gl.x*step(mix(.0,.16,smoothstep(26.,60.,pn)),h2);l*=1.-.8*in_*gl.x*tn;float nr=max(smoothstep(22.,64.,pn),1.-smoothstep(.20,.50,cn));vec3 rm_=mix(mix(AM,AC,gl.w)*(.62+.24*h2+.14*step(.8,h2)),pic*(.75+.75*h2*h2)*vec3(1.05,.86,.66)*1.25,nr);l=mix(l,rm_*gl.z*rim.w,on*mix(.92,.8,nr));
-   l*=1.-turn.y;}
+   float on=in_*gap*gl.x*step(mix(.0,.16,smoothstep(26.,60.,pn)),h2);l*=1.-.8*in_*gl.x*tn;float nr=max(smoothstep(22.,64.,pn),1.-smoothstep(.20,.50,cn));vec3 rm_=mix(mix(AM,AC,gl.w)*(.62+.24*h2+.14*step(.8,h2)),pic*(.75+.75*h2*h2)*vec3(1.05,.86,.66)*1.25,nr);l=mix(l,rm_*gl.z*rim.w,on*mix(.92,.8,nr)*(1.-.6*mode.z));
+   l*=(1.-turn.y)*(1.-.15*mode.z);}
   o=vec4(fogged(mix(far,l,k),P),1.);}`);
- const ph=new Float32Array(GROUPS*ROWS*4);for(let g=0;g<GROUPS;g++)for(let i=0;i<ROWS;i++)ph.set([rowPhi(g,i),H(g*5+i),i%2?-1:1,0],(g*ROWS+i)*4);
+ const ph=new Float32Array(GROUPS*ROWS*4);for(let g=0;g<GROUPS;g++)for(let i=0;i<ROWS;i++)ph.set([rowPhi(g,i),H(g*5+i),i%2?-1:1,(g>GROUPS/2?g-GROUPS:g)*ROWS+i],(g*ROWS+i)*4);
  // rowF is for when the plain is being turned: each straight piece cut into shorter ones that lie along it, so nothing shifts when it takes over
  const rows=n=>{const G=grid(low?8:12,n),m=mesh({attrs:[{data:G.uv,size:2}],idx:G.idx,inst:{vecs:1,max:GROUPS*ROWS,data:ph}}),dr=m.draw;m.count=GROUPS*ROWS;m.draw=n=>{rowP.tex('prints',prints);dr.call(m,n)};return m};rowM=rows(PIECES);rowF=rows(PIECES*(low?4:3));
  // the whole iris as one disc, for when a spindle is thinner than a pixel; also the darkness under the rows
- discP=prog('disc',`layout(location=0) in vec2 g;uniform mat4 M;uniform vec2 rr;uniform float z;out vec3 P;out vec2 q;void main(){float r=mix(rr.x,rr.y,g.y)+70.*step(.999,g.y),a=g.x*TAU;q=vec2(a,r);P=(M*vec4(cos(a)*r,sin(a)*r,z,1.)).xyz;turnP(P);gl_Position=PV*vec4(P,1.);}`,
- `in vec3 P;in vec2 q;out vec4 o;uniform float show;${IRIS_GLSL}void main(){vec2 w=fwidth(q)*.8;o=vec4(fogged(irisFlat(irisCol(q.x,q.y,w.x*${(1/GP).toFixed(5)},w.y/(q.y*.0023971)),q.x,q.y,w.x*${(1/GP).toFixed(5)},max(w.y,w.x*q.y))*show,P),1.);}`);
- const D=grid(160,24);discM=mesh({attrs:[{data:D.uv,size:2}],idx:D.idx});
+ discP=prog('disc',`layout(location=0) in vec2 g;uniform mat4 M;uniform vec2 rr;uniform float z,over,book;out vec3 P,up_;out vec2 q;flat out vec3 sun;void main(){float r=mix(rr.x,rr.y,g.y)+70.*step(.999,g.y),a=g.x*TAU;if(over>0.)a+=.75*sin(a);if(book>0.)a+=${PHI0}-.9*sin(a);q=vec2(a,r);P=(M*vec4(cos(a)*r,sin(a)*r,z,1.)).xyz;sun=key.xyz;up_=mat3(M)*vec3(0.,0.,1.);if(book>0.){vec3 p=P;sheetTurn(p,up_);}sheetTurn(P,sun);gl_Position=PV*vec4(P,1.);}`,
+ `in vec3 P,up_;in vec2 q;flat in vec3 sun;out vec4 o;uniform float show,wide,over,book;uniform sampler2DArray prints;${IRIS_GLSL}
+ // where the land goes on everywhere the ground is the same paper: tier under tier as seen from above, winding, never round the hub
+ // and it has no round edge. over: how far what lies beyond the crease beside us has become the page that goes over our heads. book: how dark it is round our own book, where that lies on it alone. Near it nothing is pale then: a light strip with a round end was the head of a fish. And a few strips are teal and gold, and it winds in
+ // another place: all in reds it was raw flesh, and one strip with a round end a tongue. It is bent there, so the way it faces comes from its corners (up_): taken piece by piece it broke the light on a pale hem in one straight line
+ void cloth(){float end=1760.+130.*sin(q.x*5.+1.)+80.*sin(q.x*13.+2.)+45.*sin(q.x*47.);vec2 p=vec2(cos(q.x),sin(q.x))*q.y,u=vec2(dot(p,vec2(${LEAF.OUTW[0].toFixed(5)},${LEAF.OUTW[1].toFixed(5)}))+1200.,dot(p,vec2(${(-LEAF.OUTW[1]).toFixed(5)},${LEAF.OUTW[0].toFixed(5)})));
+  float cut_=end-q.y;if(over>0.)cut_=mix(cut_,min(min(u.y+${LEAF.EDGE[0]}.+${LEAF.EDGE[1]}*u.x,1260.+.25*u.y-u.x),2560.-q.y),over);if(cut_<0.)discard;p+=vec2(31.*sin(p.y/71.+1.)+7.*sin(p.y/17.),37.*sin(p.x/83.+2.)+6.*sin(p.x/19.));
+  // further from home they are larger, for whoever passes higher over them, and the line where the size changes winds as well. wide: the last plain, which is
+  // seen whole from high above. There a few are eight times as large as the others
+  vec2 e=p-vec2(${(Math.cos(PHI0)*R0).toFixed(2)},${(Math.sin(PHI0)*R0).toFixed(2)});float g_=mix(.6,1.15*smoothstep(15.,140.,length(e)),wide);float z_=log2(1.+length(e)/320.)+g_*(sin(p.x/143.+.4)+sin(p.y/171.+(book>0.?5.2:2.))+mix(.8333,1.,wide)*sin((p.x-p.y)/61.))+.5*wide,z0=-9.+9.*wide,z1=9.-6.*wide,sc=exp2(clamp(floor(z_),z0,z1)),zk=floor(z_+.5),cut=(1.-smoothstep(.7,1.8,abs(z_-zk)/max(fwidth(z_),1e-6)))*step(z0+.5,zk)*step(zk,z1+.5);p/=sc;float x=dot(p,vec2(.81,.59))/3.4,y=dot(p,vec2(-.59,.81))/19.+.05*cos(x*PI);
+  // the tiers follow each other in long and short steps
+  float wy=fwidth(y),m=floor(y*.99167),lo=m,hi;for(int i=0;i<3;i++){hi=.73*(lo+1.)+.45*floor((lo+1.)*.6180339887);if(hi<=y)lo+=1.;}lo=.73*lo+.45*floor(lo*.6180339887)<=y?lo:lo-1.;float a=.73*lo+.45*floor(lo*.6180339887);hi=.73*(lo+1.)+.45*floor((lo+1.)*.6180339887);float v=(y-a)/(hi-a),wv=wy/(hi-a);
+  float r=h1(vec2(lo+.5,1.7));x+=r*40.;float w=max(fwidth(dot(p,vec2(.81,.59))/3.4),1e-5),h=h1(vec2(floor(x/7.+.3*sin(x/23.)),lo+3.7));
+  vec3 g=book>0.?inks(h,smoothstep(170.,360.,length(e))):h<.34?CR:h<.60?BK*2.2:h<.86?OX*.62:CU*.40,c=mix(mix(g,BK*1.2,.8*strp(x,w)),vec3(.118,.045,.046),smoothstep(.35,2.,w)),light_=normalize(mix(key.xyz,sun,over>0.?.6:0.)),n=normalize((book>0.?normalize(up_)*(dot(up_,P)>0.?-1.:1.):facet(P))+mix(.6,.3,step(1e-4,book))*light_);
+  // the paper is as thick in a large fold as in a small one
+  float hw=.05*mix(1.,min(1.,1.6/sc),wide),hem=smoothstep(0.,wv,v)*(1.-smoothstep(hw,hw+wv,v))*(1.-smoothstep(.15,.6,wv));c=mix(mix(c,CU*.55,hem),BK,.8*cut);float ao=mix(.42,mix(.30+.65*(.5+.5*cos(x*PI)),1.,hem)*(1.-.72*smoothstep(.1,1.,v)),1.-smoothstep(.3,.9,max(w,wv)))*mix(1.1,1.25,show),k=0.;
+  if(book>0.)ao*=mix(.85,1.6,smoothstep(0.,120.,abs(sin(q.x-${PHI0})*q.y)))*(1.-book*(1.-smoothstep(0.,9.,length(max(abs(vec2(cos(q.x-${PHI0})*q.y-1250.,sin(q.x-${PHI0})*q.y))-vec2(4.,3.),0.)))));
+  // The page is like the one we lie on: the same stripes, and on it, askew, our own room without the floor, the armchair and the flower in the frame. It comes strip by strip. The folds that were pulled flat still show a little
+  if(over>0.){vec2 f=(u-vec2(560.,-1850.))/1400.;f=vec2(f.x*.6967-f.y*.7174,(f.x*.7174+f.y*.6967)*1.6)+.5;float sx=f.x*27.25+.38,i=floor(sx);vec2 fx=dFdx(f),fy=dFdy(f),e_=f-vec2(.4965,.678);
+   k=smoothstep(0.,.15,over*1.15-h1(vec2(i,9.3)))*step(foldT.y+60.*h1(vec2(i,4.1)),u.x);
+   float on=smoothstep(-.02,.02,f.x)*(1.-smoothstep(.98,1.02,f.x))*smoothstep(.36,.46,f.y)*(1.-smoothstep(.88,.98,f.y))*(1.-smoothstep(.58,.60,f.x)*(1.-smoothstep(.60,.63,f.y)))*${WITH.rooms?1:0}.;if(abs(e_.x)<.029&&abs(e_.y)<.06)f.x-=e_.x+.029;
+   vec3 pg=wallp(sx,fwidth(sx))*.30;if(on*k>0.){vec3 pic=textureGrad(prints,vec3(clamp(f,0.,1.),9.),fx,fy).rgb*vec3(1.59,1.76,2.03);float l_=dot(pic,vec3(.3,.6,.1));pg=mix(pg,mix(vec3(l_),pic,.8)/max(1.,l_/.46),on);}
+   c=mix(c,mix(pg,CU*.75,1.-smoothstep(9.,9.+fwidth(cut_),cut_)),k);ao=mix(ao,(.56+.3*ao)*mix(.35,1.,smoothstep(40.,420.,u.x)),k);}
+  o=vec4(fogged(litBy(light_,c,n,P,ao)*(1.-.4*k)-rim.rgb*rim.w*pow(1.-clamp(dot(n,normalize(-P)),0.,1.),3.)*ao*.45*k,P*(1.-.45*k)),1.);}
+ void main(){if(mode.z>.5){cloth();return;}vec2 w=fwidth(q)*.8;o=vec4(fogged(irisFlat(irisCol(q.x,q.y,w.x*${(1/GP).toFixed(5)},w.y/(q.y*.0023971)),q.x,q.y,w.x*${(1/GP).toFixed(5)},max(w.y,w.x*q.y))*show,P),1.);}`);
+ const disc=(a,b)=>{const D=grid(a,b);return mesh({attrs:[{data:D.uv,size:2}],idx:D.idx})};discM=disc(160,24);discF=disc(480,96); // F: as it goes over us. Its pieces are finest where we pass its hem, opposite the first one; with book along the fold our own book lies in, or they would lie across it like a bridge
  // aisles between the runs of books
- aisP=prog('aisle',`layout(location=0) in vec2 g;layout(location=1) in vec4 i0;uniform mat4 M;out vec3 P;out vec3 q;void main(){float r=620.*pow(3.2258,g.y),w=(g.x-.5)*4.6*r/1250.;vec3 a=vec3(cos(i0.x),sin(i0.x),0.),b=vec3(-a.y,a.x,0.);q=vec3((g.x-.5)*4.6,r,i0.y);P=(M*vec4(a*r+b*w+vec3(0.,0.,-1.2),1.)).xyz;turnP(P);gl_Position=PV*vec4(P,1.);}`,
- `in vec3 P;in vec3 q;out vec4 o;${IRIS_GLSL}void main(){float y=q.y/1.15,w=fwidth(y),wl=fwidth(q.x);float ln=band(y,.0,.10,w);float h=mix(h1(vec2(floor(y),q.z*50.)),.5,smoothstep(.18,.5,w));float e=1.-smoothstep(2.12-.5*wl,2.12+.5*wl,abs(q.x));vec3 c=mix(mix(CR,OX,h*.8),BK,ln);c=mix(CU*.45,c,e);c=mix(c,CR*.42,smoothstep(.22,.8,wl));vec3 n=normalize(cross(dFdx(P),dFdy(P)));if(dot(n,P)>0.)n=-n;o=vec4(fogged(lit(c,n,P,.8),P),1.);}`);
- const A=grid(1,60),ai=new Float32Array(GROUPS*4);for(let g=0;g<GROUPS;g++)ai.set([PHI0+g*GP+AISLE/R0,H(g+.3),0,0],g*4);aisM=mesh({attrs:[{data:A.uv,size:2}],idx:A.idx,inst:{vecs:1,max:GROUPS,data:ai}});aisM.count=GROUPS;
+ aisP=prog('aisle',`layout(location=0) in vec2 g;layout(location=1) in vec4 i0;uniform mat4 M;out vec3 P;out vec3 q;flat out float row;void main(){row=i0.z;float r=620.*pow(3.2258,g.y),w=(g.x-.5)*4.6*r/1250.;vec3 a=vec3(cos(i0.x),sin(i0.x),0.),b=vec3(-a.y,a.x,0.);q=vec3((g.x-.5)*4.6,r,i0.y);P=(M*vec4(a*r+b*w+vec3(0.,0.,-1.2),1.)).xyz;turnP(P);gl_Position=PV*vec4(P,1.);}`,
+ `in vec3 P;in vec3 q;flat in float row;out vec4 o;${IRIS_GLSL}
+ ${STOOD}
+ void main(){if(mode.z>.5&&stood(row,q.y-1250.)<.5)discard;float y=q.y/1.15,w=fwidth(y),wl=fwidth(q.x);float ln=band(y,.0,.10,w);float h=mix(h1(vec2(floor(y),q.z*50.)),.5,smoothstep(.18,.5,w));float e=1.-smoothstep(2.12-.5*wl,2.12+.5*wl,abs(q.x));vec3 c=mix(mix(CR,OX,h*.8),BK,ln);c=mix(CU*.45,c,e);c=mix(c,CR*.42,smoothstep(.22,.8,wl))*(1.-.72*mode.z);vec3 n=normalize(cross(dFdx(P),dFdy(P)));if(dot(n,P)>0.)n=-n;o=vec4(fogged(lit(c,n,P,.8),P),1.);}`);
+ const A=grid(1,60),ai=new Float32Array(GROUPS*4);for(let g=0;g<GROUPS;g++)ai.set([PHI0+g*GP+AISLE/R0,H(g+.3),(g>GROUPS/2?g-GROUPS:g)*ROWS,0],g*4);aisM=mesh({attrs:[{data:A.uv,size:2}],idx:A.idx,inst:{vecs:1,max:GROUPS,data:ai}});aisM.count=GROUPS;
  // stacks of paper round the rim: each is a pile of slabs, the upper ones slipped and turned. g.z counts slab faces 0..NS
  // i0 centre, seed | i1 half-size along x,y,z in its own frame, tone | i2 x axis | i3 y axis
  const NS=low?4:7,ZL=low?[0,.42,.80,.95,1]:[0,.30,.56,.78,.90,.955,.982,1];
@@ -127,13 +157,14 @@ function irisInit(low){
  `in vec3 P;in vec3 q;out vec4 o;${SHEETS}void main(){vec3 k=sheets(q.y,fwidth(q.y));float x=q.x/TAU*184.;vec3 c=mix(BK,OX*.8,strp(x,fwidth(x)));c=mix(c,CU*.35,k.x*.16);o=vec4(fogged(c*exp(-clamp(q.z,0.,1.)*6.)*(.25+key.w*.7),P),1.);}`);
  const Sg=grid(120,10);shaftM=mesh({attrs:[{data:Sg.uv,size:2}],idx:Sg.idx})
  // the binding itself, seen from between the pages: folded gatherings of paper, sewn round raised twisted cords. i0 row angle, centre radius, half length, seed
- axP=prog('axle',`layout(location=0) in vec2 g;layout(location=1) in vec4 i0;uniform mat4 M;out vec3 P;out vec3 N;out vec3 T;out vec2 q;flat out vec4 f;flat out vec3 Ax;
- void main(){vec3 a=vec3(cos(i0.x),sin(i0.x),0.),b=vec3(-a.y,a.x,0.);float A=g.x*TAU,dr=(g.y*2.-1.)*i0.z,sc=i0.y/1250.,fo=abs(fract(g.x*40.)-.5)*2.;vec3 e=vec3(0.,0.,cos(A))+b*sin(A);
-  P=(M*vec4(a*(i0.y+dr)+e*(1.105-.018*fo*fo)*sc,1.)).xyz;N=mat3(M)*e;T=mat3(M)*(vec3(0.,0.,-sin(A))+b*cos(A));Ax=mat3(M)*a;q=vec2(g.x*40.,dr/i0.y);float c=log(i0.y/${R0}.)*${LNQ};f=vec4(fract(c),floor(c),i0.w,sc);gl_Position=PV*vec4(P,1.);}`,
- `in vec3 P;in vec3 N;in vec3 T;in vec2 q;flat in vec4 f;flat in vec3 Ax;out vec4 o;
+ axP=prog('axle',`layout(location=0) in vec2 g;layout(location=1) in vec4 i0;uniform mat4 M;out vec3 P;out vec3 N;out vec3 T;out vec2 q;flat out vec4 f;flat out vec3 Ax;flat out float row;out float along;
+ void main(){vec3 a=vec3(cos(i0.x),sin(i0.x),0.),b=vec3(-a.y,a.x,0.);float A=g.x*TAU,dr=(g.y*2.-1.)*70.,sc=i0.y/1250.,fo=abs(fract(g.x*40.)-.5)*2.;vec3 e=vec3(0.,0.,cos(A))+b*sin(A);
+  P=(M*vec4(a*(i0.y+dr)+e*(1.105-.018*fo*fo)*sc+vec3(0.,0.,i0.z),1.)).xyz;N=mat3(M)*e;T=mat3(M)*(vec3(0.,0.,-sin(A))+b*cos(A));Ax=mat3(M)*a;q=vec2(g.x*40.,dr/i0.y);float c=log(i0.y/${R0}.)*${LNQ};row=floor(i0.w/8.)-1000.;along=i0.y+dr-1250.;f=vec4(fract(c),floor(c),i0.w-8.*(row+1000.),sc);gl_Position=PV*vec4(P,1.);}`,
+ `in vec3 P;in vec3 N;in vec3 T;in vec2 q;flat in vec4 f;flat in vec3 Ax;flat in float row;in float along;out vec4 o;
+ ${STOOD}
  float eg(float d,float h,float w){return 1.-smoothstep(h-w*.5,h+w*.5,d);}
  float cap(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));}
- void main(){float s=f.x+(q.y-q.y*q.y*.5+q.y*q.y*q.y*.3333)*${LNQ},wy=max(fwidth(s)*3.,1e-5),wx=max(fwidth(q.x),1e-5),wu=max(wy,wx*.1760);
+ void main(){if(mode.z>.5&&(dot(N,P)>0.||stood(row,1250.*exp((floor(log(max(along+1250.,1.)/1250.)*${LNQ}+.5))/${LNQ})-1250.)<.5))discard;float s=f.x+(q.y-q.y*q.y*.5+q.y*q.y*q.y*.3333)*${LNQ},wy=max(fwidth(s)*3.,1e-5),wx=max(fwidth(q.x),1e-5),wu=max(wy,wx*.1760);
   if(wx>.42){o=vec4(fogged(lit(mix(mix(OX*.40,BK,.35),BK,smoothstep(.96,1.04,abs(s-floor(s+.5))*3.)*.6),normalize(N),P,.7),P),1.);return;}
   float bk=floor(s+.5),y=(s-bk)*3.,id=mod(floor(q.x),40.),u=fract(q.x)*2.-1.,hb=f.y+bk+f.z*9.7,h=h1(vec2(id*1.31+.5,hb)),h2=fract(h*41.7);
   vec3 n0=normalize(N),t=normalize(T);float up=sign(dot(key.xyz,Ax)+1e-4);
