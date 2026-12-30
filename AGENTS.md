@@ -172,7 +172,8 @@ distances, `LAND.never` for heights and widths. Whatever one can see as a form g
   depth of its own is kept apart by the stencil: `filled` marks what it has covered, in one step afterwards. (Written along with every sheet, the stencil made the shaders that cut points out
   three times slower.) So whatever calls `scene` needs a framebuffer with a stencil, like the one `renderAt` makes. While she can be seen the old order holds.
 - At most 4.8 million triangles a picture at 1920x1080 (45.4), 4.2 before (50). The larger the picture, the more finely a sheet is cut: 5.4 at 1440p, 6.4 at 4K. In software rendering a picture takes a third longer on average, the heaviest one (45.5) a fifth longer than the heaviest before (24),
-  and the first start a good second longer, because the land is grown then. None of it has been measured on a graphics card.
+  and the first start a good second longer, because the land is grown then. On the RTX 3060 (2026-12-30) it holds full quality
+  at 3840x2160 where it was played, 79-96 s and 201-217 s. The tightest stretch is bars 44-48, 14-15 ms of GPU time against 10-11 before; keep additions there small. The wheel takes 4-9 ms, and its first showing does not stutter.
 
 ## Two places at once (`WITH.two`: `32_two`; added 2026-12-27; the owner asked for it and has not ruled on it yet)
 We come back into the room, and only half of it is there. In the reports one half of the body stays and the other is somewhere else, equally real, with an upright of its own, and the join
@@ -390,6 +391,7 @@ Things that look odd in the code and are deliberate:
 - `node tools/continuity.mjs [from to]`: compares every 1/60 s frame with its neighbours and lists jumps. Known and wanted: the page
   turn at 11.36 (the last one at 114.9 stays just under the limit), the four strokes of lightning (56, 94, 100, 106) and a faint print-to-room swap at 115.9 (the same the other way round at 7.25 is so
   faint that only `labs/steps.js` sees it). Anything else is new.
+- `node tools/smooth.mjs <film.html> <song> <from s> <to s>`: plays that stretch in a fresh browser and lists frame times second by second, W and H from the environment. Run it alone.
 - `node tools/perf.mjs`: frame cost. `node tools/pathcheck.mjs from to step`: camera path. `node tools/where.mjs bar x y z [place]`: is it on screen.
 - `MAP=<json>` or `SONGFILE=<path>` in front of shoot, continuity, perf or pathcheck lays the film over that song (needs ffmpeg).
 - `node tools/songtest.mjs <files or folders>`: tempo, the song's turns, landmarks, speeds and flags. `!` marks a strong turn that moves nothing. `PLOT=1` draws loudness with turns and landmarks, `OUT=<folder>` writes maps.
